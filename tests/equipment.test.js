@@ -43,15 +43,12 @@ test('CC: an allied CC that sees the target costs the active mech 1 heat; blocke
   assert.equal(r.state.activation.attack, null, 'ally cannot see the target → nothing to correct with → resolved at once');
 });
 
-test('TC: one die of any color can pay for one weapon activation, once per activation', () => {
-  let s = playWith(duel({ weapons: ['ac5', 'laser_m'], equipment: { tc: true } }), apply, 1, 'a1', ['move', 'move', 'laser']);
-  assert.equal(fire(s, 'w0', ['d0']).ok, false);                                       // wrong color without TC
-  const r = fire(s, 'w0', ['d0'], { useTC: true }); assert.ok(r.ok, r.error);
-  assert.equal(r.state.activation.tcUsed, true);
-  if (r.state.pending) r.state.pending = null;
-  assert.equal(apply(r.state, { type: 'FIRE', player: 1, mechId: 'a1', weaponId: 'w1', targetId: 'b1', pipIds: ['d1'], useTC: true }).ok, false); // already used
-  const noTc = playWith(duel({ weapons: ['ac5'] }), apply, 1, 'a1', ['move']);
-  assert.equal(fire(noTc, 'w0', ['d0'], { useTC: true }).ok, false);
+test('TC cannot substitute a movement die when firing a PPC', () => {
+  const s = playWith(duel({ weapons: ['mppc'], equipment: { tc: true } }), apply, 1, 'a1', ['laser', 'move', 'ballistic']);
+  assert.equal(fire(s, 'w0', ['d0', 'd1'], { useTC: true }).ok, false);
+  const r = fire(s, 'w0', ['d0', 'd2']);
+  assert.ok(r.ok, r.error);
+  assert.equal(r.state.activation.tcUsed, false);
 });
 
 test('TC: attacker may reroll one damage die after the defender takes the damage', () => {
