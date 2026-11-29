@@ -1,6 +1,7 @@
 import { DAMAGE_DIE, MISSILE_DIE } from './data/dice.js';
 import { CLASSES } from './data/classes.js';
 import { distance, key, neighbors } from './hex.js';
+import { mineAt, mineTargetId, removeMine } from './mines.js';
 import { projection } from './los.js';
 import { igniteForest } from './forest.js';
 import { pilotFate } from './pilots.js';
@@ -70,6 +71,18 @@ export function applyDamageFaces(s, rng, events, m, faces) {
   if (m.pilotEjected && m.status === 'active') { m.status = 'disabled'; events.push({ type: 'disabled', mechId: m.id, why: 'ejected' }); pilotFate(s, rng, events, m, 'reserve'); }   // survived the hit without the pilot: out of action
 }
 
+function rollDetonation(rng, events, source, targetId) {
+  const faces = [];
+  let damage = 0;
+  for (let i = 0; i < rankOf(source); i++) {
+    const face = rng.int(6);
+    faces.push(face);
+    damage += MISSILE_DIE[face].dmg;
+  }
+  events.push({ type: 'detonation_hit', sourceId: source.id, targetId, damage, faces });
+  return damage;
+}
+
 export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
   m.status = 'destroyed';
   pilotFate(s, rng, events, m, 'dead');                // the pilot inside dies (a random one from the hand if the mech had none yet)
@@ -80,12 +93,14 @@ export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
   igniteForest(s, rng, events, m.pos, 'explosion');   // a mech blowing up in a forest sets it on fire
   // Detonation: rank-many missile dice (SRM-style) against every neighbour; each neighbour also gets blind tokens equal to the exploded mech's class rank.
   for (const n of neighbors(m.pos)) {
+    const mine = mineAt(s, n);
+    if (mine && rollDetonation(rng, events, m, mineTargetId(mine.id)) > 0) {
+      removeMine(s, events, mine, 'explosion');
+    }
     const t = mechAt(s, n);
     if (!t || t.status !== 'active') continue;
-    let dmg = 0; const faces = [];
-    for (let i = 0; i < rankOf(m); i++) { const k = rng.int(6); faces.push(k); dmg += MISSILE_DIE[k].dmg; }
     t.blind = (t.blind ?? 0) + rankOf(m); events.push({ type: 'blind', mechId: t.id, n: t.blind, added: rankOf(m) });
-    events.push({ type: 'detonation_hit', sourceId: m.id, targetId: t.id, damage: dmg, faces });
+    const dmg = rollDetonation(rng, events, m, t.id);
     resolveHit(s, rng, events, { sourceId: m.id, target: t, damage: dmg, rear: projection(t, m.pos) === 'rear', allowDecision: false });
   }
 }

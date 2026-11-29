@@ -44,7 +44,7 @@ export function logEvent(e) {
     skill_bought: () => `🃏 ${pl(e.player, 'игрок')} (${n(e.mechId)}) покупает навык ${skillCard(e.card)?.name ?? '№' + e.card} за ${e.cost} evade (свободно ${e.evadeLeft}; жетоны меха остаются)`,
     mine_placed: () => `${n(e.mechId)} ставит мину`, mine_moved: () => `${n(e.mechId)} двигает мину`,
     forest_burns: () => `🔥 лес (${e.hex.q},${e.hex.r}) загорелся — ${{ energy: 'энергетический куб 2/3 тепла', flamer: 'огнемёт', mine: 'мина: overheat', explosion: 'взрыв меха' }[e.why] ?? e.why}`,
-    mine_removed: () => `мина ${pl(e.owner, 'игрока')} уничтожена (${{ fire: 'сгорела в огне', shot: 'по ней попали' }[e.why] ?? e.why})`,
+    mine_removed: () => `мина ${pl(e.owner, 'игрока')} уничтожена (${{ fire: 'сгорела в огне', shot: 'по ней попали', explosion: 'взрыв соседнего меха' }[e.why] ?? e.why})`,
     mine_detonation: () => `💥 мина ${pl(e.owner, 'игрока')} детонирует под ${n(e.targetId)}: кубы ${e.faces.map((f) => `<img class="pi" src="${img(MINE_FACE_IMG[f])}" alt="${f}">`).join(' ')}`,
     mine_effect: () => `мина → ${n(e.targetId)}: <img class="pi" src="${img(MINE_FACE_IMG[e.face])}" alt=""> ${MINE_FACE_TXT[e.face]}`,
     anchor_token: () => `${n(e.mechId)} получает ${mini(TOK.anchor, 'anchor', 'pi')} (мина), всего ${e.n}`,
