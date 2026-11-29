@@ -6,7 +6,7 @@ import { applyDamageFaces, beginDamage, destroyMech, resolveHit, rollDamageDice 
 import { RuleError, fail } from './errors.js';
 import { addOverheat, heatControl } from './heat.js';
 import { dirTo, distance, neighbor, mod6 } from './hex.js';
-import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost } from './movement.js';
+import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, anchorTax } from './movement.js';
 import { MINE_PIPS, MINE_SPEED, applyMineFace, detonateMine, mineAt, mineBurns, mineCannotEnter, mineStepCost, mineTargetId, newMine, removeMine, stepOnMine } from './mines.js';
 import { makeRng } from './rng.js';
 import { initSkills, skillsRefill, SKILLS, skillCard } from './skills.js';
@@ -284,14 +284,14 @@ function moveStep({ s, rng, a, events }) {
 function turnInPlace({ s, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
   if (![-1, 1].includes(a.turn)) fail('turn must be -1 or 1');
-  pay(act, m, 1 + (m.anchor > 0 ? 1 : 0));
+  pay(act, m, 1 + anchorTax(m));
   m.facing = mod6(m.facing + a.turn);
   events.push({ type: 'turned', mechId: m.id, facing: m.facing });
 }
 function virtualEvadeMove({ s, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
   if (act.vevadeMove) fail('already used this activation');
-  pay(act, m, 2 + (m.anchor > 0 ? 1 : 0)); act.vevadeMove = true; m.virtualEvade += 1;
+  pay(act, m, 2 + anchorTax(m)); act.vevadeMove = true; m.virtualEvade += 1;
   events.push({ type: 'virtual_evade', mechId: m.id });
 }
 // JUMP: `jumps` jump-jet dice at once (default 1), one jet each. The mech lands up to `jumps` hexes away (0 = in place):
@@ -334,7 +334,7 @@ function ram({ s, a, events }) {
     if (!(m.equipment.jumpjets > 0)) fail('no jump jets');                  // the number of jets limits jumps, not the dice paid for a ram
     spend(takePips(act, a.pipIds, Array(n).fill('jumpjet')));
     act.jumpsUsed += n; act.heat.jumps += 2 * n; m.virtualEvade += n;
-  } else pay(act, m, 2 + extra + (m.anchor > 0 ? 1 : 0));
+  } else pay(act, m, 2 + extra + anchorTax(m));
   act.ramUsed = true; act.attacked = true;
   events.push({ type: 'ram', attackerId: m.id, targetId: t.id, damage: dmg, via: a.via === 'jump' ? 'jump' : 'move', extra });
   beginDamage(s, null, events, t, dmg, null, true);   // no source: a ram never gives the attacker's TC reroll
@@ -432,7 +432,7 @@ function fire({ s, rng, a, events }) {
   }
   for (const { wid, w, e } of shots) {
     const massed = !w.noMass && w.pips.length === 1 && act.mass[w.pips[0]]?.weapons.includes(wid);
-    if (w.payWith === 'move') pay(act, m, w.moveCost + (m.anchor > 0 ? 1 : 0));  // melee weapons are paid with movement actions (anchor: +1)
+    if (w.payWith === 'move') pay(act, m, w.moveCost + anchorTax(m));  // melee weapons are paid with movement actions (anchor: +1)
     else if (massed) { if ((e.pipIds ?? []).length) fail('already paid via mass activation'); }
     else if (e.useTC) {
       if (!m.equipment.tc || act.tcUsed) fail('TC is not available');

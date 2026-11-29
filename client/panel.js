@@ -5,7 +5,7 @@ import { DAMAGE_DIE } from '../core/data/dice.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { skillBudget, mustShutdown, CONVERSIONS } from '../core/engine.js';
 import { MINE_FACES } from '../core/mines.js';
-import { actionsAvailable } from '../core/movement.js';
+import { actionsAvailable, anchorTax } from '../core/movement.js';
 import { pilotsInHand } from '../core/pilots.js';
 import { RULES } from '../core/rules.js';
 import { SKILLS, skillCard } from '../core/skills.js';
@@ -74,14 +74,14 @@ export function panel() {
       if (ui.conv) h += '<br>в: ' + (CONVERSIONS[ui.conv].to ?? COLORS).map((c) => colorBtn(c, `data-to="${c}" ${ok({ type: 'CONVERT', kind: ui.conv, pipIds: [...ui.sel], to: c }) ? '' : 'disabled'}`)).join('');
       h += `</div><div>Действий движения: <b>${actionsAvailable(m, a)}</b> · move-кубов в запасе ${a.movePips}<br><button data-do="commit" ${moveCommit(m, a).gain ? '' : 'disabled'} title="все полезные кубы move станут действиями движения; лишний куб, не дающий ДД, не тратится">Получить ${moveCommit(m, a).gain} ДД</button>
         ${m.equipment.masc ? `<button data-do="masc" ${!a.masc && firstMove() ? '' : 'disabled'} title="заберёт первый свободный куб move: он даст 2 ДД и 1 тепло; один раз за активацию">+2 ДД за move: MASC (+1🌡)${a.masc ? ' ✔' : ''}</button>` : ''}
-        <button data-do="vev" ${ok({ type: 'VIRTUAL_EVADE' }) ? '' : 'disabled'}>${mini(TOK.virtual, 'virtual evade', 'pi')} (${2 + (m.anchor > 0 ? 1 : 0)} ДД)</button>
+        <button data-do="vev" ${ok({ type: 'VIRTUAL_EVADE' }) ? '' : 'disabled'}>${mini(TOK.virtual, 'virtual evade', 'pi')} (${2 + anchorTax(m)} ДД)</button>
         
         ${(m.equipment.jumpjets ?? 0) > 0 ? `<br><button data-do="jumpmode" class="${ui.jumpMode ? 'on' : ''}" ${jjLeft > 0 && jumpPip() ? '' : 'disabled'} title="${jjLeft > 0 ? 'нужен куб ⇧ (можно получить заменой)' : 'прыжковые двигатели уже использованы'}">⇧ Прыжок (двигателей: ${Math.max(0, jjLeft)})</button>${ui.jumpMode ? ' <small>выбери соседний голубой гекс или свой (прыжок на месте) · 2🌡, +1 virtual evade</small>' : ''}` : ''}</div>
         ${m.equipment.ga ? `<div><button data-do="gamode" class="${ui.gaMode ? 'on' : ''}" ${a.gaUsed || !systemsOn(m) ? 'disabled' : ''} title="радиус любой: каждый мех в радиусе (и сам) получает ${'anchor'}, источник бросает по энергетическому кубу за единицу радиуса — 1–3 тепла с куба">⚓ ${ui.gaMode ? 'Выключить GA' : 'Включить GA'}${a.gaUsed ? ' ✔' : ''}</button>${ui.gaMode ? `<br><small>наведи на гекс: расстояние до него = радиус; клик — активировать</small>` : ''}</div>` : ''}
         <div>Оружие:<br>${m.weapons.map((w) => `<button data-w="${w.id}" class="${ui.armed.includes(w.id) ? 'on' : ''}" ${a.fired.includes(w.id) || (!ui.armed.includes(w.id) && !canPay(m, a, w.id)) ? 'disabled' : ''} title="${canPay(m, a, w.id) ? '' : 'не хватает кубов пилотирования'}">${a.fired.includes(w.id) ? '✔ ' : ''}${esc(wname(w.type))} ${costIcons(WEAPONS[w.type])}</button>`).join('')}${(m.equipment.minelayer ?? 0) > 0 ? `<button data-minemode="place" class="${ui.mineMode === 'place' ? 'on' : ''}" ${a.minesPlaced >= m.equipment.minelayer || (!minePipsPlace() && ui.mineMode !== 'place') ? 'disabled' : ''} title="ставит мину на соседний свободный гекс">${a.minesPlaced >= m.equipment.minelayer ? '✔ ' : ''}Миноукладчик ${costIcons({ pips: ['laser', 'missile'] })}</button>` : ''}${ui.mineMode === 'place' ? '<br><small>выбери соседний свободный гекс для мины (зелёный пунктир)</small>' : ''}${ui.mineSel ? '<br><small>мина выбрана: кликни соседний гекс (зелёный пунктир); каждый шаг — кубы laser / ballistic / missile, скорость 1. Клик по значку ✓ на мине — снять выбор.</small>' : ui.legal.mineSel.size ? '<br><small>свои мины, которые можно сдвинуть, обведены жёлтым — кликни по значку ✥ на мине (если мех не может шагнуть в её гекс, подойдёт клик по всему гексу)</small>' : ''}
         ${m.equipment.tc ? `<br><small>TC ${a.tcUsed ? 'использован' : 'готов: подойдёт куб любого цвета для одной атаки'}</small>` : ''}</div>
         <div>Таран:<br>
-          <button data-ram="move" class="${ui.ramMode === 'move' ? 'on' : ''}" ${a.ramUsed ? 'disabled' : ''}>Таран (${2 + ui.ramExtra + (m.anchor > 0 ? 1 : 0)} ДД)</button>
+          <button data-ram="move" class="${ui.ramMode === 'move' ? 'on' : ''}" ${a.ramUsed ? 'disabled' : ''}>Таран (${2 + ui.ramExtra + anchorTax(m)} ДД)</button>
           ${(m.equipment.jumpjets ?? 0) > 0 ? `<button data-ram="jump" class="${ui.ramMode === 'jump' ? 'on' : ''}" ${a.ramUsed || a.pool.filter((p) => !p.spent && p.color === 'jumpjet').length < 2 + ui.ramExtra ? 'disabled' : ''}>Таран с JJ (${2 + ui.ramExtra} ⇧)</button>` : ''}
           доп.: <button data-ramx="-1" ${ui.ramExtra > 0 ? '' : 'disabled'}>−</button> <b>${ui.ramExtra}</b> <button data-ramx="1" ${ui.ramExtra < 4 ? '' : 'disabled'}>+</button>
           ${ui.ramMode ? '<br><small>выбери соседнего врага (оранжевая рамка)</small>' : ''}</div>
