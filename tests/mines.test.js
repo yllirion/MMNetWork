@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { destroyMech } from '../core/damage.js';
 import { apply } from '../core/engine.js';
 import { parseSlots } from '../core/data/slots.js';
 import { CLASSES } from '../core/data/classes.js';
@@ -163,4 +164,22 @@ test('mine terrain: rock costs +1 action, so a step into rock needs 3 dice in to
   assert.equal(mv(s, at(5, 8), ['d0', 'd1']).ok, false);            // 2 dice = still 1 action
   const r = mv(s, at(5, 8), ['d0', 'd1', 'd2']);                     // 3 dice = 2 actions
   assert.ok(r.ok, r.error); assert.deepEqual(r.state.mines[id].pos, at(5, 8));
+});
+
+test('a mech explosion rolls missile dice against each adjacent mine, irrespective of owner', () => {
+  for (const face of [0, 2]) {
+    const s = world({}, { mines: [
+      { owner: 1, pos: at(5, 8) }, { owner: 2, pos: at(7, 8) }, { owner: 2, pos: at(8, 8) },
+    ] });
+    const events = [];
+    destroyMech(s, { int: (max) => face % max }, events, s.mechs.a1);
+    const hits = events.filter(e => e.type === 'detonation_hit');
+    assert.deepEqual(hits.map(e => e.targetId).sort(), ['mine:m1', 'mine:m2']);
+    for (const hit of hits) {
+      assert.deepEqual(hit.faces, [face, face]);
+      assert.equal(hit.damage, face === 0 ? 0 : 4);
+    }
+    assert.deepEqual(Object.keys(s.mines), face === 0 ? ['m1', 'm2', 'm3'] : ['m3']);
+    assert.equal(s.pending, null);
+  }
 });
