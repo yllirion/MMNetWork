@@ -65,6 +65,7 @@ export function draw() {
   for (const mn of Object.values(s.mines ?? {})) {            // mines: armed (spiky) = placed / moved this round, locked = ready to be moved
     const p = pix(mn.pos), im = cimg(`mine_p${mn.owner}_${mn.activated ? 'inactive' : 'active'}`), r = S * 0.62;
     if (im) ctx.drawImage(im, p.x - r, p.y - r, 2 * r, 2 * r); else { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#222'; ctx.fill(); }
+    if (mn.anchor) drawToken(TOK.anchor, p.x - r, p.y + r / 2, mn.anchor);
     if (ui.legal.mineSel.has(mn.id)) {
       const sel = mn.id === ui.mineSel, col = sel ? '#7CFC00' : '#f0b429';
       ctx.beginPath(); ctx.arc(p.x, p.y, r + 3, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke(); ctx.lineWidth = 1;

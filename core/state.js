@@ -69,7 +69,7 @@ export function targetOf(s, id) {
   if (s.mechs[id]) return s.mechs[id];
   if (String(id).startsWith('mine:')) {                      // a mine: light pseudo-target, any damage destroys it
     const mine = s.mines?.[id.slice(5)]; if (!mine) return null;
-    return { id, name: 'Мина', isMine: true, isObject: true, mineId: mine.id, pos: mine.pos, owner: mine.owner, status: 'active', cls: 'light', facing: 0, evade: 0, virtualEvade: 0, overheat: 0, anchor: 0,
+    return { id, name: 'Мина', isMine: true, isObject: true, mineId: mine.id, pos: mine.pos, owner: mine.owner, status: 'active', cls: 'light', facing: 0, evade: 0, virtualEvade: 0, overheat: 0, anchor: mine.anchor ?? 0,
       crits: { control: 0, armor: 0, cooling: 0 }, equipment: {}, weapons: [], armorClass: 0 };
   }
   if (String(id).startsWith('forest:')) {                    // a forest hex: only weapons that can set it on fire may shoot at it

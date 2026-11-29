@@ -1,3 +1,4 @@
+import { startRound } from '../core/round.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { destroyMech } from '../core/damage.js';
@@ -182,4 +183,33 @@ test('a mech explosion rolls missile dice against each adjacent mine, irrespecti
     assert.deepEqual(Object.keys(s.mines), face === 0 ? ['m1', 'm2', 'm3'] : ['m3']);
     assert.equal(s.pending, null);
   }
+});
+
+test('GA anchors nearby mines of either owner; stacks tax each step and decay once per round', () => {
+  const s = game([
+    mech('a1', 1, 'medium', 6, 8, { equipment: { ga: true } }),
+    mech('b1', 2, 'medium', 12, 8),
+  ], { mines: [{ owner: 1, pos: at(7, 8) }, { owner: 2, pos: at(5, 8) }, { owner: 2, pos: at(10, 8) }],
+    map: { terrain: [T(8, 8, 'mud')] } });
+  s.mines.m1.anchor = 1;
+  delete s.mines.m2.anchor; // saved before mines could carry anchor
+  const active = play(s, 'a1', Array(7).fill('laser'));
+  const ga = apply(active, { type: 'USE_GA', player: 1, radius: 1 });
+  assert.ok(ga.ok, ga.error);
+  const counts = state => Object.values(state.mines).map(mine => mine.anchor);
+  assert.deepEqual(counts(ga.state), [2, 1, 0]);
+  const step = (to, dice) => apply(ga.state, { type: 'MOVE_MINE', mineId: 'm1', player: 1, to,
+    pipIds: Array.from({ length: dice }, (_, i) => 'd' + i) });
+  for (const [to, cost] of [[at(7, 7), 3], [at(8, 8), 4]]) {
+    assert.equal(step(to, 2 * cost - 2).ok, false);
+    const r = step(to, 2 * cost - 1);
+    assert.ok(r.ok, r.error);
+    assert.equal(r.state.activation.mineMoves.m1.spent, cost);
+    assert.equal(r.state.mines.m1.anchor, 2);
+  }
+  ga.state.mines.m1.activated = true;
+  startRound(ga.state);
+  assert.deepEqual(counts(ga.state), [1, 0, 0]);
+  startRound(ga.state);
+  assert.deepEqual(counts(ga.state), [0, 0, 0]);
 });

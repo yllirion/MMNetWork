@@ -31,15 +31,15 @@ export function mineCannotEnter(s, mine, hex) {
   return null;
 }
 // Movement actions one mine step costs: 1 + terrain surcharge (rock, mud, deep water) + 1 for cover one class above the mine (light = rank 1).
-export function mineStepCost(s, hex) {
+export function mineStepCost(s, hex, mine) {
   const cell = getCell(s.map, hex);
-  return 1 + (TERRAIN[cell.terrain].moveExtra ?? 0) + (cell.cover - 1 === 1 ? 1 : 0);
+  return 1 + (mine.anchor ?? 0) + (TERRAIN[cell.terrain].moveExtra ?? 0) + (cell.cover - 1 === 1 ? 1 : 0);
 }
 export const mineNeighbors = (s, mine) => neighbors(mine.pos).filter((h) => !mineCannotEnter(s, mine, h));
 
 export function newMine(s, owner, pos) {
   s.mines ??= {}; s.nextMine ??= 1;
-  const mine = { id: `m${s.nextMine++}`, owner, pos: { q: pos.q, r: pos.r }, activated: true };
+  const mine = { id: `m${s.nextMine++}`, owner, pos: { q: pos.q, r: pos.r }, activated: true, anchor: 0 };
   s.mines[mine.id] = mine;
   return mine;
 }

@@ -19,7 +19,10 @@ export function firstPlayer(s, rank) {
 export function startRound(s) {
   activeMechs(s).forEach((m) => (m.activated = false));
   returnPilots(s);                                                        // pilots leave the mechs and go back to the hand
-  Object.values(s.mines ?? {}).forEach((mn) => (mn.activated = false));   // every mine is ready to be moved again
+  for (const mine of Object.values(s.mines ?? {})) {
+    mine.activated = false;
+    mine.anchor = Math.max(0, (mine.anchor ?? 0) - 1);
+  }
   const rank = Math.min(...activeMechs(s).map(rankOf));
   s.turn = { rank, player: firstPlayer(s, rank) };
 }

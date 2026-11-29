@@ -245,7 +245,10 @@ function resolveShot(s, atk, tgt, A, act) {
   if (miss) { dmg = 0; unblockable = 0; }
   if (w.turnOnHit && !miss) turns = w.turnOnHit;           // AC10 turns the target once, AC20 twice
   const overheat = w.effect === 'overheat' && !miss ? 1 : 0;   // applied by finishAttack (overflow → damage dice)
-  if (w.anchorOnHit && !miss) tgt.anchor += w.anchorOnHit;
+  if (w.anchorOnHit && !miss) {
+    const target = tgt.isMine ? s.mines[tgt.mineId] : tgt;
+    target.anchor = (target.anchor ?? 0) + w.anchorOnHit;
+  }
   const evFlat = w.dice.missile && (w.sub === 'lrm' || (w.sub === 'srm' && !close)) ? evade + virt : 0;   // evade eats the summed missile damage of the VOLLEY (see missileCuts)
   return { dmg, unblockable, overheat, cover: w.dice.missile ? A.cover ?? 0 : 0, turns, turnPts, amsDevices: A.amsDevices ?? 0, sub: w.sub ?? null, evFlat, evIgnored: A.ignored ?? 0, ev: { turns, dist: A.dist, band, evade, virtualEvade: virt, ignored: A.ignored, faces: A.rolls, rolls, miss, damage: dmg, unblockable, heat } };
 }
