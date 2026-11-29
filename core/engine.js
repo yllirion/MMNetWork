@@ -60,15 +60,6 @@ function takePips(act, ids = [], colors) {
   }
   return picked;
 }
-// TC: one die of any color may pay for one required color of a weapon activation.
-function takePipsWild(act, ids, colors) {
-  const picked = takePips(act, ids);
-  if (picked.length !== colors.length) fail(`need ${colors.length} dice`);
-  const need = [...colors]; let wild = 0;
-  for (const p of picked) { const i = need.indexOf(p.color); if (i < 0) wild++; else need.splice(i, 1); }
-  if (wild > 1) fail('TC changes the type of only one attack action');
-  return picked;
-}
 const spend = (picked) => picked.forEach((p) => (p.spent = true));
 const newPipId = (act) => `c${act.nextPip++}`;
 
@@ -399,7 +390,7 @@ export function massPlan(m, act, list, only = null) {   // only: ids of the dice
   const by = {};
   for (const e of list) {
     const w = WEAPONS[m.weapons.find((x) => x.id === e.weaponId)?.type];
-    if (!w || w.payWith || w.noMass || w.pips.length !== 1 || e.useTC || act.fired.includes(e.weaponId)) continue;
+    if (!w || w.payWith || w.noMass || w.pips.length !== 1 || act.fired.includes(e.weaponId)) continue;
     if (Object.values(act.mass).some((x) => x.weapons.includes(e.weaponId))) continue;
     (by[w.pips[0]] ??= []).push(e);
   }
@@ -424,13 +415,13 @@ function doMass(act, m, events, color, pipIds) {
   act.mass[color] = { weapons: ws.map((w) => w.id) };
   events.push({ type: 'mass_activation', mechId: m.id, color, weapons: act.mass[color].weapons, extraHeat: unpaid });
 }
-// FIRE: one weapon ({weaponId, pipIds, useTC}) or a volley ({targetId, weapons:[{weaponId, pipIds, useTC}]}) at one target.
+// FIRE: one weapon ({weaponId, pipIds}) or a volley ({targetId, weapons:[{weaponId, pipIds}]}) at one target.
 function fire({ s, rng, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
   const tgt = a.targetHex ? (targetOf(s, hexTargetId(s, a.targetHex)) ?? fail('no building or forest there')) : a.targetMineId ? (targetOf(s, mineTargetId(a.targetMineId)) ?? fail('no such mine')) : mechById(s, a.targetId);
-  const list = a.weapons ?? [{ weaponId: a.weaponId, pipIds: a.pipIds, useTC: a.useTC }];
+  const list = a.weapons ?? [{ weaponId: a.weaponId, pipIds: a.pipIds }];
   if (!list.length) fail('no weapons given');
-  for (const pl of massPlan(m, act, list, a.only ?? null)) { doMass(act, m, events, pl.color, pl.ids); for (const e of list) if (act.mass[pl.color].weapons.includes(e.weaponId)) { e.pipIds = []; e.useTC = false; } }   // automatic mass activation (rolled back with the action if the shot is illegal)
+  for (const pl of massPlan(m, act, list, a.only ?? null)) { doMass(act, m, events, pl.color, pl.ids); for (const e of list) if (act.mass[pl.color].weapons.includes(e.weaponId)) e.pipIds = []; }   // automatic mass activation (rolled back with the action if the shot is illegal)
   const seen = new Set(), shots = [];
   for (const e of list) {                                  // validate everything first: the action is atomic
     const winst = m.weapons.find((w) => w.id === e.weaponId) ?? fail('no such weapon');
@@ -443,11 +434,7 @@ function fire({ s, rng, a, events }) {
     const massed = !w.noMass && w.pips.length === 1 && act.mass[w.pips[0]]?.weapons.includes(wid);
     if (w.payWith === 'move') pay(act, m, w.moveCost + anchorTax(m));  // melee weapons are paid with movement actions (anchor: +1)
     else if (massed) { if ((e.pipIds ?? []).length) fail('already paid via mass activation'); }
-    else if (e.useTC) {
-      if (!m.equipment.tc || act.tcUsed) fail('TC is not available');
-      spend(takePipsWild(act, e.pipIds, w.pips)); act.tcUsed = true;
-      events.push({ type: 'tc_used', mechId: m.id, weapon: wid });
-    } else spend(takePips(act, e.pipIds, w.pips));
+    else spend(takePips(act, e.pipIds, w.pips));
     act.fired.push(wid);
   }
   act.attacked = true;

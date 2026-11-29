@@ -4,7 +4,7 @@ import { WEAPONS } from '../core/data/weapons.js';
 import { MINE_PIPS } from '../core/mines.js';
 import { actionsFor } from '../core/movement.js';
 import { targetOf } from '../core/state.js';
-import { CHEAP, COLORS, wtype } from './labels.js';
+import { COLORS, wtype } from './labels.js';
 import { ok, st, ui } from './ui.js';
 import { flash } from './session.js';
 
@@ -26,7 +26,6 @@ export function minePipsMove(mineId, cost = 1) {       // [] = the mine still ha
   for (let n = rec.pips; actionsFor('1', n) - rec.spent < cost; ) { n++; need.push(free[need.length]?.id); if (need.length > free.length) return null; }
   return need.every(Boolean) ? need : null;
 }
-export const byPref = (x, y) => (ui.sel.has(y.id) - ui.sel.has(x.id)) || (CHEAP.indexOf(x.color) - CHEAP.indexOf(y.color));
 
 // ---- action builders: the UI picks dice automatically, the engine validates
 // "Get ДД": converts every free move die that still adds movement actions (a die that would add nothing stays untouched)
@@ -39,21 +38,17 @@ export function moveCommit(m, a) {
   return { ids: free.slice(0, k).map((p) => p.id), gain: target - actionsFor(m.speed, a.movePips) };
 }
 export const firstMove = () => poolOf(st().activation ?? { pool: [] }).find((p) => !p.spent && p.color === 'move');
-// can this weapon still be paid for, given the dice already earmarked by the other armed weapons (TC may stand in for one die)?
+// can this weapon still be paid for, given the dice already earmarked by the other armed weapons?
 export function canPay(m, a, wid) {
   const w = WEAPONS[wtype(m, wid)];
   if (w.payWith || a.fired.includes(wid)) return true;
   if (!w.noMass && w.pips.length === 1 && Object.values(a.mass).some((x) => x.weapons.includes(wid))) return true;
-  const used = new Set(); let tcFree = !!m.equipment.tc && !a.tcUsed;
+  const used = new Set();
   for (const id of [...ui.armed.filter((x) => x !== wid), wid]) {
     const ww = WEAPONS[wtype(m, id)]; if (ww.payWith) continue;
     if (!ww.noMass && ww.pips.length === 1 && poolOf(a).filter((p) => !p.spent && p.color === ww.pips[0]).length >= 2) continue;   // mass activation pays it (with a heat penalty)
     const ids = pickPips(ww, used); ids.forEach((i) => used.add(i));
-    if (ids.length < ww.pips.length) {
-      const spare = poolOf(a).filter((p) => !p.spent && !used.has(p.id)).length;
-      if (id === wid && !(tcFree && spare >= ww.pips.length - ids.length)) return false;
-      if (id !== wid && tcFree) tcFree = false;
-    }
+    if (id === wid && ids.length < ww.pips.length) return false;
   }
   return true;
 }
@@ -64,17 +59,13 @@ export function pickPips(w, used) {
 }
 // one FIRE action for a whole volley: every armed weapon gets its own dice
 export function fireAction(m, wids, tid) {
-  const a = st().activation, used = new Set(), weapons = []; let tcFree = !!m.equipment.tc && !a.tcUsed;
+  const a = st().activation, used = new Set(), weapons = [];
   for (const wid of wids) {
     const w = WEAPONS[wtype(m, wid)];
     if (w.payWith) { weapons.push({ weaponId: wid, pipIds: [] }); continue; }             // melee: paid with movement actions
     if (!w.noMass && w.pips.length === 1 && Object.values(a.mass).some((x) => x.weapons.includes(wid))) { weapons.push({ weaponId: wid, pipIds: [] }); continue; } // paid by mass activation
     const ids = pickPips(w, used); ids.forEach((id) => used.add(id));
-    if (ids.length < w.pips.length && tcFree) {                                          // TC: any die may pay for one attack action
-      const rest = poolOf(a).filter((p) => !p.spent && !used.has(p.id)).sort(byPref).slice(0, w.pips.length - ids.length);
-      rest.forEach((p) => { used.add(p.id); ids.push(p.id); }); tcFree = false;
-      weapons.push({ weaponId: wid, pipIds: ids, useTC: true });
-    } else weapons.push({ weaponId: wid, pipIds: ids });
+    weapons.push({ weaponId: wid, pipIds: ids });
   }
   if (String(tid).startsWith('mine:')) return { type: 'FIRE', targetMineId: tid.slice(5), weapons, ...(ui.sel.size ? { only: [...ui.sel] } : {}) };
   if (/^(bld|forest):/.test(String(tid))) { const [q, r] = tid.slice(tid.indexOf(':') + 1).split(',').map(Number); return { type: 'FIRE', targetHex: { q, r }, weapons, ...(ui.sel.size ? { only: [...ui.sel] } : {}) }; }
