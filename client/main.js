@@ -86,7 +86,7 @@ cv.addEventListener('click', (e) => {
   if (a.phase !== 'PLAY') return;
   if (ui.gaMode) { const rr = gaRadiusAt(c); if (rr) { ui.gaMode = false; send({ type: 'USE_GA', radius: rr }); } return; }
   if (ui.legal.mineHexes.has(key(c))) send({ type: 'PLACE_MINE', to: { q: c.q, r: c.r }, pipIds: minePipsPlace() });
-  else if (ui.legal.mineStep.has(key(c))) send({ type: 'MOVE_MINE', mineId: ui.mineSel, to: { q: c.q, r: c.r }, pipIds: minePipsMove(ui.mineSel, mineStepCost(st(), c)) });
+  else if (ui.legal.mineStep.has(key(c))) send({ type: 'MOVE_MINE', mineId: ui.mineSel, to: { q: c.q, r: c.r }, pipIds: minePipsMove(ui.mineSel, mineStepCost(st(), c, st().mines[ui.mineSel])) });
   else if (mineAt(st(), c) && ui.legal.mineSel.has(mineAt(st(), c).id) && (onMineHandle(mineAt(st(), c), canvasPt(e)) || !ui.legal.moves.has(key(c)))) {   // own mine: select / deselect
     const id = mineAt(st(), c).id; ui.mineSel = ui.mineSel === id ? null : id; refresh();      // (if the mech can step there, only the handle picks the mine)
   }

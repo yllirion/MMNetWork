@@ -2,8 +2,8 @@
 import { shotPreview } from '../core/attack.js';
 import { TERRAIN } from '../core/data/terrain.js';
 import { WEAPONS } from '../core/data/weapons.js';
-import { massPlan, ramDamage, apply } from '../core/engine.js';
-import { key, distance } from '../core/hex.js';
+import { gaTargets, massPlan, ramDamage, apply } from '../core/engine.js';
+import { key } from '../core/hex.js';
 import { anchorTax } from '../core/movement.js';
 import { mineAt } from '../core/mines.js';
 import { RULES } from '../core/rules.js';
@@ -18,7 +18,7 @@ import { ARMI } from './panel.js';
 // ---- hover: hex properties
 export function describeCell(c) {
   const t = TERRAIN[c.terrain], L = [], mn = mineAt(st(), c);
-  if (mn) L.push(`${mini(`mine_p${mn.owner}_${mn.activated ? 'inactive' : 'active'}`, 'мина', 'pi')} <b>Мина игрока ${mn.owner}</b>: ${mn.activated ? 'уже двигалась или поставлена в этом раунде (жетон inactive)' : 'готова к перемещению (жетон active)'}; любой урон уничтожает; детонирует под вражеским мехом`);
+  if (mn) L.push(`${mini(`mine_p${mn.owner}_${mn.activated ? 'inactive' : 'active'}`, 'мина', 'pi')} <b>Мина игрока ${mn.owner}</b>: ${mn.activated ? 'уже двигалась или поставлена в этом раунде (жетон inactive)' : 'готова к перемещению (жетон active)'}; любой урон уничтожает; детонирует под вражеским мехом${mn.anchor ? `; ⚓ ×${mn.anchor} (+${mn.anchor} ДД за шаг)` : ''}`);
   if (t.moveExtra) L.push(`вход стоит на ${t.moveExtra} действие движения больше`);
   if (t.armor) L.push(`+${t.armor} ${ARMI} меху в этом гексе`);
   if (t.fire) L.push('стрельба сквозь огонь: +1 virtual evade цели и −1 дальность лазеров за каждый гекс огня на линии; цель, стоящая в огне, получает +1 virtual evade', '+1 overheat при входе, старте активации и появлении огня');
@@ -88,7 +88,7 @@ export function info(c) {
   if (a && a.phase === 'PLAY' && ui.gaMode) {
     const am = s.mechs[a.mechId], rr = gaRadiusAt(c);
     if (!rr) { setInfo(c ? `<p><b>GA</b>: радиус не больше ${RULES.gaMaxRadius} — гекс слишком далеко.</p>` : ''); return; }
-    const hit = Object.values(s.mechs).filter((t) => t.status === 'active' && distance(am.pos, t.pos) <= rr);
+    const hit = gaTargets(s, am.pos, rr).map(id => targetOf(s, id));
     setInfo(`<p><b>⚓ GA, радиус ${rr}</b> → ${name(am.id)} бросает ${rr} энерг. ${rr === 1 ? 'куб' : rr < 5 ? 'куба' : 'кубов'}: +${rr}–${3 * rr} тепла<br>${mini(TOK.anchor, 'anchor', 'pi')} получат: ${hit.map((t) => `<span class="p${t.owner}">${esc(t.name)}</span>`).join(', ')}<br><small>клик — активировать</small></p>`); return;
   }
   if (a && a.phase === 'PLAY' && !a.attack && ui.ramMode) {

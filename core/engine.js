@@ -252,18 +252,27 @@ function useMasc({ s, a, events }) {
 // GA: the player picks a radius; every active mech within it (the source included) gets an anchor token.
 // The source rolls one energy weapon die per point of radius: the rolled heat (1–3 per die) is heat of the activation
 // (compared with the heat capacity at the end of it), not overheat tokens at once.
+export function gaTargets(s, pos, radius) {
+  const mechs = Object.values(s.mechs).filter(t => t.status === 'active' && distance(pos, t.pos) <= radius);
+  const mines = Object.values(s.mines ?? {}).filter(t => distance(pos, t.pos) <= radius);
+  return [...mechs.map(t => t.id), ...mines.map(t => mineTargetId(t.id))];
+}
+
 function useGa({ s, rng, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
   if (!m.equipment.ga) fail('no GA on this mech');
   if (act.gaUsed) fail('GA is already used this activation');
   const r = a.radius;
   if (!Number.isInteger(r) || r < 1) fail('GA radius must be a positive integer');
-  const hit = Object.values(s.mechs).filter((t) => t.status === 'active' && distance(m.pos, t.pos) <= r);
-  hit.forEach((t) => { t.anchor++; });
+  const hit = gaTargets(s, m.pos, r);
+  for (const id of hit) {
+    const target = s.mechs[id] ?? s.mines[id.slice(5)];
+    target.anchor = (target.anchor ?? 0) + 1;
+  }
   act.gaUsed = true;
   const faces = Array.from({ length: r }, () => rng.int(6)), heat = faces.reduce((a, f) => a + ENERGY_DIE[f], 0);
   act.heat.equipment += heat;
-  events.push({ type: 'ga_used', mechId: m.id, radius: r, affected: hit.map((t) => t.id), faces, heat });
+  events.push({ type: 'ga_used', mechId: m.id, radius: r, affected: hit, faces, heat });
 }
 function pay(act, m, cost) {
   if (actionsAvailable(m, act) < cost) fail(`not enough movement actions (need ${cost}, have ${actionsAvailable(m, act)})`);
@@ -370,7 +379,7 @@ function moveMine({ s, rng, a, events }) {
   r.pips += picked.length;
   if (!a.to || dirTo(mine.pos, a.to) < 0) fail('a mine moves to an adjacent hex');
   const why = mineCannotEnter(s, mine, a.to); if (why) fail(why);
-  const cost = mineStepCost(s, a.to), have = actionsFor(MINE_SPEED, r.pips) - r.spent;
+  const cost = mineStepCost(s, a.to, mine), have = actionsFor(MINE_SPEED, r.pips) - r.spent;
   if (have < cost) fail(`not enough dice for a mine step (need ${cost} movement actions, have ${have})`);
   r.spent += cost; mine.pos = { q: a.to.q, r: a.to.r }; mine.activated = true;
   events.push({ type: 'mine_moved', mechId: m.id, mineId: mine.id, to: mine.pos });

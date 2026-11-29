@@ -82,7 +82,7 @@ export function computeLegal() {          // "what can I click?" = dry-run the p
   const free = !ui.armed.length && !ui.ramMode && !ui.gaMode && !ui.jumpMode && !ui.rmb && ui.mineMode !== 'place';
   if (!free) ui.mineSel = null;
   else {
-    const steps = (mn) => { const out = []; for (const n of neighbors(mn.pos)) { const ids = minePipsMove(mn.id, getCell(st().map, n) ? mineStepCost(st(), n) : 1); if (ids && ok({ type: 'MOVE_MINE', mineId: mn.id, to: n, pipIds: ids })) out.push(n); } return out; };
+    const steps = (mn) => { const out = []; for (const n of neighbors(mn.pos)) { const ids = minePipsMove(mn.id, getCell(st().map, n) ? mineStepCost(st(), n, mn) : 1); if (ids && ok({ type: 'MOVE_MINE', mineId: mn.id, to: n, pipIds: ids })) out.push(n); } return out; };
     for (const mn of Object.values(st().mines ?? {})) if (mn.owner === m.owner && (a.mineMoves[mn.id] || !mn.activated)) {
       const st1 = steps(mn); if (!st1.length) continue;
       ui.legal.mineSel.set(mn.id, mn);
