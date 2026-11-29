@@ -35,7 +35,8 @@ export function cannotOccupy(s, m, hex) {
   return null; // allied mechs may be passed through (end-of-activation check forbids stopping there)
 }
 
-const anchorTax = (m) => (m.anchor > 0 ? 1 : 0);
+// Extra actions every anchor-affected action costs: one per token (RULES.anchorStacks) or a flat +1 while any token is on.
+export const anchorTax = (m) => (RULES.anchorStacks ? m.anchor : (m.anchor > 0 ? 1 : 0));
 export function enterCost(s, m, hex) {
   const cell = getCell(s.map, hex);
   const over = cell.cover - rankOf(m);

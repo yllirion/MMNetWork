@@ -1,7 +1,7 @@
 // What the player can do right now: movement preview, legal targets, GA radius, who can be activated.
 import { key, neighbors, mod6, distance } from '../core/hex.js';
 import { mineAt, mineStepCost } from '../core/mines.js';
-import { planStep, actionsAvailable } from '../core/movement.js';
+import { planStep, actionsAvailable, anchorTax } from '../core/movement.js';
 import { RULES } from '../core/rules.js';
 import { buildingId, hexTargetId, mechAt, getCell, rankOf } from '../core/state.js';
 import { pickFacing, centerR, signedTurn } from './moveinput.js';
@@ -34,7 +34,7 @@ export function movePreview() {
   if (!near) return null;
   if (own) {
     if (hasJJ && Math.hypot(ui.ptr.x - P.x, ui.ptr.y - P.y) <= centerR(ui.inputMode, ui.dead, S)) return { type: 'arm', h: c };
-    const all = [mod6(f - 1), mod6(f + 1)], cost = 1 + (m.anchor > 0 ? 1 : 0);
+    const all = [mod6(f - 1), mod6(f + 1)], cost = 1 + anchorTax(m);
     if (!ok({ type: 'TURN', turn: 1 }) && !ok({ type: 'TURN', turn: -1 })) return { type: 'rot', h: c, bad: true, reason: 'не хватает ДД на поворот' };
     return { type: 'rot', h: c, base: f, all, g: pickFacing(cfg, P, ui.ptr.x, ui.ptr.y, all, f), cost };
   }
