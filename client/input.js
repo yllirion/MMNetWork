@@ -27,7 +27,7 @@ export function onClick(e) {
   else if (t.dataset.turn) { ui.turnAfter = +t.dataset.turn; refresh(); }
   else {
     const d = t.dataset.do;
-    if (d === 'closeres') { ui.lastShot = null; renderDice(); return; }
+    if (d === 'closeres') { ui.lastShot = null; refresh(); return; }
     if (d === 'new') { showSettings(false); if (ui.net) ui.net.newGame((r) => { if (!r.ok) flash(r.error); }); else { ui.g = newGame(); resetUi(); refresh(); } }
     else if (d === 'undo') { if (ui.net) ui.net.undo((r) => { if (!r.ok) flash(r.error); }); else { ui.g.undo(); undoUi(); refresh(); } }
     else if (d === 'link') copyLink();

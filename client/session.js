@@ -15,7 +15,7 @@ export function trackShot(e) {
     const am = s.mechs[e.attackerId];
     const shot = { name: esc(wname(wtype(am, e.weapon))), sub: WEAPONS[wtype(am, e.weapon)].sub ?? null, faces: e.faces, miss: e.miss, damage: e.damage, unblockable: e.unblockable, turns: e.turns };
     if (ui.lastShot && !ui.lastShot.armor && ui.lastShot.targetId === e.targetId && ui.lastShot.open) ui.lastShot.shots.push(shot);   // same volley
-    else ui.lastShot = { open: true, shots: [shot], targetId: e.targetId, armor: null, damage: [] };
+    else ui.lastShot = { open: true, trajectory: e.trajectory, shots: [shot], targetId: e.targetId, armor: null, damage: [] };
   } else if (e.type === 'ams' && ui.lastShot) { (ui.lastShot.ams ??= []).push(e);
   } else if (e.type === 'evade_cut' && ui.lastShot) { (ui.lastShot.evCuts ??= []).push(e);
   } else if (e.type === 'cover_cut' && ui.lastShot) { ui.lastShot.coverCut = e;
