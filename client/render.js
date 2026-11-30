@@ -10,7 +10,7 @@ import { drawZones, drawGhost, drawPetals, drawBadge, drawBanner } from './movei
 import { S, ctx, cv, img } from './dom.js';
 import { TOK } from './labels.js';
 import { myInput, pix, st, ui } from './ui.js';
-import { jumpPip } from './actions.js';
+import { jumpBudget } from './actions.js';
 import { badge, gaRadiusAt, movePreview } from './legal.js';
 import { placeInfo } from './tooltip.js';
 
@@ -114,7 +114,7 @@ export function draw() {
   const dl = drawDebuffList();                                    // the unfolded debuff list: on top of every token
   if (dl && !ui.badgeRect) ui.badgeRect = dl;                     // the hex hint keeps clear of it too
   if (ui.badgeRect || hadBadge) placeInfo();                      // the step / jump badge appeared or moved: move the hint out of its way
-  if (ui.rmb) drawBanner(ctx, cv.width, jumpPip() ? 'РЕЖИМ ПРЫЖКА · отпусти ПКМ над гексом (вне поля — отмена)' : 'нет куба ⇧ для прыжка', jumpPip() ? 'rgba(150,60,230,.92)' : 'rgba(220,40,40,.9)');
+  if (ui.rmb) drawBanner(ctx, cv.width, jumpBudget() ? 'РЕЖИМ ПРЫЖКА · отпусти ПКМ над гексом (вне поля — отмена)' : 'не хватает двигателей или кубов ⇧', jumpBudget() ? 'rgba(150,60,230,.92)' : 'rgba(220,40,40,.9)');
   else if (ui.jumpMode) drawBanner(ctx, cv.width, 'РЕЖИМ ПРЫЖКА (клик по своему центру или кнопка — выключить)', 'rgba(150,60,230,.85)');
 }
 export function drawCrit(sys, lvl, x, y) {              // images crit_<system>_<1..3> if present; otherwise the damage-die icon with level dots

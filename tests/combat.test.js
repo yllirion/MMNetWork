@@ -371,6 +371,19 @@ test('ram: class difference + extra actions, capped by the attacker class; jumpj
   const h = setup('heavy', 'medium', ['jumpjet', 'jumpjet', 'jumpjet', 'move'], { jumpjets: 2 });
   const jr = apply(h, { type: 'RAM', player: 1, targetId: 'b1', via: 'jump', pipIds: ['d0', 'd1'] }); assert.ok(jr.ok, jr.error);
   assert.equal(jr.state.activation.heat.jumps, 4); assert.equal(jr.events.find((e) => e.type === 'ram').damage, 1);
+  const anchored = setup('heavy', 'medium', Array(5).fill('jumpjet'), { jumpjets: 1 });
+  anchored.mechs.a1.anchor = 2;
+  const charge = { type: 'RAM', player: 1, targetId: 'b1', via: 'jump', extraActions: 1 };
+  const dice = anchored.activation.pool.map(p => p.id);
+  assert.equal(apply(anchored, { ...charge, pipIds: dice.slice(0, 4) }).ok, false);
+  const hit = apply(anchored, { ...charge, pipIds: dice });
+  assert.ok(hit.ok, hit.error);
+  assert.ok(hit.state.activation.pool.every(p => p.spent));
+  assert.equal(hit.events.find(e => e.type === 'ram').damage, 2);
+  assert.equal(hit.state.activation.heat.jumps, 6);
+  assert.equal(hit.state.activation.jumpsUsed, 3);
+  assert.equal(hit.state.mechs.a1.virtualEvade, 3);
+  assert.equal(hit.state.mechs.a1.anchor, 2);
 });
 
 test('jump in place: no movement, still 2 heat, virtual evade and a free turn; jets used set the radius that ignores cover', () => {

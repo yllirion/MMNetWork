@@ -90,7 +90,7 @@ cv.addEventListener('click', (e) => {
   else if (mineAt(st(), c) && ui.legal.mineSel.has(mineAt(st(), c).id) && (onMineHandle(mineAt(st(), c), canvasPt(e)) || !ui.legal.moves.has(key(c)))) {   // own mine: select / deselect
     const id = mineAt(st(), c).id; ui.mineSel = ui.mineSel === id ? null : id; refresh();      // (if the mech can step there, only the handle picks the mine)
   }
-  else if (m && ui.ramMode && ui.legal.rams.has(m.id)) send(ramAction(st().mechs[a.mechId], m.id));
+  else if (m && ui.ramMode && ui.legal.rams.has(m.id)) send(ramAction(m.id));
   else if (!m && ui.legal.hexTargets.has(key(c))) send(fireAction(st().mechs[a.mechId], ui.armed, mineAt(st(), c) ? `mine:${mineAt(st(), c).id}` : hexTargetId(st(), c)));
   else if (m && ui.legal.targets.has(m.id)) send(fireAction(st().mechs[a.mechId], ui.armed, m.id));
   else { ui.ptr = canvasPt(e); doMove(movePreview()); }

@@ -88,3 +88,35 @@ test('anchor stacks: a melee weapon (sword, 2 actions) costs one extra action pe
     }
   });
 });
+
+test('anchor charges jump dice once per manoeuvre, including jumps separated by a paid step', () => {
+  const s = playWith(game([
+    mech('a1', 1, 'medium', 5, 8, { speed: '1+', equipment: { jumpjets: 2 } }),
+    mech('b1', 2, 'medium', 13, 8),
+  ]), apply, 1, 'a1', ['jumpjet', 'jumpjet', 'jumpjet', 'jumpjet', 'move']);
+  s.mechs.a1.anchor = 1;
+  const start = s.mechs.a1.pos, first = neighbor(start, 0), second = neighbor(first, 0);
+  const jump = (state, jumps, to, pipIds) => apply(state, { type: 'JUMP', player: 1, jumps, to, pipIds });
+  assert.equal(jump(s, 1, start, ['d0']).ok, false);
+  const long = jump(s, 2, second, ['d0', 'd1', 'd2']);
+  assert.ok(long.ok, long.error);
+  assert.equal(long.state.activation.pool[3].spent, false);
+  const j = jump(s, 1, first, ['d0', 'd1']);
+  assert.ok(j.ok, j.error);
+  const move = apply(j.state, { type: 'COMMIT_MOVE', player: 1, pipIds: ['d4'] });
+  assert.ok(move.ok, move.error);
+  const step = apply(move.state, { type: 'MOVE_STEP', player: 1, to: second });
+  assert.ok(step.ok, step.error);
+  const last = jump(step.state, 1, neighbor(second, 0), ['d2', 'd3']);
+  assert.ok(last.ok, last.error);
+  assert.ok(last.state.activation.pool.every(p => p.spent));
+  for (const result of [long, last]) {
+    assert.equal(result.state.activation.jumpsUsed, 2);
+    assert.equal(result.state.activation.heat.jumps, 4);
+    assert.equal(result.state.mechs.a1.virtualEvade, 2);
+    assert.equal(result.state.mechs.a1.anchor, 1);
+  }
+  s.mechs.a1.anchor = 2;
+  assert.equal(jump(s, 1, start, ['d0', 'd1']).ok, false);
+  assert.ok(jump(s, 1, start, ['d0', 'd1', 'd2']).ok);
+});

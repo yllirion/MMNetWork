@@ -4,7 +4,7 @@ import { TERRAIN } from '../core/data/terrain.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { gaTargets, massPlan, ramDamage, apply } from '../core/engine.js';
 import { key } from '../core/hex.js';
-import { anchorTax } from '../core/movement.js';
+import { anchorTax, jumpPipCost } from '../core/movement.js';
 import { mineAt } from '../core/mines.js';
 import { RULES } from '../core/rules.js';
 import { targetOf, buildingId, hexTargetId, rankOf } from '../core/state.js';
@@ -93,9 +93,9 @@ export function info(c) {
   }
   if (a && a.phase === 'PLAY' && !a.attack && ui.ramMode) {
     const am = s.mechs[a.mechId], rt = hm && !hm.isBuilding && hm.owner !== am.owner && hm.status === 'active' ? hm : null;
-    const cost = ui.ramMode === 'jump' ? `${2 + ui.ramExtra} куб. ⇧ (+${2 * (2 + ui.ramExtra)}🌡, +${2 + ui.ramExtra} virtual evade)` : `${2 + ui.ramExtra + anchorTax(am)} ДД`;
+    const cost = ui.ramMode === 'jump' ? `${jumpPipCost(am, 2 + ui.ramExtra)} куб. ⇧ (+${2 * (2 + ui.ramExtra)}🌡, +${2 + ui.ramExtra} virtual evade)` : `${2 + ui.ramExtra + anchorTax(am)} ДД`;
     const rule = `Таран${ui.ramMode === 'jump' ? ' с JJ' : ''}: стоит ${cost}. Каждое действие сверх базы (разгон ${ui.ramExtra}) повышает класс на 1; урон = класс с разгоном − класс цели (мин. 0), не больше собственного класса (${rankOf(am)}); броня не действует.`;
-    if (rt) { const dmg = ramDamage(rankOf(am), rankOf(rt), ui.ramExtra), why = apply(st(), { player: who(), ...ramAction(am, rt.id) }); setInfo(`<p><b>Таран → ${name(rt.id)}</b> ${why.ok ? '<span style="color:#4caf50">✔</span>' : `<span style="color:#e25555">✖ ${esc(why.error)}</span>`}<br>Урон ${dmg}: класс ${CLASS_EN[am.cls]} ${rankOf(am)}${ui.ramExtra ? ` + разгон ${ui.ramExtra} = ${rankOf(am) + ui.ramExtra}` : ''} против ${CLASS_EN[rt.cls]} ${rankOf(rt)}, максимум ${rankOf(am)}. Цена: ${cost}. Защитник может катапультироваться до броска урона.</p>`); return; }
+    if (rt) { const dmg = ramDamage(rankOf(am), rankOf(rt), ui.ramExtra), why = apply(st(), { player: who(), ...ramAction(rt.id) }); setInfo(`<p><b>Таран → ${name(rt.id)}</b> ${why.ok ? '<span style="color:#4caf50">✔</span>' : `<span style="color:#e25555">✖ ${esc(why.error)}</span>`}<br>Урон ${dmg}: класс ${CLASS_EN[am.cls]} ${rankOf(am)}${ui.ramExtra ? ` + разгон ${ui.ramExtra} = ${rankOf(am) + ui.ramExtra}` : ''} против ${CLASS_EN[rt.cls]} ${rankOf(rt)}, максимум ${rankOf(am)}. Цена: ${cost}. Защитник может катапультироваться до броска урона.</p>`); return; }
     setInfo(`<p>${rule}<br><small>Наведи на соседнего врага.</small></p>`); return;
   }
   setInfo(c ? describeCell(c) : '');

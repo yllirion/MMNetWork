@@ -6,7 +6,7 @@ import { applyDamageFaces, beginDamage, destroyMech, resolveHit, rollDamageDice 
 import { RuleError, fail } from './errors.js';
 import { addOverheat, heatControl } from './heat.js';
 import { dirTo, distance, neighbor, mod6 } from './hex.js';
-import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, anchorTax } from './movement.js';
+import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, anchorTax, jumpPipCost } from './movement.js';
 import { MINE_PIPS, MINE_SPEED, applyMineFace, detonateMine, mineAt, mineBurns, mineCannotEnter, mineStepCost, mineTargetId, newMine, removeMine, stepOnMine } from './mines.js';
 import { makeRng } from './rng.js';
 import { initSkills, skillsRefill, SKILLS, skillCard } from './skills.js';
@@ -303,7 +303,7 @@ function jump({ s, rng, a, events }) {
   const n = a.jumps ?? 1, turn = a.turn ?? 0;
   if (!Number.isInteger(n) || n < 1) fail('jumps must be a positive integer');
   if (act.jumpsUsed + n > (m.equipment.jumpjets ?? 0)) fail(n > 1 ? `not enough jump jets left for ${n} jumps` : 'no jump jets left');
-  spend(takePips(act, a.pipIds, Array(n).fill('jumpjet')));
+  spend(takePips(act, a.pipIds, Array(jumpPipCost(m, n)).fill('jumpjet')));
   if (!a.to || distance(m.pos, a.to) > n) fail(n > 1 ? `${n} jumps reach at most ${n} hexes` : 'a jump moves at most one hex (0 = jump in place)');
   if (!Number.isInteger(turn) || Math.abs(turn) > Math.min(n, 3)) fail(`turn must be within ±${Math.min(n, 3)} (60° per jump)`);
   const why = cannotOccupy(s, m, a.to); if (why) fail(why);
@@ -332,7 +332,7 @@ function ram({ s, a, events }) {
   if (a.via === 'jump') {
     const n = 2 + extra;
     if (!(m.equipment.jumpjets > 0)) fail('no jump jets');                  // the number of jets limits jumps, not the dice paid for a ram
-    spend(takePips(act, a.pipIds, Array(n).fill('jumpjet')));
+    spend(takePips(act, a.pipIds, Array(jumpPipCost(m, n)).fill('jumpjet')));
     act.jumpsUsed += n; act.heat.jumps += 2 * n; m.virtualEvade += n;
   } else pay(act, m, 2 + extra + anchorTax(m));
   act.ramUsed = true; act.attacked = true;

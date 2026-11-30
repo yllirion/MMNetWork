@@ -1,14 +1,14 @@
 // What the player can do right now: movement preview, legal targets, GA radius, who can be activated.
 import { key, neighbors, mod6, distance } from '../core/hex.js';
 import { mineAt, mineStepCost } from '../core/mines.js';
-import { planStep, actionsAvailable, anchorTax } from '../core/movement.js';
+import { jumpPipCost, planStep, actionsAvailable, anchorTax } from '../core/movement.js';
 import { RULES } from '../core/rules.js';
 import { buildingId, hexTargetId, mechAt, getCell, rankOf } from '../core/state.js';
 import { pickFacing, centerR, signedTurn } from './moveinput.js';
 import { S } from './dom.js';
 import { dirName, turnWord } from './labels.js';
 import { myInput, ok, pix, st, ui } from './ui.js';
-import { fireAction, jumpBudget, jumpPip, jumpPips, minePipsMove, minePipsPlace, ramAction } from './actions.js';
+import { fireAction, jumpBudget, jumpPips, minePipsMove, minePipsPlace, ramAction } from './actions.js';
 import { send } from './session.js';
 import { refresh } from './refresh.js';
 import { cellAtPt } from './input.js';
@@ -26,10 +26,11 @@ export function movePreview() {
   if (jumpActive()) {
     // a jump of n jets lands up to n hexes away and may turn up to 60° per jet: the facing is picked in the landing hex
     const k = jumpBudget(), d = distance(m.pos, c);
-    if (!ui.legal.jumps.has(key(c))) return d > k && k > 0 ? null : { type: 'jump', h: c, bad: true, reason: !jumpPip() ? 'нет куба ⇧ в запасе' : 'сюда прыгнуть нельзя' };
+    if (!ui.legal.jumps.has(key(c))) return d > k && k > 0 ? null : { type: 'jump', h: c, bad: true, reason: !jumpBudget() ? 'не хватает двигателей или кубов ⇧' : 'сюда прыгнуть нельзя' };
     const all = [0, 1, -1, 2, -2, 3].filter((t) => Math.max(1, d, Math.abs(t)) <= k).map((t) => mod6(f + t));
     const g = pickFacing(cfg, P, ui.ptr.x, ui.ptr.y, all, f);
-    return { type: 'jump', h: c, base: f, all, g, dist: d, jumps: g === null || g === undefined ? Math.max(1, d) : Math.max(1, d, Math.abs(signedTurn(f, g))), cost: 0 };
+    const jumps = Math.max(1, d, g == null ? 0 : Math.abs(signedTurn(f, g)));
+    return { type: 'jump', h: c, base: f, all, g, dist: d, jumps, cost: jumpPipCost(m, jumps) };
   }
   if (!near) return null;
   if (own) {
@@ -48,7 +49,7 @@ export function badge(p) {
   if (p.type === 'arm') return [ui.jumpMode ? 'выключить режим прыжка' : 'режим прыжка (клик) — или зажми ПКМ', '#e2c6ff'];
   if (p.g === null || p.g === undefined) return [p.type === 'rot' ? 'поворот на месте: выбери сторону' : 'выбери ориентацию', '#a9b2bf'];
   if (p.type === 'rot') return [`поворот на месте ${signedTurn(p.base, p.g) > 0 ? '↷ вправо' : '↶ влево'} 60° · ${p.cost} ДД`, '#cfe6ff'];
-  if (p.type === 'jump') return [`прыжок${p.dist ? ` на ${p.dist}` : ' на месте'}, ${turnWord(p.base, p.g)} · ⇧×${p.jumps}, ${2 * p.jumps}🌡`, '#e2c6ff'];
+  if (p.type === 'jump') return [`прыжок${p.dist ? ` на ${p.dist}` : ' на месте'}, ${turnWord(p.base, p.g)} · ⇧×${p.cost}, ${2 * p.jumps}🌡`, '#e2c6ff'];
   return [`${p.dir}, ${turnWord(p.base, p.g)}${p.g !== p.base ? ' (бесплатно)' : ''} · ${p.cost} ДД`, '#cfe6ff'];
 }
 export function doMove(p) {                       // commit what the preview shows
@@ -76,7 +77,7 @@ export function computeLegal() {          // "what can I click?" = dry-run the p
     for (const c of Object.values(st().map.cells)) if ((c.terrain === 'building' || (c.terrain === 'forest' && !mechAt(st(), c) && !mineAt(st(), c))) && ok(fireAction(m, ui.armed, hexTargetId(st(), c)))) ui.legal.hexTargets.set(key(c), c);   // buildings and (with igniting weapons) forests can be shot too
   }
   if (ui.armed.length) for (const mn of Object.values(st().mines ?? {})) if (mn.owner !== m.owner && !mechAt(st(), mn.pos) && ok(fireAction(m, ui.armed, `mine:${mn.id}`))) ui.legal.hexTargets.set(key(mn.pos), mn.pos);   // mines can be shot too
-  if (ui.ramMode) for (const t of Object.values(st().mechs)) if (t.owner !== m.owner && t.status === 'active' && ok(ramAction(m, t.id))) ui.legal.rams.add(t.id);
+  if (ui.ramMode) for (const t of Object.values(st().mechs)) if (t.owner !== m.owner && t.status === 'active' && ok(ramAction(t.id))) ui.legal.rams.add(t.id);
   if (ui.mineMode === 'place') { const ids = minePipsPlace(); if (ids) for (const n of neighbors(m.pos)) if (ok({ type: 'PLACE_MINE', to: n, pipIds: ids })) ui.legal.mineHexes.set(key(n), n); }
   // own mines that can make at least one step with the dice of this activation are highlighted; a click on one selects it
   const free = !ui.armed.length && !ui.ramMode && !ui.gaMode && !ui.jumpMode && !ui.rmb && ui.mineMode !== 'place';
