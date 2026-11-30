@@ -54,7 +54,7 @@ export function applied(type, events, undoDepth) {
   if (type === 'RAM') { ui.ramMode = null; ui.ramExtra = 0; }
   if (type === 'JUMP') ui.jumpMode = false;
 }
-export function resetUi() { ui.ramMode = null; ui.ramExtra = 0; ui.dicePos = { x: 0, y: 0 }; ui.diceMoved = false; ui.diceAnchor = null; ui.armed = []; ui.logMarks = []; ui.jumpMode = false; ui.lastShot = null; ui.sel.clear(); $('log').innerHTML = ''; }
+export function resetUi() { delete $('stage').dataset.weatherRound; ui.ramMode = null; ui.ramExtra = 0; ui.dicePos = { x: 0, y: 0 }; ui.diceMoved = false; ui.diceAnchor = null; ui.armed = []; ui.logMarks = []; ui.jumpMode = false; ui.lastShot = null; ui.sel.clear(); $('log').innerHTML = ''; }
 export function undoUi() { const k = ui.logMarks.pop() ?? 0; for (let i = 0; i < k; i++) $('log').firstChild?.remove(); ui.armed = []; ui.jumpMode = false; ui.sel.clear(); }
 // network game: `g` becomes a read-only mirror of the server's game
 export const mirrorGame = (m) => ({ state: m.state, history: { length: m.undo }, canUndo() { return this.history.length > 0 && ui.net.online && !this.state.pending && this.state.turn.player === ui.net.seat; } });

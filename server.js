@@ -11,7 +11,7 @@ import { Game } from './core/game.js';
 import { newGameState } from './client/scenario.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
 const STATIC = ['/client/', '/core/'];                 // the only folders that are served
 const SEATS = [1, 2];
 const LOG_LIMIT = 2000, ROOM_TTL = 6 * 60 * 60 * 1000;

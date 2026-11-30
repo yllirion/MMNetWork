@@ -38,8 +38,34 @@ const WEATHER_TIP = {
   storm: 'каждый мех имеет дополнительный virtual evade',
   dust: 'в начале раунда каждый мех получает 2 жетона blind; все атаки считаются идущими через огонь',
 };
+const weatherScenes = { fog: 'mist.webp', dust: 'sandstorm.webp' };
+let introTimer;
+
+function showWeatherScene(round, id) {
+  const stage = $('stage'), scene = $('weatherScene');
+  const key = round + '/' + id;
+  if (stage.dataset.weatherRound === key) return;
+  stage.dataset.weatherRound = key;
+  clearTimeout(introTimer);
+  scene.onload = null;
+  scene.hidden = true;
+  stage.classList.remove('weather-active', 'weather-intro');
+  const file = weatherScenes[id];
+  if (!file) {
+    scene.removeAttribute('src');
+    return;
+  }
+  scene.onload = () => {
+    scene.hidden = false;
+    stage.classList.add('weather-active', 'weather-intro');
+    introTimer = setTimeout(() => stage.classList.remove('weather-intro'), 3000);
+  };
+  scene.src = globalThis.__IMG?.[file] ?? 'img/' + file;
+}
+
 export function renderWeather() {
   const s = st(), id = s.weather?.current ?? 'normal', w = WEATHER[id], left = s.weather?.fixed ? '' : ` · в колоде ${s.weather.deck.length}`;
+  showWeatherScene(s.round, id);
   const html = `<b>☁ ${esc(w.name)}</b> ${WEATHER_FX[id]()}`;
   const el = $('weather'); if (el.innerHTML !== html) el.innerHTML = html;
   el.title = `Погода раунда: ${w.name} — ${WEATHER_TIP[id]}${left}`;
