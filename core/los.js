@@ -18,12 +18,11 @@ export function checkLine(s, from, to, { indirect = false, rank = 99, jjRadius =
       counted.add(`${h.q},${h.r}`);
       if (!cell) { blocked = true; return; }
       const t = TERRAIN[cell.terrain];
-      const near = jjRadius > 0 && distance(from, h) <= jjRadius;        // jump jets: the jumper looks over obstacles close to it
-      if ((t.blocksLos && !near) || (indirect && i === 0 && cell.cover > rank)) blocked = true;
+      const ignored = jjRadius > 0 && distance(from, h) <= jjRadius && distance(h, to) > 1;
+      if ((t.blocksLos && !ignored) || (indirect && i === 0 && cell.cover > rank)) blocked = true;
       if (t.fire) f++;
       if (t.armor) arm.push(cell.terrain);          // terrain on the line gives the target armor too
       const occ = mechAt(s, h);                      // a mech on the line is cover of its own size
-      const ignored = near && distance(h, to) > 1;   // jump jets: cover near the attacker is ignored, never the target or its neighbours (cliffs/buildings close to the jumper do not block at all)
       if (!ignored) c = Math.max(c, cell.cover, occ ? rankOf(occ) : 0);
     });
     fireHexes = Math.max(fireHexes, f); maxCover = Math.max(maxCover, c);
