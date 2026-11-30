@@ -1,7 +1,7 @@
 // One refresh of everything after a state or UI change.
 import { CONVERSIONS } from '../core/engine.js';
 import { st, ui } from './ui.js';
-import { convFits, jumpPip } from './actions.js';
+import { convFits, jumpBudget } from './actions.js';
 import { computeLegal } from './legal.js';
 import { draw } from './render.js';
 import { renderDice } from './dicewin.js';
@@ -16,7 +16,7 @@ export function refresh() {
   if (ui.conv && !convFits(CONVERSIONS[ui.conv], ui.sel.size)) ui.conv = null;
   const a = st().activation;
   if (ui.gaMode && !(a && a.phase === 'PLAY' && !a.attack && !st().pending && !a.gaUsed)) ui.gaMode = false;
-  if (ui.jumpMode && !(a && a.phase === 'PLAY' && !a.attack && !st().pending && jumpPip())) ui.jumpMode = false;
+  if (ui.jumpMode && !(a && a.phase === 'PLAY' && !a.attack && !st().pending && jumpBudget())) ui.jumpMode = false;
   if (!(st().pending?.type === 'TURN_TARGET')) ui.turnPrev = null;
   computeLegal(); info(ui.hover); panel(); renderMech(); renderDice(); renderWeather(); draw();
 }

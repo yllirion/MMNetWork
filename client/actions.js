@@ -2,7 +2,7 @@
 import { planCorrection } from '../core/attack.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { MINE_PIPS } from '../core/mines.js';
-import { actionsFor } from '../core/movement.js';
+import { actionsFor, jumpPipCost } from '../core/movement.js';
 import { targetOf } from '../core/state.js';
 import { COLORS, wtype } from './labels.js';
 import { ok, st, ui } from './ui.js';
@@ -78,13 +78,25 @@ export function corrAction(mode, extra = {}) {
   if (plan && plan.cc && !ui.sel.has(plan.extra)) { flash('CC: выбери в пуле кубик пилотирования, который потратить на корректировку'); return null; }
   return plan ? { type: 'CORRECT', mode, shot, pipIds: plan.pipIds, ...(plan.cc ? { cc: plan.cc } : {}), ...extra } : null;
 }
-export function ramAction(m, tid) {
-  const a = st().activation, n = 2 + ui.ramExtra;
-  if (ui.ramMode === 'jump') return { type: 'RAM', targetId: tid, via: 'jump', extraActions: ui.ramExtra, pipIds: [...a.pool].sort((x, y) => ui.sel.has(y.id) - ui.sel.has(x.id)).filter((p) => !p.spent && p.color === 'jumpjet').slice(0, n).map((p) => p.id) };
+export function ramAction(tid) {
+  const n = 2 + ui.ramExtra;
+  if (ui.ramMode === 'jump') return { type: 'RAM', targetId: tid, via: 'jump', extraActions: ui.ramExtra, pipIds: jumpPips(n) ?? [] };
   return { type: 'RAM', targetId: tid, extraActions: ui.ramExtra };
 }
-// jump dice for a jump of n jets (selected dice first); null when there are not enough
-export const jumpPips = (n) => { const a = st().activation; if (!a) return null; const ids = [...a.pool].sort((x, y) => ui.sel.has(y.id) - ui.sel.has(x.id)).filter((p) => !p.spent && p.color === 'jumpjet').slice(0, n).map((p) => p.id); return ids.length === n ? ids : null; };
-// how many jumps the mech can make in one go now: jets left and free jump dice
-export const jumpBudget = () => { const s = st(), a = s.activation; if (!a) return 0; const m = s.mechs[a.mechId]; return Math.max(0, Math.min((m.equipment.jumpjets ?? 0) - a.jumpsUsed, a.pool.filter((p) => !p.spent && p.color === 'jumpjet').length)); };
-export const jumpPip = () => { const a = st().activation; return a && [...a.pool].sort((x, y) => ui.sel.has(y.id) - ui.sel.has(x.id)).find((p) => !p.spent && p.color === 'jumpjet')?.id; };
+// Extra anchor dice pay for the manoeuvre once, regardless of its distance.
+export function jumpPips(jets) {
+  const s = st(), a = s.activation;
+  if (!a) return null;
+  const cost = jumpPipCost(s.mechs[a.mechId], jets);
+  const ids = a.pool.filter(p => !p.spent && p.color === 'jumpjet')
+    .sort((x, y) => ui.sel.has(y.id) - ui.sel.has(x.id)).slice(0, cost).map(p => p.id);
+  return ids.length === cost ? ids : null;
+}
+
+export function jumpBudget() {
+  const s = st(), a = s.activation;
+  if (!a) return 0;
+  const m = s.mechs[a.mechId];
+  const dice = a.pool.filter(p => !p.spent && p.color === 'jumpjet').length;
+  return Math.max(0, Math.min((m.equipment.jumpjets ?? 0) - a.jumpsUsed, dice - (m.anchor ?? 0)));
+}

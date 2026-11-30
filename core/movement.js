@@ -36,6 +36,8 @@ export function cannotOccupy(s, m, hex) {
 }
 
 // Extra actions every anchor-affected action costs: one per token (RULES.anchorStacks) or a flat +1 while any token is on.
+export const jumpPipCost = (mech, jets) => jets + (mech.anchor ?? 0);
+
 export const anchorTax = (m) => (RULES.anchorStacks ? m.anchor : (m.anchor > 0 ? 1 : 0));
 export function enterCost(s, m, hex) {
   const cell = getCell(s.map, hex);

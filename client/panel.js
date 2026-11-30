@@ -5,7 +5,7 @@ import { DAMAGE_DIE } from '../core/data/dice.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { skillBudget, mustShutdown, CONVERSIONS } from '../core/engine.js';
 import { MINE_FACES } from '../core/mines.js';
-import { actionsAvailable, anchorTax } from '../core/movement.js';
+import { actionsAvailable, anchorTax, jumpPipCost } from '../core/movement.js';
 import { pilotsInHand } from '../core/pilots.js';
 import { RULES } from '../core/rules.js';
 import { SKILLS, skillCard } from '../core/skills.js';
@@ -13,7 +13,7 @@ import { targetOf, systemsOn } from '../core/state.js';
 import { $, esc, img, mini } from './dom.js';
 import { COLORS, CONV_LABEL, DMG_IMG, FACE, MINE_FACE_IMG, MINE_FACE_TXT, TOK, TURN_LAB, className, wname, wtype } from './labels.js';
 import { myInput, name, ok, st, ui } from './ui.js';
-import { canPay, convUseful, firstMove, jumpPip, minePipsPlace, moveCommit } from './actions.js';
+import { canPay, convUseful, firstMove, jumpBudget, minePipsPlace, moveCommit } from './actions.js';
 import { canStart } from './legal.js';
 import { netStatus } from './session.js';
 
@@ -67,6 +67,7 @@ export function panel() {
         ${!RULES.ignoreEvadeCorrection ? '' : per.map((x) => `<button data-do="ignore:${x.i}" ${x.left ? '' : 'disabled'}>Игнор evade: ${esc(wname(wtype(m, A.shots[x.i].wid)))} (осталось ${x.left}; ${x.w.pips.map((c) => mini(c, c, 'pi')).join('')})</button>`).join('')}<button data-do="resolve">✔ Завершить выстрел (урон ${(() => { const v = volleyDamage(s, a); return v.dmg + v.unb; })()})</button></div>`;
     } else if (a.phase === 'PLAY') {
       const nm = [...ui.sel].filter((id) => a.pool.find((x) => x.id === id && x.color === 'move')).length;
+      const ramPipCost = jumpPipCost(m, 2 + ui.ramExtra);
       const ab = CLASSES[m.cls].abilities, jjLeft = (m.equipment.jumpjets ?? 0) - a.jumpsUsed;
       const kinds = Object.entries(CONVERSIONS).filter(([, c]) => (!c.limit || (ab[c.limit] ?? 0) > (a.conv[c.limit] ?? 0)) && (!c.equipment || (m.equipment[c.equipment] && !a.tcUsed)));
       const convTip = [...ui.sel].some((id) => a.pool.find((x) => x.id === id)?.origin === 'converted') ? 'куб, полученный заменой, менять дальше нельзя' : '(выбери кубы; можно сразу несколько)';
@@ -76,13 +77,13 @@ export function panel() {
         ${m.equipment.masc ? `<button data-do="masc" ${!a.masc && firstMove() ? '' : 'disabled'} title="заберёт первый свободный куб move: он даст 2 ДД и 1 тепло; один раз за активацию">+2 ДД за move: MASC (+1🌡)${a.masc ? ' ✔' : ''}</button>` : ''}
         <button data-do="vev" ${ok({ type: 'VIRTUAL_EVADE' }) ? '' : 'disabled'}>${mini(TOK.virtual, 'virtual evade', 'pi')} (${2 + anchorTax(m)} ДД)</button>
         
-        ${(m.equipment.jumpjets ?? 0) > 0 ? `<br><button data-do="jumpmode" class="${ui.jumpMode ? 'on' : ''}" ${jjLeft > 0 && jumpPip() ? '' : 'disabled'} title="${jjLeft > 0 ? 'нужен куб ⇧ (можно получить заменой)' : 'прыжковые двигатели уже использованы'}">⇧ Прыжок (двигателей: ${Math.max(0, jjLeft)})</button>${ui.jumpMode ? ' <small>выбери соседний голубой гекс или свой (прыжок на месте) · 2🌡, +1 virtual evade</small>' : ''}` : ''}</div>
+        ${(m.equipment.jumpjets ?? 0) > 0 ? `<br><button data-do="jumpmode" class="${ui.jumpMode ? 'on' : ''}" ${jjLeft > 0 && jumpBudget() ? '' : 'disabled'} title="${jjLeft > 0 ? `нужен куб ⇧ за двигатель и за каждый якорь (+${m.anchor ?? 0} ⇧ за прыжок)` : 'прыжковые двигатели уже использованы'}">⇧ Прыжок (двигателей: ${Math.max(0, jjLeft)})</button>${ui.jumpMode ? ' <small>выбери соседний голубой гекс или свой (прыжок на месте) · 2🌡, +1 virtual evade</small>' : ''}` : ''}</div>
         ${m.equipment.ga ? `<div><button data-do="gamode" class="${ui.gaMode ? 'on' : ''}" ${a.gaUsed || !systemsOn(m) ? 'disabled' : ''} title="радиус любой: каждая мина и каждый активный мех в радиусе (включая источник) получает ${'anchor'}, источник бросает по энергетическому кубу за единицу радиуса — 1–3 тепла с куба">⚓ ${ui.gaMode ? 'Выключить GA' : 'Включить GA'}${a.gaUsed ? ' ✔' : ''}</button>${ui.gaMode ? `<br><small>наведи на гекс: расстояние до него = радиус; клик — активировать</small>` : ''}</div>` : ''}
         <div>Оружие:<br>${m.weapons.map((w) => `<button data-w="${w.id}" class="${ui.armed.includes(w.id) ? 'on' : ''}" ${a.fired.includes(w.id) || (!ui.armed.includes(w.id) && !canPay(m, a, w.id)) ? 'disabled' : ''} title="${canPay(m, a, w.id) ? '' : 'не хватает кубов пилотирования'}">${a.fired.includes(w.id) ? '✔ ' : ''}${esc(wname(w.type))} ${costIcons(WEAPONS[w.type])}</button>`).join('')}${(m.equipment.minelayer ?? 0) > 0 ? `<button data-minemode="place" class="${ui.mineMode === 'place' ? 'on' : ''}" ${a.minesPlaced >= m.equipment.minelayer || (!minePipsPlace() && ui.mineMode !== 'place') ? 'disabled' : ''} title="ставит мину на соседний свободный гекс">${a.minesPlaced >= m.equipment.minelayer ? '✔ ' : ''}Миноукладчик ${costIcons({ pips: ['laser', 'missile'] })}</button>` : ''}${ui.mineMode === 'place' ? '<br><small>выбери соседний свободный гекс для мины (зелёный пунктир)</small>' : ''}${ui.mineSel ? '<br><small>мина выбрана: кликни соседний гекс (зелёный пунктир); каждый шаг — кубы laser / ballistic / missile, скорость 1. Клик по значку ✓ на мине — снять выбор.</small>' : ui.legal.mineSel.size ? '<br><small>свои мины, которые можно сдвинуть, обведены жёлтым — кликни по значку ✥ на мине (если мех не может шагнуть в её гекс, подойдёт клик по всему гексу)</small>' : ''}
         ${m.equipment.tc ? `<br><small>TC ${a.tcUsed ? 'использован' : 'готов: замена цвета оружейных кубиков или переброс кубика урона'}</small>` : ''}</div>
         <div>Таран:<br>
           <button data-ram="move" class="${ui.ramMode === 'move' ? 'on' : ''}" ${a.ramUsed ? 'disabled' : ''}>Таран (${2 + ui.ramExtra + anchorTax(m)} ДД)</button>
-          ${(m.equipment.jumpjets ?? 0) > 0 ? `<button data-ram="jump" class="${ui.ramMode === 'jump' ? 'on' : ''}" ${a.ramUsed || a.pool.filter((p) => !p.spent && p.color === 'jumpjet').length < 2 + ui.ramExtra ? 'disabled' : ''}>Таран с JJ (${2 + ui.ramExtra} ⇧)</button>` : ''}
+          ${(m.equipment.jumpjets ?? 0) > 0 ? `<button data-ram="jump" class="${ui.ramMode === 'jump' ? 'on' : ''}" ${a.ramUsed || a.pool.filter((p) => !p.spent && p.color === 'jumpjet').length < ramPipCost ? 'disabled' : ''}>Таран с JJ (${ramPipCost} ⇧)</button>` : ''}
           доп.: <button data-ramx="-1" ${ui.ramExtra > 0 ? '' : 'disabled'}>−</button> <b>${ui.ramExtra}</b> <button data-ramx="1" ${ui.ramExtra < 4 ? '' : 'disabled'}>+</button>
           ${ui.ramMode ? '<br><small>выбери соседнего врага (оранжевая рамка)</small>' : ''}</div>
         `;
