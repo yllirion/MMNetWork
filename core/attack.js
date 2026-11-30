@@ -249,7 +249,7 @@ function resolveShot(s, atk, tgt, A, act) {
     const target = tgt.isMine ? s.mines[tgt.mineId] : tgt;
     target.anchor = (target.anchor ?? 0) + w.anchorOnHit;
   }
-  const evFlat = w.dice.missile && (w.sub === 'lrm' || (w.sub === 'srm' && !close)) ? evade + virt : 0;   // evade eats the summed missile damage of the VOLLEY (see missileCuts)
+  const evFlat = w.dice.missile ? evade + virt : 0;   // evade eats the summed missile damage of the VOLLEY (see missileCuts)
   return { dmg, unblockable, overheat, cover: w.dice.missile ? A.cover ?? 0 : 0, turns, turnPts, amsDevices: A.amsDevices ?? 0, sub: w.sub ?? null, evFlat, evIgnored: A.ignored ?? 0, ev: { turns, dist: A.dist, band, evade, virtualEvade: virt, ignored: A.ignored, faces: A.rolls, rolls, miss, damage: dmg, unblockable, heat } };
 }
 
@@ -277,7 +277,7 @@ export function shotPreview(s, atk, tgt, w) {
       if (los.fireHexes + los.fireTarget) reachMods.push({ n: los.fireHexes + los.fireTarget, what: `огонь на линии и в гексе цели (${los.fireHexes + los.fireTarget} гекс.)` });
       if (water) reachMods.push({ n: water, what: `вода × overheat цели ${tgt.overheat}` });
     }
-    if (w.dice.missile) notes.push(w.sub === 'srm' && dist <= RULES.bands.short[1] ? 'SRM вблизи: −1 evade и virtual evade цели' : `evade и virtual evade цели (${st.evade + st.virt}) вычитаются из суммарного урона ракет этого типа в залпе`);
+    if (w.dice.missile) notes.push(w.sub === 'srm' && dist <= RULES.bands.short[1] ? `SRM вблизи: игнорируют по одному evade и virtual evade; оставшиеся вычитаются из урона залпа (−${st.evade + st.virt})` : `evade и virtual evade цели (${st.evade + st.virt}) вычитаются из суммарного урона ракет этого типа в залпе`);
     if (isLaser(w) && los.maxCover) notes.push(`укрытие ${los.maxCover}: лазер ${los.maxCover > rankOf(tgt) ? 'не проходит (выше цели)' : 'не страдает'}`);
     else if (los.maxCover && w.dice.missile) notes.push(`укрытие ${los.maxCover} на линии: −${los.maxCover} к сумме урона ракет залпа`);
   }

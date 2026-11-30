@@ -85,7 +85,25 @@ test('evade tokens are subtracted ONCE from the summed LRM damage of the volley 
   assert.equal(missileCuts({ targetId: 't', ams: {} }, shots), 3);
   assert.equal(missileCuts({ targetId: 't', ams: {} }, shots.map((x, i) => ({ ...x, evIgnored: i === 0 ? 1 : 0 }))), 2);   // one corrected die ignores one token
   assert.equal(missileCuts({ targetId: 't', ams: {} }, [{ sub: 'lrm', dmg: 1, evFlat: 3, evIgnored: 0 }]), 1);              // cannot go below zero
-  assert.equal(missileCuts({ targetId: 't', ams: {} }, [{ sub: 'srm', dmg: 5, evFlat: 0, evIgnored: 0 }]), 0);              // close SRM: no evade cut
+});
+
+test('a close SRM volley ignores one evade of each kind and deducts the remainder once', () => {
+  for (const [dist, evade, virtualEvade, penalty] of [
+    [1, 1, 1, 0], [2, 3, 0, 2], [2, 0, 3, 2], [2, 3, 2, 3], [3, 3, 2, 5],
+  ]) {
+    const s = playWith(duel({ weapons: ['srm4', 'srm4'] }), apply, 1, 'a1', ['missile', 'missile']);
+    Object.assign(s.mechs.b1, { pos: at(6 + dist, 8), evade, virtualEvade });
+    s.holdAttack = true;
+    const fired = apply(s, { type: 'FIRE', player: 1, targetId: 'b1', weapons: [
+      { weaponId: 'w0', pipIds: ['d0'] }, { weaponId: 'w1', pipIds: ['d1'] },
+    ] });
+    assert.ok(fired.ok, fired.error);
+    for (const shot of fired.state.activation.attack.shots) shot.rolls.missile = [5, 5];
+    assert.equal(volleyBreakdown(fired.state).dmg, 12 - penalty);
+    const resolved = apply(fired.state, { type: 'RESOLVE_ATTACK', player: 1 });
+    assert.ok(resolved.ok, resolved.error);
+    assert.equal(resolved.events.find(e => e.type === 'armor').damage, 12 - penalty);
+  }
 });
 
 test('mass activation: 2 laser pips fire 3 lasers, 1 heat for the unpaid one; weapons fire once', () => {
@@ -453,14 +471,23 @@ test('FIRE pays by itself: 3 AC5 with 3 ballistic dice → no heat; with 2 dice 
   assert.equal(run(['ballistic']).ok, false);
 });
 
-test('JJ: a jumper next to a cliff shoots over it (cliff near the jumper does not block); without a jump the same shot is blocked', () => {
-  const mk = () => game([mech('a1', 1, 'medium', 5, 8, { weapons: ['gauss'], equipment: { jumpjets: 1 } }), mech('b1', 2, 'medium', 7, 8, { facing: 3 })], { map: { terrain: [{ col: 6, row: 8, type: 'cliff' }] } });
-  let s = playWith(mk(), apply, 1, 'a1', ['ballistic', 'ballistic', 'jumpjet']);
-  const shot = (st) => apply(st, { type: 'FIRE', player: 1, targetId: 'b1', weapons: [{ weaponId: 'w0', pipIds: ['d0', 'd1'] }] });
-  assert.equal(shot(s).ok, false);
-  const j = apply(s, { type: 'JUMP', player: 1, to: s.mechs.a1.pos, pipIds: ['d2'] }); assert.ok(j.ok, j.error);
-  const r = shot(j.state); assert.ok(r.ok, r.error);
-});
+for (const obstacle of ['cliff', 'building']) {
+  test(`JJ: an AC5 can shoot over a nearby ${obstacle} only if the target is beyond its neighbour`, () => {
+    for (const targetCol of [7, 8]) {
+      const s = playWith(game([
+        mech('a1', 1, 'medium', 5, 8, { weapons: ['ac5'], equipment: { jumpjets: 1 } }),
+        mech('b1', 2, 'medium', targetCol, 8),
+      ], { map: { terrain: [{ col: 6, row: 8, type: obstacle }] } }), apply, 1, 'a1', ['ballistic', 'jumpjet']);
+      const shot = state => fire(state, 'w0', ['d0']);
+      assert.match(shot(s).error, /line of fire is blocked/);
+      const jumped = apply(s, { type: 'JUMP', player: 1, to: s.mechs.a1.pos, pipIds: ['d1'] });
+      assert.ok(jumped.ok, jumped.error);
+      const result = shot(jumped.state);
+      if (targetCol === 7) assert.match(result.error, /line of fire is blocked/);
+      else assert.ok(result.ok, result.error);
+    }
+  });
+}
 
 test('LRM turn points of the whole volley are summed and divided once (one "0" + one "2 SRM" on a medium mech → 1 step)', () => {
   const med = { cls: 'medium' }, shot = (turnPts) => ({ sub: 'lrm', turns: 0, turnPts, amsDevices: 0 });
