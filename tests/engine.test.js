@@ -142,6 +142,9 @@ test('double coolers remove 2 tokens; cooling crit counts in overflow but not as
   let s = base(); s.mechs.a1.overheat = 4;
   s = playWith(s, apply, 1, 'a1', []);
   let r = apply(s, { type: 'END_ACTIVATION', player: 1 });
+  const coolingEvent = r.events.find(e => e.type === 'heat_control');
+  assert.equal(coolingEvent.cooled, 3);
+  assert.deepEqual(coolingEvent.cooling, { sink: 'double', sinkCooling: 2, shutdownCooling: 0, terrain: 'water', terrainCooling: 1 });
   assert.equal(r.state.mechs.a1.overheat, 1);            // 4 -2 (double) -1 (water)
   s = base(); s.mechs.a1.overheat = 1; s.mechs.a1.crits.cooling = 1;
   s = playWith(s, apply, 1, 'a1', []);
