@@ -90,22 +90,36 @@ export function draw() {
   if (ui.turnPrev && s.mechs[ui.turnPrev.id]) { const tm = s.mechs[ui.turnPrev.id]; drawGhost(ctx, S, pix(tm.pos), ui.turnPrev.facing, 0.8, tm.owner === 1 ? '#4a90e2' : '#e25555'); }
   if (!act && !s.pending && s.winner === null) for (const m of Object.values(s.mechs)) if (m.status === 'active' && !m.activated && m.owner === s.turn.player && CLASSES[m.cls].rank === s.turn.rank) {
     const p = pix(m.pos); ctx.beginPath(); ctx.arc(p.x, p.y, S * 0.95, 0, 7); ctx.lineWidth = m.id === ui.chosenMech ? 6 : 3; ctx.strokeStyle = m.id === ui.chosenMech ? '#7CFC00' : '#f0b429'; ctx.stroke(); ctx.lineWidth = 1; }
-  if (ui.preview) {                 // trajectory of the armed weapons: both candidate lines, hexes that count are lit
-    const A = pix(act.pos), T = pix(ui.previewPos), p0 = ui.preview[0], allOk = ui.preview.every((p) => p.ok);
-    const col = allOk ? '240,180,41' : '226,85,85', counted = new Set(ui.preview.flatMap((p) => p.counted));
+  const shot = s.activation?.attack ?? ui.lastShot;
+  const trajectory = shot?.trajectory ?? (ui.preview && {
+    from: act.pos, to: ui.previewPos, variants: ui.preview[0].variants,
+    counted: ui.preview.flatMap(p => p.counted), showFire: ui.preview.some(p => !p.laserReach),
+  });
+  if (trajectory) {
+    const { from, to, variants, showFire } = trajectory;
+    const A = pix(from), T = pix(to), counted = new Set(trajectory.counted);
+    const col = shot?.trajectory || ui.preview.every(p => p.ok) ? '240,180,41' : '226,85,85';
     { hexPath(T); ctx.fillStyle = `rgba(${col},0.38)`; ctx.fill(); }          // the target hex is lit like the hexes of the line
-    for (const v of p0.variants) for (const h of v.slice(1, -1)) { const k = key(h), cell = s.map.cells[k]; if (!cell) continue; hexPath(pix(h)); ctx.fillStyle = `rgba(${col},${counted.has(k) ? 0.38 : 0.12})`; ctx.fill(); if (counted.has(k) && cell.cover) { ctx.fillStyle = '#000'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('укр.' + cell.cover, pix(h).x, pix(h).y - 12); } }
+    for (const v of variants) for (const h of v.slice(1, -1)) { const k = key(h), cell = s.map.cells[k]; if (!cell) continue; hexPath(pix(h)); ctx.fillStyle = `rgba(${col},${counted.has(k) ? 0.38 : 0.12})`; ctx.fill(); if (counted.has(k) && cell.cover) { ctx.fillStyle = '#000'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('укр.' + cell.cover, pix(h).x, pix(h).y - 12); } }
     // terrain on the line that matters for this shot: armor tokens (rock) and +1 virtual evade (fire; lasers lose range instead)
-    const best = (f) => p0.variants.reduce((acc, v) => { const hs = v.slice(1, -1).filter((h) => counted.has(key(h)) && f(s.map.cells[key(h)])); return hs.length > acc.length ? hs : acc; }, []);
-    const armHs = best((c) => c && TERRAIN[c.terrain].armor), fireHs = ui.preview.some((p) => !p.laserReach) ? best((c) => c && TERRAIN[c.terrain].fire) : [];
-    const tc0 = s.map.cells[key(ui.previewPos)];
+    const best = (f) => variants.reduce((acc, v) => { const hs = v.slice(1, -1).filter((h) => counted.has(key(h)) && f(s.map.cells[key(h)])); return hs.length > acc.length ? hs : acc; }, []);
+    const armHs = best((c) => c && TERRAIN[c.terrain].armor), fireHs = showFire ? best((c) => c && TERRAIN[c.terrain].fire) : [];
+    const tc0 = s.map.cells[key(to)];
     const mark = (h, name, n, dx) => { const q = pix(h), r = 11; ctx.beginPath(); ctx.arc(q.x + dx, q.y, r + 2, 0, 7); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill(); const im = cimg(name); if (im) { ctx.save(); ctx.beginPath(); ctx.arc(q.x + dx, q.y, r, 0, 7); ctx.clip(); ctx.drawImage(im, q.x + dx - r, q.y - r, r * 2, r * 2); ctx.restore(); }
       if (n > 1) { ctx.font = 'bold 12px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(n, q.x + dx + r, q.y + r - 1); ctx.fillStyle = '#fff'; ctx.fillText(n, q.x + dx + r, q.y + r - 1); ctx.lineWidth = 1; } };
     armHs.forEach((h) => mark(h, 'icon_armor', TERRAIN[s.map.cells[key(h)].terrain].armor, fireHs.some((f) => key(f) === key(h)) ? -9 : 0));
     fireHs.forEach((h) => mark(h, TOK.virtual, 1, armHs.some((f) => key(f) === key(h)) ? 9 : 0));
-    if (tc0 && TERRAIN[tc0.terrain].fire && ui.preview.some((p) => !p.laserReach)) mark(ui.previewPos, TOK.virtual, 1, 0);   // the target stands in fire: +1 virtual evade
-    if (tc0 && TERRAIN[tc0.terrain].armor) mark(ui.previewPos, 'icon_armor', TERRAIN[tc0.terrain].armor, 0);   // the target's own hex
+    if (tc0 && TERRAIN[tc0.terrain].fire && showFire) mark(to, TOK.virtual, 1, 0);   // the target stands in fire: +1 virtual evade
+    if (tc0 && TERRAIN[tc0.terrain].armor) mark(to, 'icon_armor', TERRAIN[tc0.terrain].armor, 0);   // the target's own hex
     ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(T.x, T.y); ctx.strokeStyle = `rgb(${col})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+    if (shot?.trajectory && s.mechs[shot.targetId]) {
+      ctx.save();
+      ctx.font = 'bold 19px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('❌', T.x, T.y);
+      ctx.restore();
+    }
   }
   if (ui.hover) { hexPath(pix(ui.hover)); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
   const hadBadge = !!ui.badgeRect;

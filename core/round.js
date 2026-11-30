@@ -7,7 +7,7 @@ import { weatherRoundStart } from './weather.js';
 export const activeMechs = (s) => Object.values(s.mechs).filter((m) => m.status === 'active');
 export const pendingMechs = (s, player, rank) => activeMechs(s).filter((m) => m.owner === player && !m.activated && rankOf(m) === rank);
 
-// Whoever has more mechs in the class goes first; a tie goes to RULES.tieBreakFirstPlayer.
+// At round start, whoever has more mechs in the opening class goes first; a tie goes to RULES.tieBreakFirstPlayer.
 export function firstPlayer(s, rank) {
   const count = Object.fromEntries(s.players.map((p) => [p, 0]));
   activeMechs(s).filter((m) => rankOf(m) === rank).forEach((m) => count[m.owner]++);
@@ -30,16 +30,17 @@ export function startRound(s) {
 // Alternate within a class; when one side runs out the other finishes; then next class; then next round.
 export function advanceTurn(s, events, rng) {
   const { rank, player } = s.turn;
-  const order = s.players, i = order.indexOf(player);
-  for (let k = 1; k <= order.length; k++) {
-    const p = order[(i + k) % order.length];
-    if (pendingMechs(s, p, rank).length) { s.turn.player = p; return; }
-  }
-  const left = activeMechs(s).filter((m) => !m.activated).map(rankOf);
-  if (left.length) {
-    const next = Math.min(...left);
-    s.turn = { rank: next, player: firstPlayer(s, next) };
-    events.push({ type: 'class_started', rank: next, player: s.turn.player });
+  const remaining = activeMechs(s).filter(m => !m.activated);
+  if (remaining.length) {
+    const next = Math.min(...remaining.map(rankOf));
+    const order = s.players, i = order.indexOf(player);
+    for (let k = 1; k <= order.length; k++) {
+      const p = order[(i + k) % order.length];
+      if (!pendingMechs(s, p, next).length) continue;
+      s.turn = { rank: next, player: p };
+      if (next !== rank) events.push({ type: 'class_started', rank: next, player: p });
+      return;
+    }
   } else {
     s.round++;
     startRound(s);

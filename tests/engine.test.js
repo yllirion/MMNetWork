@@ -28,6 +28,23 @@ test('activations alternate, leftovers finish the class, then new round', () => 
   assert.equal(s.round, 3);
 });
 
+test('class changes alternate from the last activation, skipping empty classes and unavailable players', () => {
+  let s = game([mech('light', 1, 'light', 5, 8), mech('medium1', 1, 'medium', 6, 8),
+    mech('medium2', 2, 'medium', 11, 8), mech('assault', 1, 'assault', 7, 8)]);
+  for (const [id, rank, player, startsClass] of [
+    ['light', 2, 2, true], ['medium2', 2, 1, false], ['medium1', 4, 1, true], ['assault', 1, 1, false],
+  ]) {
+    const owner = s.mechs[id].owner;
+    const result = apply(playWith(s, apply, owner, id, []), { type: 'END_ACTIVATION', player: owner });
+    assert.ok(result.ok, result.error);
+    s = result.state;
+    assert.deepEqual(s.turn, { rank, player });
+    assert.deepEqual(result.events.filter(e => e.type === 'class_started'),
+      startsClass ? [{ type: 'class_started', rank, player }] : []);
+  }
+  assert.equal(s.round, 2);
+});
+
 test('wrong player / wrong class are rejected', () => {
   const s = game([mech('a1', 1, 'heavy', 5, 8), mech('b1', 2, 'light', 11, 8)]);
   assert.equal(apply(s, { type: 'ACTIVATE', player: 1, mechId: 'a1' }).ok, false);

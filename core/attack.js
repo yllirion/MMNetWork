@@ -90,6 +90,11 @@ export function startAttack(rng, act, { s, atk, tgt, shots }) {
   for (const sub of ['lrm', 'srm']) if (shots.some((x) => x.w.sub === sub)) ams[sub] = amsRoll(rng, amsSources(s, atk, tgt, sub));
   act.attack = {
     attackerId: atk.id, targetId: tgt.id, ams,
+    trajectory: {
+      from: atk.pos, to: tgt.pos, variants: shots[0].info.los.variants,
+      counted: [...new Set(shots.flatMap(shot => [...shot.info.los.counted]))],
+      showFire: shots.some(shot => !isLaser(shot.w)),
+    },
     shots: shots.map(({ wid, w, info }) => {
       const rolls = {};
       for (const g of ['energy', 'ballistic', 'missile']) if (w.dice[g]) rolls[g] = rollN(rng, w.dice[g]);
@@ -145,7 +150,7 @@ export function finishAttack(s, rng, events, act) {
   let totalDmg = 0, totalUnb = 0, turns = 0; const results = [];
   for (const shot of A.shots) {
     const r = resolveShot(s, atk, tgt, shot, act);
-    events.push({ type: 'attack', attackerId: atk.id, targetId: tgt.id, weapon: shot.wid, ...r.ev });
+    events.push({ type: 'attack', attackerId: atk.id, targetId: tgt.id, weapon: shot.wid, ...(shot === A.shots[0] && { trajectory: A.trajectory }), ...r.ev });
     totalDmg += r.dmg; totalUnb += r.unblockable; results.push(r);
   }
   totalDmg -= missileCuts(A, results, events);
