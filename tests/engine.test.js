@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { apply, Game } from '../core/engine.js';
+import { victoryPoints } from '../core/state.js';
+import { addOverheat } from '../core/heat.js';
+import { CLASSES } from '../core/data/classes.js';
 import { RULES } from '../core/rules.js';
 import { neighbor } from '../core/hex.js';
 import { at, game, mech, playWith } from './helpers.js';
@@ -225,4 +228,23 @@ test('a die obtained by a conversion cannot be converted again', () => {
   const r2 = apply(r.state, { type: 'CONVERT', player: 1, kind: 'triple', pipIds: ['d0', 'd1', made], to: 'move' });
   assert.equal(r2.ok, false); assert.match(r2.error, /cannot be converted again/);
   assert.ok(apply(r.state, { type: 'CONVERT', player: 1, kind: 'toMove', pipIds: ['d0'], to: 'move' }).ok);   // the rolled dice still can
+});
+
+test('victory points count each opposing casualty once, including destruction by overheating', () => {
+  const s = game([mech('light', 1, 'light', 4, 8), mech('medium', 1, 'medium', 6, 8),
+    mech('heavy', 2, 'heavy', 10, 8), mech('assault', 2, 'assault', 12, 8)]);
+  const scores = () => s.players.map(player => victoryPoints(s, player));
+  assert.deepEqual(scores(), [0, 0]);
+  const light = s.mechs.light;
+  light.damage = CLASSES.light.durability;
+  light.overheat = RULES.maxOverheat;
+  addOverheat(s, { int: () => 0 }, [], light, 1);
+  assert.equal(light.status, 'destroyed');
+  assert.deepEqual(scores(), [0, 1]);
+  s.mechs.heavy.status = 'disabled';
+  assert.deepEqual(scores(), [3, 1]);
+  s.mechs.heavy.status = 'destroyed';
+  s.mechs.medium.status = 'disabled';
+  s.mechs.assault.status = 'destroyed';
+  assert.deepEqual(scores(), [7, 3]);
 });

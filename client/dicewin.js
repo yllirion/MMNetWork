@@ -49,13 +49,13 @@ export function renderDice() {
   let shots, evCuts, amsEv, coverEv, br = null;
   if (corr) {
     br = volleyBreakdown(s); evCuts = br.events.filter((e) => e.type === 'evade_cut'); amsEv = br.events.filter((e) => e.type === 'ams'); coverEv = br.events.find((e) => e.type === 'cover_cut');
-    shots = A.shots.map((sh, si) => { const w = WEAPONS[wtype(m, sh.wid)]; return { si, name: esc(wname(wtype(m, sh.wid))), sub: w.sub ?? null, faces: sh.rolls, dist: sh.dist, left: correctionsLeft(s, a, m, tgt, w) }; });
+    shots = A.shots.map((sh, si) => { const w = WEAPONS[wtype(m, sh.wid)]; return { si, miss: br.results[si].ev.miss, name: esc(wname(wtype(m, sh.wid))), sub: w.sub ?? null, faces: sh.rolls, dist: sh.dist, left: correctionsLeft(s, a, m, tgt, w) }; });
   } else { evCuts = L.evCuts ?? []; amsEv = L.ams ?? []; coverEv = L.coverCut; shots = L.shots; }
   const total = corr ? { dmg: br.dmg, unb: br.unb } : (() => { const raw = L.shots.reduce((n, x) => n + (x.miss ? 0 : x.damage), 0), cut = evCuts.reduce((n, x) => n + x.cut, 0) + amsEv.reduce((n, x) => n + x.cut, 0) + (coverEv?.cut ?? 0); return { dmg: Math.max(0, raw - cut), unb: L.shots.reduce((n, x) => n + (x.unblockable ?? 0), 0) }; })();
   const dice = (x) => Object.entries(x.faces).flatMap(([k, v]) => v.map((f, i) => ({ k, f, i })));
   const shotHtml = (x) => corr
-    ? `<div class="wgrp"><div class="dhead">${x.name} · дист ${x.dist}</div><div class="drow">${dice(x).map((d) => `<div class="d">${x.left ? `<button data-die="${x.si}:${d.k}:${d.i}" title="Корректировка: переброс этого куба">🔄 ${x.left}</button>` : '<span class="ph"></span>'}<img src="${img(WIMG[d.k](d.f))}" alt=""></div>`).join('')}</div></div>`
-    : `<div class="wgrp"><div class="dhead">${x.name}</div><div class="drow">${dice(x).map((d) => `<div class="d"><img src="${img(WIMG[d.k](d.f))}" alt=""></div>`).join('')}</div><div class="dres">${shotResult(x)}${x.turns ? ` · поворот до ${x.turns}×60°` : ''}</div></div>`;
+    ? `<div class="wgrp${x.miss ? ' missed' : ''}"><div class="dhead">${x.name} · дист ${x.dist}</div><div class="drow">${dice(x).map((d) => `<div class="d">${x.left ? `<button data-die="${x.si}:${d.k}:${d.i}" title="Корректировка: переброс этого куба">🔄 ${x.left}</button>` : '<span class="ph"></span>'}<img src="${img(WIMG[d.k](d.f))}" alt=""></div>`).join('')}</div></div>`
+    : `<div class="wgrp${x.miss ? ' missed' : ''}"><div class="dhead">${x.name}</div><div class="drow">${dice(x).map((d) => `<div class="d"><img src="${img(WIMG[d.k](d.f))}" alt=""></div>`).join('')}</div><div class="dres">${shotResult(x)}${x.turns ? ` · поворот до ${x.turns}×60°` : ''}</div></div>`;
   const rawOf = (x) => (x.miss ? 0 : x.damage);
   const groupHtml = (sub, mem) => {                                    // a missile group: launchers, then the one cut chain of the whole group
     const ev = evCuts.find((e) => e.sub === sub), am = amsEv.find((e) => e.sub === sub);

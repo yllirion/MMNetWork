@@ -3,6 +3,13 @@ import { TERRAIN } from './data/terrain.js';
 import { key, neighbors, offsetToAxial } from './hex.js';
 
 export const rankOf = (m) => CLASSES[m.cls].rank;
+export function victoryPoints(s, player) {
+  let points = 0;
+  for (const mech of Object.values(s.mechs)) {
+    if (mech.owner !== player && (mech.status === 'disabled' || mech.status === 'destroyed')) points += rankOf(mech);
+  }
+  return points;
+}
 export const getCell = (map, h) => map.cells[key(h)];
 export const mechAt = (s, pos, exceptId) =>
   Object.values(s.mechs).find((m) => m.id !== exceptId && (m.status === 'active' || m.status === 'disabled') && key(m.pos) === key(pos));
