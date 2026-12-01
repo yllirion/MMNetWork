@@ -9,7 +9,7 @@ import { actionsAvailable, anchorTax, jumpPipCost } from '../core/movement.js';
 import { pilotsInHand } from '../core/pilots.js';
 import { RULES } from '../core/rules.js';
 import { SKILLS, skillCard } from '../core/skills.js';
-import { targetOf, systemsOn } from '../core/state.js';
+import { targetOf, systemsOn, victoryPoints } from '../core/state.js';
 import { $, esc, img, mini } from './dom.js';
 import { COLORS, CONV_LABEL, DMG_IMG, FACE, MINE_FACE_IMG, MINE_FACE_TXT, TOK, TURN_LAB, className, wname, wtype } from './labels.js';
 import { myInput, name, ok, st, ui } from './ui.js';
@@ -39,6 +39,7 @@ export function panel() {
   const s = st(), a = s.activation, p = s.pending, m = a && s.mechs[a.mechId];
   let h = (ui.flashMsg ? `<div class="box flash">✖ ${esc(ui.flashMsg)}</div>` : '') + '<div class="box">';
   renderSkills(s);
+  for (const player of s.players) $('vp' + player).textContent = victoryPoints(s, player);
   $('roundbar').innerHTML = `▽ <b>Раунд ${s.round}</b> · класс <b>${className(s.turn.rank)}</b> · ходит <span class="p${s.turn.player}">игрок ${s.turn.player}</span>${netStatus()} ▽`;
   $('side').classList.toggle('locked', !myInput());
   if (s.winner !== null) h += `<b>Игра окончена: ${s.winner ? 'победил игрок ' + s.winner : 'ничья'}</b>`;
