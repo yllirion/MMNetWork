@@ -1,4 +1,5 @@
 import { DAMAGE_DIE, MISSILE_DIE } from './data/dice.js';
+import { TERRAIN } from './data/terrain.js';
 import { CLASSES } from './data/classes.js';
 import { distance, key, neighbors } from './hex.js';
 import { mineAt, mineTargetId, removeMine } from './mines.js';
@@ -95,6 +96,12 @@ function rollDetonation(rng, events, source, targetId) {
   return damage;
 }
 
+function detonationAfterCover(events, targetId, damage, cover, terrainArmor = 0) {
+  const cut = Math.min(damage, cover + terrainArmor);
+  if (cut) events.push({ type: 'detonation_cover', targetId, cover, terrainArmor, cut });
+  return damage - cut;
+}
+
 export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
   const event = casualtyEvent(s, m, 'destroyed');
   pilotFate(s, rng, events, m, 'dead');                // the pilot inside dies (a random one from the hand if the mech had none yet)
@@ -105,9 +112,15 @@ export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
   igniteForest(s, rng, events, m.pos, 'explosion');   // a mech blowing up in a forest sets it on fire
   // Detonation: rank-many missile dice (SRM-style) against every neighbour; each neighbour also gets blind tokens equal to the exploded mech's class rank.
   for (const n of neighbors(m.pos)) {
+    const targetCell = getCell(s.map, n);
+    if (!targetCell) continue;
+    const cover = targetCell.cover;
+    const terrainArmor = TERRAIN[targetCell.terrain].armor ?? 0;
     const mine = mineAt(s, n);
-    if (mine && rollDetonation(rng, events, m, mineTargetId(mine.id)) > 0) {
-      removeMine(s, events, mine, 'explosion');
+    if (mine) {
+      const id = mineTargetId(mine.id);
+      const rolled = rollDetonation(rng, events, m, id);
+      if (detonationAfterCover(events, id, rolled, cover, terrainArmor) > 0) removeMine(s, events, mine, 'explosion');
     }
     const t = mechAt(s, n);
     if (!t || t.status !== 'active') continue;
@@ -116,8 +129,9 @@ export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
     const { fireTarget } = checkLine(s, m.pos, t.pos);
     const { evade, virt } = effectiveEvade(t, fireTarget + (weatherOf(s).fire ?? 0), true);
     const ams = amsRoll(rng, amsSources(s, m, t, 'srm'));
-    const damage = missileDamageAfterDefense(dmg, t.id, 'srm', evade + virt, 0, ams, events);
-    resolveHit(s, rng, events, { sourceId: m.id, target: t, damage, rear: projection(t, m.pos) === 'rear', allowDecision: false });
+    const afterDefense = missileDamageAfterDefense(dmg, t.id, 'srm', evade + virt, 0, ams, events);
+    const damage = detonationAfterCover(events, t.id, afterDefense, cover);
+    resolveHit(s, rng, events, { sourceId: m.id, target: t, damage, bonusArmor: terrainArmor, rear: projection(t, m.pos) === 'rear', allowDecision: false });
   }
 }
 export { distance, key };
