@@ -213,3 +213,19 @@ test('GA anchors nearby mines of either owner; stacks tax each step and decay on
   startRound(ga.state);
   assert.deepEqual(counts(ga.state), [0, 0, 0]);
 });
+
+test('forest and cover 1 protect both a mine and a mech from a light mech explosion', () => {
+  for (const [face, through] of [[2, 0], [5, 1]]) {
+    const s = game([mech('source', 1, 'light', 6, 8), mech('target', 2, 'medium', 7, 8, { facing: 3, armorClass: 0 })], {
+      map: { terrain: [{ col: 7, row: 8, type: 'forest', cover: 1 }] },
+      mines: [{ owner: 2, pos: at(7, 8) }],
+    });
+    const events = [];
+    destroyMech(s, { int: n => face % n }, events, s.mechs.source);
+    assert.equal(Object.keys(s.mines).length, through ? 0 : 1);
+    const armor = events.find(e => e.type === 'armor' && e.targetId === 'target');
+    assert.equal(armor.bonusArmor, 1);
+    assert.equal(armor.damage, through + 1);
+    assert.equal(armor.through, through);
+  }
+});
