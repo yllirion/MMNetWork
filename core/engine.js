@@ -93,9 +93,11 @@ function rollPilot({ s, rng, a, events }) {
   const { act, m } = inActivation(s, a, 'ROLL');
   if (mustShutdown(m)) fail('overheated: emergency shutdown is required');
   const n = pilotRoll(m).n;   // each overheat token / cooling crit removes a die from the roll
-  act.pool = Array.from({ length: n }, (_, die) => {
+  const bag = Array.from({ length: RULES.pilotDice }, (_, die) => die);
+  act.pool = Array.from({ length: n }, (_, slot) => {
+    const [die] = bag.splice(rng.int(bag.length), 1);
     const face = rng.int(6);
-    return { id: `d${die}`, die, color: PILOT_FACES[face], evade: face === die, spent: false, origin: 'roll' };
+    return { id: `d${slot}`, die, color: PILOT_FACES[face], evade: face === die, spent: false, origin: 'roll' };
   });
   act.initialEvade = act.pool.filter((p) => p.evade).length;
   act.mustDiscard = Math.min(act.pool.length,
