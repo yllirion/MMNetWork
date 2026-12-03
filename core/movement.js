@@ -39,6 +39,7 @@ export function cannotOccupy(s, m, hex) {
 export const jumpPipCost = (mech, jets) => jets + (mech.anchor ?? 0);
 
 export const anchorTax = (m) => (RULES.anchorStacks ? m.anchor : (m.anchor > 0 ? 1 : 0));
+export const weaponMoveCost = (m, weapon) => weapon.payWith === 'move' ? weapon.moveCost + anchorTax(m) : 0;
 export function enterCost(s, m, hex) {
   const cell = getCell(s.map, hex);
   const over = cell.cover - rankOf(m);

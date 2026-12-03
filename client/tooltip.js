@@ -4,7 +4,7 @@ import { TERRAIN } from '../core/data/terrain.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { gaTargets, massPlan, ramDamage, apply } from '../core/engine.js';
 import { key } from '../core/hex.js';
-import { anchorTax, jumpPipCost } from '../core/movement.js';
+import { weaponMoveCost, anchorTax, jumpPipCost } from '../core/movement.js';
 import { mineAt } from '../core/mines.js';
 import { RULES } from '../core/rules.js';
 import { targetOf, buildingId, hexTargetId, rankOf } from '../core/state.js';
@@ -47,6 +47,7 @@ export function weaponBlock(p, n, slots, heat) {
   const dice = slots.map((s) => s.ok ? mini(s.color, 'куб пилотирования', 'pi') : `<span class="dxs">${mini(s.color, 'куба не хватает', 'pi')}</span>`).join('');
   const bad = p.error && !/range/.test(p.error) ? ` <span style="color:#e25555">✖ ${esc(p.error)}</span>` : '';
   let head = `<b>${esc(p.name)}${n > 1 ? ' ×' + n : ''}</b>${p.ok ? ' <span style="color:#4caf50">✔</span>' : bad} ${dice}${heat ? ` <b>+${heat}🌡</b>` : ''}${p.sub === 'lrm' ? ' <small>(навесом: влияют только первый гекс и гекс перед целью)</small>' : ''}`;
+  if (p.moveCost) head += ` <b>${p.moveCost * n} ДД</b>`;
   let body;
   if (p.laserReach) {
     const mods = p.reachMods.map((x) => /огонь/.test(x.what) ? `−${x.n} ${fireSw(x.n)}` : `−${x.n} ${esc(x.what)}`).join(', ');
@@ -72,7 +73,7 @@ export function info(c) {
   ui.preview = null; ui.previewPos = hm ? hm.pos : null;
   if (a && a.phase === 'PLAY' && !a.attack && ui.armed.length && hm && hm.status === 'active' && (hm.isBuilding || hm.isForest || hm.owner !== s.mechs[a.mechId].owner)) {
     const am = s.mechs[a.mechId];
-    ui.preview = ui.armed.map((wid) => { const w = WEAPONS[wtype(am, wid)]; return { wid, name: wname(wtype(am, wid)), ...shotPreview(s, am, hm, w) }; });
+    ui.preview = ui.armed.map((wid) => { const w = WEAPONS[wtype(am, wid)]; return { wid, moveCost: weaponMoveCost(am, w), name: wname(wtype(am, wid)), ...shotPreview(s, am, hm, w) }; });
     const mp = massPlan(am, a, fireAction(am, ui.armed, hm.id).weapons ?? [], ui.sel.size ? [...ui.sel] : null);
     const have = {};                                                  // dice per color that the volley can still hand out, spent group by group
     for (const c of new Set(ui.preview.flatMap((p) => p.pips))) { const m = mp.find((x) => x.color === c); have[c] = m ? m.take : a.pool.filter((q) => !q.spent && q.color === c && (!ui.sel.size || ui.sel.has(q.id))).length; }
