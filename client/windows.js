@@ -26,6 +26,7 @@ export function showLogWin() { $('logwin').style.display = ui.showLog ? 'block' 
 // ---- weather box in the top-left corner of the map: the name and the effect as icons
 const WEATHER_FX = {
   normal: () => '',
+  perfectVisibility: () => '−1 промах',
   heatstorm: () => '+2 🌡',
   fog: () => `−1 🌡 ${fireSw(1)}`,
   storm: () => mini('tok_virtual_evade', 'virtual evade', 'pi'),
@@ -33,6 +34,7 @@ const WEATHER_FX = {
 };
 const WEATHER_TIP = {
   normal: 'без дополнительных эффектов',
+  perfectVisibility: 'каждое баллистическое орудие игнорирует одну метку промаха',
   heatstorm: '+2 тепла за каждую активацию',
   fog: '−1 тепло за каждую активацию; все атаки считаются идущими через огонь',
   storm: 'каждый мех имеет дополнительный virtual evade',

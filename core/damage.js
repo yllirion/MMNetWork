@@ -50,6 +50,15 @@ export function rollDamageDice(s, rng, events, m, n, sourceId = null) {
   applyDamageFaces(s, rng, events, m, faces);
 }
 
+function casualtyEvent(s, mech, status) {
+  const event = { type: status, mechId: mech.id };
+  if (mech.status === 'active') {
+    event.vp = { player: s.players.find(player => player !== mech.owner), points: rankOf(mech) };
+  }
+  mech.status = status;
+  return event;
+}
+
 // Plain damage is applied first (a mech whose HP runs out blows up); then EVERY critical hit is recorded, even after the mech
 // is disabled or destroyed (3 crits of a system = disabled; counters cap at 3) — repairs will need the full damage picture.
 export function applyDamageFaces(s, rng, events, m, faces) {
@@ -63,12 +72,12 @@ export function applyDamageFaces(s, rng, events, m, faces) {
       const sys = face.slice(5); // control | armor | cooling
       if (m.crits[sys] < 3) { m.crits[sys]++; }   // cooling crit: no overheat token; the counter itself counts in heat checks (see heat.js / engine.js)
       if (RULES.critAddsDamage && m.status === 'active') m.damage++;
-      if (m.crits[sys] >= 3 && m.status === 'active') { m.status = 'disabled'; events.push({ type: 'disabled', mechId: m.id }); pilotFate(s, rng, events, m, 'reserve'); }
+      if (m.crits[sys] >= 3 && m.status === 'active') { events.push(casualtyEvent(s, m, 'disabled')); pilotFate(s, rng, events, m, 'reserve'); }
     }
     events.push({ type: 'damage_die', mechId: m.id, face, idx: f });
     if (m.damage > CLASSES[m.cls].durability && m.status !== 'destroyed') destroyMech(s, rng, events, m, { detonate: true });
   }
-  if (m.pilotEjected && m.status === 'active') { m.status = 'disabled'; events.push({ type: 'disabled', mechId: m.id, why: 'ejected' }); pilotFate(s, rng, events, m, 'reserve'); }   // survived the hit without the pilot: out of action
+  if (m.pilotEjected && m.status === 'active') { events.push({ ...casualtyEvent(s, m, 'disabled'), why: 'ejected' }); pilotFate(s, rng, events, m, 'reserve'); }   // survived the hit without the pilot: out of action
 }
 
 function rollDetonation(rng, events, source, targetId) {
@@ -84,11 +93,11 @@ function rollDetonation(rng, events, source, targetId) {
 }
 
 export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
-  m.status = 'destroyed';
+  const event = casualtyEvent(s, m, 'destroyed');
   pilotFate(s, rng, events, m, 'dead');                // the pilot inside dies (a random one from the hand if the mech had none yet)
   const cell = getCell(s.map, m.pos);
   cell.cover = Math.min(4, cell.cover + rankOf(m)); // wreck tile
-  events.push({ type: 'destroyed', mechId: m.id });
+  events.push(event);
   if (!detonate) return;
   igniteForest(s, rng, events, m.pos, 'explosion');   // a mech blowing up in a forest sets it on fire
   // Detonation: rank-many missile dice (SRM-style) against every neighbour; each neighbour also gets blind tokens equal to the exploded mech's class rank.
