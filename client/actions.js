@@ -2,7 +2,7 @@
 import { planCorrection } from '../core/attack.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { MINE_PIPS } from '../core/mines.js';
-import { actionsFor, jumpPipCost } from '../core/movement.js';
+import { actionsAvailable, actionsFor, weaponMoveCost, jumpPipCost } from '../core/movement.js';
 import { targetOf } from '../core/state.js';
 import { COLORS, wtype } from './labels.js';
 import { ok, st, ui } from './ui.js';
@@ -41,7 +41,8 @@ export const firstMove = () => poolOf(st().activation ?? { pool: [] }).find((p) 
 // can this weapon still be paid for, given the dice already earmarked by the other armed weapons?
 export function canPay(m, a, wid) {
   const w = WEAPONS[wtype(m, wid)];
-  if (w.payWith || a.fired.includes(wid)) return true;
+  if (a.fired.includes(wid)) return true;
+  if (w.payWith === 'move') return weaponMoveCost(m, w) <= actionsAvailable(m, a);
   if (!w.noMass && w.pips.length === 1 && Object.values(a.mass).some((x) => x.weapons.includes(wid))) return true;
   const used = new Set();
   for (const id of [...ui.armed.filter((x) => x !== wid), wid]) {

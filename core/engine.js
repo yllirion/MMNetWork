@@ -6,7 +6,7 @@ import { applyDamageFaces, beginDamage, destroyMech, resolveHit, rollDamageDice 
 import { RuleError, fail } from './errors.js';
 import { addOverheat, heatControl } from './heat.js';
 import { dirTo, distance, neighbor, mod6 } from './hex.js';
-import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, anchorTax, jumpPipCost } from './movement.js';
+import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, anchorTax, weaponMoveCost, jumpPipCost } from './movement.js';
 import { MINE_PIPS, MINE_SPEED, applyMineFace, detonateMine, mineAt, mineBurns, mineCannotEnter, mineStepCost, mineTargetId, newMine, removeMine, stepOnMine } from './mines.js';
 import { makeRng } from './rng.js';
 import { initSkills, skillsRefill, SKILLS, skillCard } from './skills.js';
@@ -434,7 +434,7 @@ function fire({ s, rng, a, events }) {
   }
   for (const { wid, w, e } of shots) {
     const massed = !w.noMass && w.pips.length === 1 && act.mass[w.pips[0]]?.weapons.includes(wid);
-    if (w.payWith === 'move') pay(act, m, w.moveCost + anchorTax(m));  // melee weapons are paid with movement actions (anchor: +1)
+    if (w.payWith === 'move') pay(act, m, weaponMoveCost(m, w));
     else if (massed) { if ((e.pipIds ?? []).length) fail('already paid via mass activation'); }
     else spend(takePips(act, e.pipIds, w.pips));
     act.fired.push(wid);
