@@ -223,16 +223,16 @@ function resolveShot(s, atk, tgt, A, act) {
     const faces = A.rolls.ballistic.map((i) => BALLISTIC_DIE[i]);
     rolls.ballistic = faces;
     band = w.kind === 'melee' ? 'short' : bandOf(A.dist + evTotal + (A.cover ?? 0)); // cover on the line adds range too; evade stretches the range; melee is always the adjacent hex
-    const mid = faces.map((f) => !!f.missMid), lng = faces.map((f) => !!f.missLong);
-    const marked = faces.map((f) => f.missMid || f.missLong);
-    if (w.special === 'gauss') { // Gauss reads the marks its own way
-      if (band === 'medium') miss = mid.every(Boolean) || lng.every(Boolean);
-      if (band === 'long') miss = marked.every(Boolean);
-      if (!miss && marked.some(Boolean)) unblockable = 1; // OPEN: 1 unblockable on top of normal damage?
-    } else {
-      if (band === 'medium') miss = mid.some(Boolean);
-      if (band === 'long') miss = marked.some(Boolean);
-    }
+    const mid = faces.filter((f) => f.missMid).length;
+    const long = faces.filter((f) => f.missLong).length;
+    const marked = mid + long;
+    const ignored = w.kind === 'ballistic' ? weatherOf(s).ballisticMissesIgnored ?? 0 : 0;
+    const gauss = w.special === 'gauss';
+    // Gauss needs all dice marked to miss (with matching marks at medium range).
+    const missThreshold = (gauss ? faces.length : 1) + ignored;
+    if (band === 'medium') miss = (gauss ? Math.max(mid, long) : mid) >= missThreshold;
+    if (band === 'long') miss = marked >= missThreshold;
+    if (gauss && !miss && marked > 0) unblockable = 1;
     const cap = [1, 2, 3][Math.min(2, tgt.crits.armor)];     // MG deals at most 1/2/3 per die against intact / 1 / 2 armor crits
     dmg += faces.reduce((a, f) => a + (w.special === 'mg' ? Math.min(f.dmg, cap) : f.dmg), 0);
     if (!w.noHeat) heat += 1;
@@ -286,6 +286,7 @@ export function shotPreview(s, atk, tgt, w) {
     if (isLaser(w) && los.maxCover) notes.push(`укрытие ${los.maxCover}: лазер ${los.maxCover > rankOf(tgt) ? 'не проходит (выше цели)' : 'не страдает'}`);
     else if (los.maxCover && w.dice.missile) notes.push(`укрытие ${los.maxCover} на линии: −${los.maxCover} к сумме урона ракет залпа`);
   }
+  if (w.kind === 'ballistic' && weatherOf(s).ballisticMissesIgnored) notes.push('Идеальная видимость — орудие игнорирует одну метку промаха');
   if (los.weatherFire) notes.push(`погода (${weatherOf(s).name}): атака идёт через огонь (+${los.weatherFire} гекс огня)`);
   if (tgt.isForest) notes.unshift('по лесу: выстрел только поджигает лес — каждый энергетический куб с 2–3 тепла поджигает гекс леса на линии, от стрелка, этот гекс последним');
   const plain = notes.filter((n) => !n.startsWith('evade и virtual evade'));       // notes the client prints as text; the rest are shown structurally (JJ line, dice, evade / AMS / fire icons)

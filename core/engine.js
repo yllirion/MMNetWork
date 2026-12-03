@@ -82,7 +82,7 @@ function activate({ s, rng, a, events }) {
     fired: [], mass: {}, attack: null, attacked: false, masc: false, mascBonus: 0, tcUsed: false, ccUsed: false, shutdown: false,
     heat: { weapons: 0, jumps: 0, equipment: 0, weather: weatherOf(s).heat ?? 0 }, evadeSpent: 0, pilotSkill: pilot?.skill ?? 0, minesPlaced: 0, mineMoves: {}, gaUsed: false, osUsed: [], xp: { dealt: 0, crits: {}, given: [] },
   };
-  events.push({ type: 'activation_started', mechId: m.id });
+  events.push({ type: 'activation_started', mechId: m.id, pilotId: pilot?.id ?? null });
   if (TERRAIN[getCell(s.map, m.pos).terrain].fire) { events.push({ type: 'overheat_token', mechId: m.id, why: 'start_in_fire' }); addOverheat(s, rng, events, m, 1); }   // logged AFTER the activation itself
 }
 

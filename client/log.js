@@ -19,9 +19,13 @@ const pl = (p, word = 'игрок') => `<span class="p${p}">${word} ${p}</span>`
 export function logEvent(e) {
   const s = st();
   const n = (id) => { const o = targetOf(s, id)?.owner; return o ? `<span class="p${o}">${name(id)}</span>` : name(id); };   // mech names in the colour of their player
+  const vp = e.vp ? ` · ${pl(e.vp.player)} +${e.vp.points} VP` : '';
   const t = {
-    activation_started: () => `▶ ${n(e.mechId)} активируется`,
-    pilot_assigned: () => `👤 в ${n(e.mechId)} садится пилот ${esc(e.name)} (навык ${e.skill})`,
+    activation_started: () => {
+      const pilot = s.pilots?.[e.pilotId];
+      const detail = pilot ? ` (Пилот ${esc(pilot.name)} ${'★'.repeat(pilot.skill)})` : '';
+      return `▶ ${n(e.mechId)} активируется${detail}`;
+    },
     pilot_fate: () => `👤 пилот ${esc(e.name)}${e.random ? ' (случайный из руки — мех ещё не активировался)' : ''} ${e.fate === 'dead' ? '<b>погиб</b> вместе с мехом' : 'выбыл из боя — <b>в резерве</b>'} (${n(e.mechId)})`,
     pilot_roll: () => `🎲 ${e.dice.map((d) => mini(d.color + (d.evade ? '_e' : ''), d.color)).join('')}${e.mustDiscard ? ` (сбросить ${e.mustDiscard})` : ''}`,
     moved: () => `${n(e.mechId)} шаг (цена ${e.cost})`, turned: () => `${n(e.mechId)} поворот`, jumped: () => `⇧ ${n(e.mechId)} ${e.inPlace ? 'прыжок на месте' : 'прыжок'}`,
@@ -33,8 +37,8 @@ export function logEvent(e) {
       return e.faces.length ? `🛡 ${n(e.targetId)} (${e.rear ? 'тыл' : 'фронт'}) ${e.faces.map((f, k) => mini(ARMOR_IMG(f), '', e.rolls[k] < c[f].v ? 'mini dim' : 'mini')).join('')} поглощено ${e.absorbed}${e.bonusArmor ? ` (в т.ч. бонус ${e.bonusArmor})` : ''}, прошло ${e.through}`
         : `🛡 ${n(e.targetId)}: бонус брони ${e.bonusArmor}, прошло ${e.through}`; },
     decision_required: () => e.kind === 'os' ? `⚠ ${pl(e.player, 'игрок')}: Omni Shield — активировать до броска брони?` : e.kind === 'turn_target' ? `⚠ ${pl(e.player, 'игрок')}: поворот цели (до ${e.turns} × 60°)` : e.kind === 'tc_reroll' ? `⚠ ${pl(e.player, 'игрок')}: TC — переброс куба урона?` : `⚠ ${pl(e.player, 'игрок')}: катапульта или принять ${e.dice} куб. урона`,
-    damage_die: () => `${mini(DMG_IMG[e.face], FACE[e.face])} ${FACE[e.face]}`, destroyed: () => `☠ ${n(e.mechId)} уничтожен`, ejected: () => `🪂 ${n(e.mechId)} катапультировался`,
-    disabled: () => `✖ ${n(e.mechId)} выведен из строя`, detonation_hit: () => `🔥 детонация → ${n(e.targetId)}: ${weaponMinis({ missile: e.faces ?? [] })} урон ${e.damage}`,
+    damage_die: () => `${mini(DMG_IMG[e.face], FACE[e.face])} ${FACE[e.face]}`, destroyed: () => `☠ ${n(e.mechId)} уничтожен${vp}`, ejected: () => `🪂 ${n(e.mechId)} катапультировался`,
+    disabled: () => `✖ ${n(e.mechId)} выведен из строя${vp}`, detonation_hit: () => `🔥 детонация → ${n(e.targetId)}: ${weaponMinis({ missile: e.faces ?? [] })} урон ${e.damage}`,
     cover_cut: () => `🧱 укрытие ${e.cover} на линии: ракеты залпа теряют −${e.cut} урона`,
     evade_cut: () => `🌀 evade цели (${e.sub.toUpperCase()}): ${mini('tok_evade', 'evade', 'pi')}${e.tokens}${e.ignored ? `, проигнорировано ${e.ignored}` : ''} → −${e.cut} урона ракет залпа`,
     ams: () => `🛰 AMS цели (${e.sub.toUpperCase()}): ${weaponMinis({ ballistic: e.faces })} −${e.cut} урона ракет`,

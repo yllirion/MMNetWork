@@ -1,4 +1,4 @@
-// Weather. A deck of 23 cards is shuffled at the start of the game; at the start of every round one card is drawn and becomes
+// Weather. A deck of 25 cards is shuffled at the start of the game; at the start of every round one card is drawn and becomes
 // the weather of the round. "No change" keeps the weather of the previous round (normal in round 1). Replaced weather cards
 // and played "no change" cards go to the discard, which is shuffled into a new deck when the deck runs out.
 export const WEATHER = {
@@ -7,6 +7,7 @@ export const WEATHER = {
   fog:       { name: 'Туман', count: 2, heat: -1, fire: 1 },                 // −1 heat in every activation; every attack goes through fire
   storm:     { name: 'Гроза', count: 2, virtual: 1 },                       // every mech has one more virtual evade
   dust:      { name: 'Пылевая буря', count: 2, blind: 2, fire: 1 },         // every mech gets 2 blind tokens; every attack goes through fire
+  perfectVisibility: { name: 'Идеальная видимость', count: 2, ballisticMissesIgnored: 1 },
   same:      { name: 'Погода не меняется', count: 5 },
 };
 const shuffle = (rng, a) => { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
