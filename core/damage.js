@@ -2,7 +2,10 @@ import { DAMAGE_DIE, MISSILE_DIE } from './data/dice.js';
 import { CLASSES } from './data/classes.js';
 import { distance, key, neighbors } from './hex.js';
 import { mineAt, mineTargetId, removeMine } from './mines.js';
-import { projection } from './los.js';
+import { effectiveEvade, missileDamageAfterDefense } from './missileDefense.js';
+import { amsRoll, amsSources } from './ams.js';
+import { weatherOf } from './weather.js';
+import { checkLine, projection } from './los.js';
 import { igniteForest } from './forest.js';
 import { pilotFate } from './pilots.js';
 import { RULES } from './rules.js';
@@ -110,7 +113,11 @@ export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
     if (!t || t.status !== 'active') continue;
     t.blind = (t.blind ?? 0) + rankOf(m); events.push({ type: 'blind', mechId: t.id, n: t.blind, added: rankOf(m) });
     const dmg = rollDetonation(rng, events, m, t.id);
-    resolveHit(s, rng, events, { sourceId: m.id, target: t, damage: dmg, rear: projection(t, m.pos) === 'rear', allowDecision: false });
+    const { fireTarget } = checkLine(s, m.pos, t.pos);
+    const { evade, virt } = effectiveEvade(t, fireTarget + (weatherOf(s).fire ?? 0), true);
+    const ams = amsRoll(rng, amsSources(s, m, t, 'srm'));
+    const damage = missileDamageAfterDefense(dmg, t.id, 'srm', evade + virt, 0, ams, events);
+    resolveHit(s, rng, events, { sourceId: m.id, target: t, damage, rear: projection(t, m.pos) === 'rear', allowDecision: false });
   }
 }
 export { distance, key };

@@ -6,13 +6,14 @@ import { addOverheat } from './heat.js';
 import { weatherOf } from './weather.js';
 import { removeMine } from './mines.js';
 import { forestOnLine, igniteForest, igniterDice } from './forest.js';
-import { amsReduction, amsRoll, amsSources } from './ams.js';
+import { effectiveEvade, missileDamageAfterDefense } from './missileDefense.js';
+import { amsRoll, amsSources } from './ams.js';
 import { fail } from './errors.js';
 import { distance, inArc, lineVariants } from './hex.js';
 import { checkLine, nearerEnemyInArc, projection } from './los.js';
 import { RuleError } from './errors.js';
 import { RULES } from './rules.js';
-import { evadeOf, getCell, mechAt, rankOf, systemsOn, targetOf } from './state.js';
+import { getCell, mechAt, rankOf, systemsOn, targetOf } from './state.js';
 
 // Jump jets used in this activation = radius around the attacker inside which cover is ignored (target and its neighbours never).
 export const jjRadiusOf = (s, atk) => (s.activation && s.activation.mechId === atk.id ? s.activation.jumpsUsed : 0);
@@ -49,9 +50,7 @@ export function validateAttack(s, atk, tgt, w) {
 
 // How far evade / virtual evade / cover push the target away for ballistic-type range, and what they do to missiles.
 export function stretchOf(tgt, w, dist, fireHexes, cover, ignored = 0) {
-  const ev = evadeOf(tgt);
-  let evade = ev.evade, virt = ev.virtual + fireHexes;   // every fire hex on the counted line gives +1 virtual evade
-  if (w.sub === 'srm' && dist <= RULES.bands.short[1]) { evade = Math.max(0, evade - 1); virt = Math.max(0, virt - 1); }
+  const { evade, virt } = effectiveEvade(tgt, fireHexes, w.sub === 'srm' && dist <= RULES.bands.short[1]);
   const mg = w.special === 'mg';                                    // MG: virtual evade counts twice for range
   const evTotal = Math.max(0, evade + virt * (mg ? 2 : 1) - ignored); // fire correction: each extra die ignores one evade
   return { evade, virt, virtRange: virt * (mg ? 2 : 1), evTotal, cover, ballisticRange: dist + evTotal + cover };
@@ -187,15 +186,11 @@ export function missileCuts(A, results, events = null) {
   let cut = 0, missileLeft = 0, cover = 0;
   for (const sub of ['lrm', 'srm']) {
     const rs = results.filter((r) => r.sub === sub); if (!rs.length) continue;
-    let left = rs.reduce((a, r) => a + r.dmg, 0);
+    const damage = rs.reduce((a, r) => a + r.dmg, 0);
     cover = Math.max(cover, ...rs.map((r) => r.cover ?? 0));
-    const flat = rs[0].evFlat, ign = rs.reduce((a, r) => a + r.evIgnored, 0), ev = Math.min(left, Math.max(0, flat - ign));
-    if (flat) { left -= ev; cut += ev; events?.push({ type: 'evade_cut', sub, tokens: flat, ignored: ign, cut: ev, targetId: A.targetId }); }
-    const ams = A.ams?.[sub];
-    if (ams) {
-      const c = Math.min(left, amsReduction(ams)); cut += c; left -= c;
-      events?.push({ type: 'ams', sub, faces: ams.dice, devices: ams.devices, cut: c, targetId: A.targetId });
-    }
+    const ignored = rs.reduce((a, r) => a + r.evIgnored, 0);
+    const left = missileDamageAfterDefense(damage, A.targetId, sub, rs[0].evFlat, ignored, A.ams?.[sub], events);
+    cut += damage - left;
     missileLeft += left;
   }
   if (cover && missileLeft > 0) {
