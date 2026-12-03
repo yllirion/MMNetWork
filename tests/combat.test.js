@@ -657,3 +657,23 @@ test('cover on the line takes its size off the summed missile damage of the voll
     assert.ok(open.dmg > 0 || c2.cut === 0);
   }
 });
+
+test('detonation applies close SRM evade and personal AMS before armor for each neighbour', () => {
+  const s = game([
+    mech('blast', 1, 'medium', 6, 8),
+    mech('friend', 1, 'medium', 5, 8, { equipment: { ams: 1 } }),
+    mech('enemy', 2, 'medium', 7, 8),
+    mech('support', 2, 'medium', 8, 8, { equipment: { ams: 2 } }),
+  ]);
+  Object.assign(s.mechs.friend, { evade: 3, virtualEvade: 2 });
+  Object.assign(s.mechs.enemy, { evade: 1, virtualEvade: 1 });
+  const events = [];
+  destroyMech(s, { int: n => 4 % n }, events, s.mechs.blast); // 2+2 damage, AMS face cancels 2
+  const cuts = events.filter(e => e.type === 'ams');
+  assert.deepEqual(cuts.map(e => [e.targetId, e.cut]), [['friend', 1]]);
+  assert.equal(events.find(e => e.type === 'evade_cut').cut, 3);
+  for (const [id, damage] of [['friend', 0], ['enemy', 4]]) {
+    assert.equal(events.find(e => e.type === 'armor' && e.targetId === id).damage, damage);
+    assert.equal(s.mechs[id].blind, 2);
+  }
+});
