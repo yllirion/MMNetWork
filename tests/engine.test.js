@@ -67,6 +67,27 @@ test('pilot roll: 6 dice, evade is face === die index, deterministic per seed', 
   assert.equal(r2.state.activation.initialEvade, pool.filter((p) => p.evade).length);
 });
 
+test('one overheat and one cooling crit draw four distinct dice from the whole bag', () => {
+  const s = game([mech('a1', 1, 'medium', 5, 8), mech('b1', 2, 'medium', 11, 8)]);
+  s.mechs.a1.overheat = 1;
+  s.mechs.a1.crits.cooling = 1;
+  const ready = apply(s, { type: 'ACTIVATE', player: 1, mechId: 'a1' }).state;
+  const sets = new Set();
+  let moveEvade = false;
+  for (let seed = 0; seed < 128; seed++) {
+    const roll = apply({ ...ready, rngState: seed }, { type: 'ROLL_PILOT', player: 1 });
+    const pool = roll.state.activation.pool;
+    const dice = pool.map((p) => p.die).sort();
+    assert.equal(dice.length, 4);
+    assert.equal(new Set(dice).size, 4);
+    assert.ok(dice.every((die) => die >= 0 && die < 6));
+    sets.add(dice.join(','));
+    if (pool.some((p) => p.color === 'move' && p.evade && p.die >= 4)) moveEvade = true;
+  }
+  assert.equal(sets.size, 15); // all four-die subsets of six
+  assert.ok(moveEvade);
+});
+
 test('overheat tokens and cooling crit shrink the pilot roll; control crit forces a discard', () => {
   const s0 = game([mech('a1', 1, 'medium', 5, 8), mech('b1', 2, 'medium', 11, 8)]);
   s0.mechs.a1.overheat = 3; s0.mechs.a1.crits.cooling = 1; s0.mechs.a1.crits.control = 1;
