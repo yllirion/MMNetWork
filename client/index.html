@@ -22,6 +22,10 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-
 #cv{box-sizing:border-box;display:block;width:100%;height:auto;background:var(--box);border:1px solid var(--line);border-radius:8px}
 #weatherScene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px;pointer-events:none}
 #stage.weather-active #cv{position:relative;background:transparent;transition:opacity .65s ease}
+#weatherTitle{display:none;position:absolute;inset:0;z-index:3;pointer-events:none;align-content:center;justify-items:center;gap:.2em;text-align:center;border-radius:8px;background:radial-gradient(ellipse at center,#11192382,transparent 65%);color:#fffaf0;text-shadow:0 2px 8px #141920;font:normal clamp(28px,7cqw,80px)/1.1 "PT Serif",Georgia,serif}
+#weatherRoundNumber{font-size:.46em;letter-spacing:.08em}
+#stage.weather-round #weatherTitle{display:grid}
+#stage.weather-round :is(#weather,#roundrow,#vp){visibility:hidden}
 #stage.weather-intro #cv{opacity:0;pointer-events:none;transition:none}
 #skills{grid-area:2/1;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);gap:6px}
 .slot.real{padding:0;overflow:hidden;min-height:0}.slot .skimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}   /* absolute: the picture never stretches the track */
@@ -92,7 +96,7 @@ button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0
 <div id="pilotfly"></div>
 <div id="corner" class="box"><button id="btnSet" title="Настройки">⚙</button></div>
 <aside id="skills"></aside>
-<div id="stage"><img id="weatherScene" alt="" hidden><div id="weather" class="box" title="погода: пока заготовка"><b>☁ Погода</b> <small>ясно · заготовка</small></div><div id="roundrow"><span id="st1"></span><div id="roundbar" class="box"></div><span id="st2"></span></div><div id="vp" class="box" title="Победные очки за выведенных мехов противника"><b>VP</b> · <span class="p1">И1 <b id="vp1">0</b></span> · <span class="p2">И2 <b id="vp2">0</b></span></div><canvas id="cv" width="990" height="850"></canvas><div id="info"></div><div id="dice"></div><div id="logwin"><h4>Лог боя <button id="logClose" title="Скрыть">✕</button></h4><div id="log"></div></div><div id="settings"></div></div>
+<div id="stage"><img id="weatherScene" alt="" hidden><div id="weatherTitle"><span id="weatherRoundNumber"></span><span id="weatherRoundName"></span></div><div id="weather" class="box" title="погода: пока заготовка"><b>☁ Погода</b> <small>ясно · заготовка</small></div><div id="roundrow"><span id="st1"></span><div id="roundbar" class="box"></div><span id="st2"></span></div><div id="vp" class="box" title="Победные очки за выведенных мехов противника"><b>VP</b> · <span class="p1">И1 <b id="vp1">0</b></span> · <span class="p2">И2 <b id="vp2">0</b></span></div><canvas id="cv" width="990" height="850"></canvas><div id="info"></div><div id="dice"></div><div id="logwin"><h4>Лог боя <button id="logClose" title="Скрыть">✕</button></h4><div id="log"></div></div><div id="settings"></div></div>
 <aside id="side"><div id="sidein"><div id="panel"></div><div id="mech" class="box"></div></div></aside>
 </div>
 <script type="module" src="main.js"></script>

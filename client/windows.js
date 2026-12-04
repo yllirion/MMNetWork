@@ -44,12 +44,19 @@ const WEATHER_TIP = {
 const weatherScenes = { fog: 'mist', dust: 'sandstorm' };
 const weatherSrc = (file) => globalThis.__IMG?.[file] ?? 'img/' + file;
 const stage = $('stage'), scene = $('weatherScene');
-let introTimer, weatherName, sceneMode;
+let introTimer, hoverTimer, weatherName, sceneMode;
+
+function cancelWeatherHover() {
+  clearTimeout(hoverTimer);
+  hoverTimer = undefined;
+  if (sceneMode === 'replay') setSceneMode('background');
+}
 
 function setSceneMode(mode) {
   if (mode === sceneMode) return;
   sceneMode = mode;
   scene.src = weatherSrc(weatherName + (mode === 'background' ? '-last.webp' : '.webp'));
+  stage.classList.remove('weather-round');
   stage.classList.toggle('weather-intro', mode !== 'background');
 }
 
@@ -63,21 +70,29 @@ stage.addEventListener('pointermove', (e) => {
     const hex = fromPixel((x - OX) / S, (y - OY) / S);
     overWeather = !st().map.cells[key(hex)];
   }
-  setSceneMode(overWeather ? 'replay' : 'background');
+  if (!overWeather) cancelWeatherHover();
+  else if (sceneMode === 'background' && hoverTimer === undefined) {
+    hoverTimer = setTimeout(() => {
+      hoverTimer = undefined;
+      setSceneMode('replay');
+    }, 2000);
+  }
 });
-stage.addEventListener('pointerleave', () => {
-  if (sceneMode === 'replay') setSceneMode('background');
-});
+for (const event of ['pointerleave', 'pointerdown', 'pointercancel']) {
+  stage.addEventListener(event, cancelWeatherHover);
+}
+window.addEventListener('blur', cancelWeatherHover);
 
 function showWeatherScene(round, id) {
   const roundKey = round + '/' + id;
   if (stage.dataset.weatherRound === roundKey) return;
   stage.dataset.weatherRound = roundKey;
+  cancelWeatherHover();
   clearTimeout(introTimer);
   scene.onload = null;
   scene.hidden = true;
   sceneMode = null;
-  stage.classList.remove('weather-active', 'weather-intro');
+  stage.classList.remove('weather-active', 'weather-intro', 'weather-round');
   weatherName = weatherScenes[id];
   if (!weatherName) {
     scene.removeAttribute('src');
@@ -86,7 +101,9 @@ function showWeatherScene(round, id) {
   scene.onload = () => {
     scene.onload = null;
     scene.hidden = false;
-    stage.classList.add('weather-active', 'weather-intro');
+    $('weatherRoundNumber').textContent = 'Раунд ' + round;
+    $('weatherRoundName').textContent = WEATHER[id].name;
+    stage.classList.add('weather-active', 'weather-intro', 'weather-round');
     introTimer = setTimeout(() => setSceneMode('background'), 3000);
   };
   sceneMode = 'intro';
