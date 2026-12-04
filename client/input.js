@@ -10,9 +10,10 @@ import { renderSettings, showSettings } from './windows.js';
 
 // ---- input
 export function onClick(e) {
-  const t = e.target.closest('[data-chip],[data-do],[data-w],[data-turn],[data-conv],[data-to],[data-die],[data-tc],[data-fold],[data-ram],[data-ramx],[data-imode],[data-skill],[data-mine],[data-minemode]'); if (!t) return; const a = st().activation;
+  const t = e.target.closest('[data-chip],[data-do],[data-w],[data-turn],[data-conv],[data-to],[data-die],[data-tc],[data-fold],[data-ram],[data-ramx],[data-imode],[data-skill],[data-shot-skill],[data-mine],[data-minemode]'); if (!t) return; const a = st().activation;
   if (t.dataset.mine !== undefined) send({ type: 'RESOLVE_DECISION', choice: t.dataset.mine });
   else if (t.dataset.minemode) { ui.mineMode = ui.mineMode === t.dataset.minemode ? null : t.dataset.minemode; ui.mineSel = null; ui.gaMode = false; ui.armed = []; ui.ramMode = null; ui.jumpMode = false; refresh(); }
+  else if (t.dataset.shotSkill !== undefined) send({ type: 'SELECT_SHOT_SKILL', pos: Number(t.dataset.shotSkill), selected: t.getAttribute('aria-pressed') !== 'true' });
   else if (t.dataset.skill) send({ type: 'BUY_SKILL', pos: +t.dataset.skill });
   else if (t.dataset.chip) { if (!a.pool.find((p) => p.id === t.dataset.chip).spent) { ui.sel.has(t.dataset.chip) ? ui.sel.delete(t.dataset.chip) : ui.sel.add(t.dataset.chip); refresh(); } }
   else if (t.dataset.imode) { ui.inputMode = t.dataset.imode; saveInput(); if ($('settings').style.display === 'block') renderSettings(); refresh(); }
