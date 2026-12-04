@@ -20,15 +20,17 @@ export function heatControl(s, rng, events, m, act) {
   const cooled = before - m.overheat;                // tokens actually removed (coolers, shutdown, water)
   const generated = heatGenerated(act);
   const capacity = heatCapacity(m);
-  const tokensAdded = Math.max(0, generated - capacity);
-  m.overheat += tokensAdded;
+  const excess = Math.max(0, generated - capacity);
+  const coolingSpent = Math.min(m.coolingTokens ?? 0, m.overheat + excess);
+  const tokensAdded = Math.max(0, excess - coolingSpent);
+  m.overheat += excess - coolingSpent;
 
   // Cooling crits don't place tokens, but they count as effective overheat in the overflow check.
   let overflow = 0;
   const eff = m.overheat + m.crits.cooling;
   if (eff > RULES.maxOverheat) { overflow = eff - RULES.maxOverheat; m.overheat = RULES.maxOverheat; }
   const cooling = { sink: m.coolers, sinkCooling, shutdownCooling, terrain, terrainCooling: extra };
-  events.push({ type: 'heat_control', cooling, mechId: m.id, generated, capacity, tokensAdded, before, cooled, overheat: m.overheat, overflow });
+  events.push({ type: 'heat_control', cooling, mechId: m.id, generated, capacity, coolingSpent, tokensAdded, before, cooled, overheat: m.overheat, overflow });
   if (overflow > 0) {
     rollDamageDice(s, rng, events, m, overflow); // unblockable: no armor roll, no eject window
   }

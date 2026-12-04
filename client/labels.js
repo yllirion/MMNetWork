@@ -14,7 +14,7 @@ export const WIMG = { // weapon die face index → image
 };
 export const ARMOR_IMG = (i) => `armor_s${i + 1}`;                               // armor die face order = [0, 0, 1*, 1**, a, b]
 export const DMG_IMG = { hit: 'dmg_hit', crit_control: 'dmg_crit_control', crit_armor: 'dmg_crit_armor', crit_cooling: 'dmg_crit_cooling' };
-export const TOK = { overheat: 'tok_overheat', evade: 'tok_evade', virtual: 'tok_virtual_evade', anchor: 'tok_anchor', blind: 'tok_blind' };
+export const TOK = { cooling: 'cooling', overheat: 'tok_overheat', evade: 'tok_evade', virtual: 'tok_virtual_evade', anchor: 'tok_anchor', blind: 'tok_blind' };
 export const TNAME = { plain: 'Стандартный гекс', rock: 'Камни', fire: 'Огонь', water: 'Вода', deepWater: 'Глубокая вода', building: 'Здание', cliff: 'Скалы', mud: 'Грязь', forest: 'Лес' };
 export const FACE = { hit: 'повреждение', crit_control: 'крит: управление', crit_armor: 'крит: броня', crit_cooling: 'крит: охлаждение' };
 export const CLS_RU = { light: 'Лёгкий', medium: 'Средний', heavy: 'Тяжёлый', assault: 'Штурмовой' };

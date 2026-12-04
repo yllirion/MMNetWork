@@ -24,7 +24,7 @@ export const ARMI = mini('icon_armor', 'бонусная броня', 'pi');    
 export const costIcons = (def, m) => def.payWith ? `<b>(${weaponMoveCost(m, def)} ДД)</b>` : def.pips.map((c) => mini(c, c, 'pi')).join('');
 export const turnButtons = (p) => p.options.map((o) => `<button data-tc="${o}">${TURN_LAB[o]}</button>`).join('');
 export function renderSkills(s) {
-  const a = s.activation, left = myInput() && s.winner === null && a && a.phase === 'PLAY' && !a.attack && !s.pending ? skillBudget(a) - a.evadeSpent : null;   // evade of the roll + pilot skill (only with evade), minus what is already assigned
+  const a = s.activation, left = myInput() && s.winner === null && a && a.phase === 'PLAY' && !s.pending ? skillBudget(a) - a.evadeSpent : null;   // evade of the roll + pilot skill (only with evade), minus what is already assigned
   $('skills').innerHTML = (s.skills?.track ?? Array(10).fill(null)).map((c, i) => {
     const ready = a?.readySkills?.[i];
     const cost = SKILLS.costs[i], can = left != null && c != null && cost != null && cost <= left;
