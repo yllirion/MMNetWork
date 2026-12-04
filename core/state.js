@@ -62,7 +62,7 @@ export function makeMech(spec) {
     ...(spec.heatCapacity != null ? { heatCapacity: spec.heatCapacity } : {}),
     coolers: spec.coolers ?? 'standard',            // 'standard' | 'compact' | 'double'
     damage: 0, crits: { control: 0, armor: 0, cooling: 0 },
-    overheat: 0, evade: 0, virtualEvade: 0, anchor: 0, blind: spec.blind ?? 0,
+    overheat: 0, coolingTokens: 0, evade: 0, virtualEvade: 0, anchor: 0, blind: spec.blind ?? 0,
     activated: false, status: 'active',             // active | disabled | destroyed
     shutdown: false,
   };

@@ -49,6 +49,7 @@ export function logEvent(e) {
     ams: () => `🛰 AMS цели (${e.sub.toUpperCase()}): ${weaponMinis({ ballistic: e.faces })} −${e.cut} урона ракет`,
     target_turned: () => e.steps ? `↻ ${n(e.mechId)} повёрнут: ${e.flip ? '180°' : e.steps * 60 + '°'}${e.unblockable ? `, +${e.unblockable} неблокируемого урона` : ''}` : `${n(e.mechId)} не повёрнут`,
     star: () => `★ ${pl(e.player, 'игрок')} получает звезду: <b>${XP_RU[e.kind]}</b> (${n(e.mechId)}), всего ${e.total}`,
+    fresh: () => `🃏 FRESH · ${n(e.mechId)} ${e.removed ? `снимает 1 ${mini(TOK.overheat, 'overheat', 'pi')}` : `получает 1 ${mini(TOK.cooling, 'охлаждение', 'pi')}`}`,
     skill_effect: () => `🃏 ${n(e.mechId)}: ${e.color ? `+ куб пилотирования ${mini(e.color, e.color, "pi")} (как от замены)` : `+${e.virtual} ${mini('tok_virtual_evade', 'virtual evade', 'pi')}`}`,
     skill_bought: () => `🃏 ${pl(e.player, 'игрок')} (${n(e.mechId)}) покупает навык ${skillCard(e.card)?.name ?? '№' + e.card} за ${e.cost} evade (свободно ${e.evadeLeft}; жетоны меха остаются)`,
     mine_placed: () => `${n(e.mechId)} ставит мину`, mine_moved: () => `${n(e.mechId)} двигает мину`,
@@ -59,6 +60,7 @@ export function logEvent(e) {
     anchor_token: () => `${n(e.mechId)} получает ${mini(TOK.anchor, 'anchor', 'pi')} (мина), всего ${e.n}`,
     skills_expired: () => `🃏 навыки ${pl(e.player, 'игрока')} на одну активацию: ${e.cards.map((c) => '№' + c).join(', ')} уходят в сброс`,
     skill_discarded: () => `🃏 навык №${e.card} уходит в сброс`, skills_refilled: () => `🃏 трек навыков: ${e.shifted ? 'карты сдвинуты вверх' : ''}${e.dealt.length ? (e.shifted ? ', ' : '') + 'сдано ' + e.dealt.map((c) => '№' + c).join(', ') : ''}`, skills_reshuffled: () => `🃏 колода пуста: сброс перемешан в новую колоду (${e.size})`,
+    cooling_used: () => `🌡 ${n(e.mechId)} расходует ${mini(TOK.cooling, 'Охлаждение', 'pi')} при входе в огонь`,
     heat_control: () => {
       const token = mini(TOK.overheat, 'Жетон перегрева', 'pi');
       const factors = [];
@@ -72,7 +74,7 @@ export function logEvent(e) {
       const absorbed = Math.min(e.generated, e.capacity);
       const capacity = absorbed < e.capacity ? ` из ${e.capacity}` : '';
       const overflow = e.overflow ? `. Кубики урона за перегрев: ${e.overflow}` : '';
-      return `🌡 ${n(e.mechId)}: остыл на ${e.cooled ?? 0} ${token}${reasons}. За активацию получил ${e.generated} 🌡, поглощено ${absorbed}${capacity}. Штраф за перегрев: ${e.tokensAdded} ${token}${overflow}`;
+      return `🌡 ${n(e.mechId)}: остыл на ${e.cooled ?? 0} ${token}${reasons}. За активацию получил ${e.generated} 🌡, поглощено ${absorbed}${capacity}. ${e.coolingSpent ? `Охлаждение сняло ${e.coolingSpent} ${token}. ` : ''}Штраф за перегрев: ${e.tokensAdded} ${token}${overflow}`;
     },
     overheat_token: () => `🌡 ${n(e.mechId)} получает ${mini('tok_overheat', 'overheat', 'pi')}${e.n > 1 ? ' ×' + e.n : ''} (${{ start_in_fire: 'активация в огне', enter_fire: 'вход в огонь', flamer: 'огнемёт', ignis: 'IGNIS', ga: 'GA', os: 'OS', mine: 'мина', fire_appeared: 'под ним загорелся лес' }[e.why] ?? 'вход в огонь'})`,
     ga_used: () => `⚓ ${n(e.mechId)}: GA, радиус ${e.radius} — ${mini('tok_anchor', 'anchor', 'pi')} получают: ${e.affected.map(n).join(', ')}${e.faces ? `; тепло ${e.faces.map((f) => mini(WIMG.energy(f), 'энергетический куб', 'pi')).join('')} = +${e.heat}` : ''}`, os_used: () => `🛡 ${n(e.mechId)}: Omni Shield — +1 ${ARMI}`,

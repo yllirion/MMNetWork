@@ -208,6 +208,7 @@ export function drawMech(m, act) {
   for (let i = 0; i < dur; i++) { ctx.fillStyle = i < m.damage ? '#ff2d2d' : '#222'; ctx.fillRect(p.x - dur * 3 + i * 6, p.y + S * 0.72, 5, 5); }
   const ev = evadeOf(m);                                   // two aligned columns: left overheat/anchor, right evade/virtual evade
   if (m.overheat) drawToken(TOK.overheat, p.x - 20, p.y - 10, m.overheat);
+  if (m.coolingTokens) drawToken(TOK.cooling, p.x - (m.overheat ? 35 : 20), p.y - 10, m.coolingTokens);
   // temporary debuffs share ONE slot (fixed priority: anchor, then blind); a "+" on its left means there are more —
   // hovering the slot unfolds the full list (drawn on top of everything by drawDebuffList)
   const deb = debuffsOf(m);

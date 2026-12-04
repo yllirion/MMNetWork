@@ -42,7 +42,7 @@ export function mechCard(m) {
   if (eq.os) gear.push(pass(`<b>OS</b><small>+1 ${ARMI}, +1 overheat; раз за вражескую активацию</small>`, 'готов'));
   const crits = Object.entries(m.crits).filter(([, n]) => n > 0);
   const tok = (name, label, n) => (n ? `<span title="${label}">${mini(TOK[name], label, 'tk')}<b>${n}</b></span>` : '');
-  const tokens = [tok('overheat', 'overheat', m.overheat), tok('evade', 'evade', ev.evade), tok('virtual', 'virtual evade', ev.virtual), tok('anchor', 'anchor', m.anchor), tok('blind', 'blind: −2 к макс. дальности за жетон', m.blind)].join('');
+  const tokens = [tok('overheat', 'overheat', m.overheat), tok('cooling', 'Охлаждение', m.coolingTokens), tok('evade', 'evade', ev.evade), tok('virtual', 'virtual evade', ev.virtual), tok('anchor', 'anchor', m.anchor), tok('blind', 'blind: −2 к макс. дальности за жетон', m.blind)].join('');
   return `<div class="mc"><h4><span class="p${m.owner}">${esc(m.name)}</span>${m.status === 'disabled' ? '<span class="tag">выведен из строя</span>' : m.shutdown ? '<span class="tag" style="border-color:#e25555;color:#e25555">экстренно отключён</span>' : m.activated ? '<span class="tag">ходил</span>' : ''}${on ? '<span class="tag">активация</span>' : ''}</h4>
     ${pilotLine(m)}
     <div class="mline"><span class="clsb p${m.owner}" title="класс: ${CLS_RU[m.cls]}">${CLS_LETTER[m.cls]}</span><span title="класс брони ${m.armorClass}: ${m.armorClass} куб. брони спереди, 2 сзади">${armorIcon(m.armorClass)}</span><span>скорость <b>${esc(m.speed)}</b></span></div>

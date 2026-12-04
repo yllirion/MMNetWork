@@ -192,6 +192,7 @@ function finishActivation(s, rng, events) {
   const act = s.activation, m = s.mechs[act.mechId];
   if (!act.attacked && !act.shutdown && m.status === 'active') m.virtualEvade += 1; // "minor activity" bonus
   if (m.status === 'active') heatControl(s, rng, events, m, act);
+  m.coolingTokens = 0;
   m.anchor = Math.max(0, m.anchor - 1);
   if (m.blind > 0) { m.blind--; events.push({ type: 'blind_lost', mechId: m.id, left: m.blind }); }   // one blind token is lost at the end of the mech's own activation
   m.activated = true;
@@ -209,7 +210,6 @@ export const skillBudget = (act) => (act.initialEvade > 0 ? act.initialEvade + (
 // Buy a skill card from the track: paid with the evade symbols rolled in THIS activation (they are only assigned: the mech keeps its tokens). Cards go to the player's hand.
 function buySkill({ s, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
-  if (act.attack) fail('finish the current attack first');
   const k = s.skills, pos = a.pos;
   if (!Number.isInteger(pos) || pos < 0 || pos >= SKILLS.track || k.track[pos] == null) fail('no card at that position');
   const cost = SKILLS.costs[pos];
@@ -220,6 +220,12 @@ function buySkill({ s, a, events }) {
   const card = k.track[pos]; k.track[pos] = null; s.hands[m.owner].push(card);
   events.push({ type: 'skill_bought', player: m.owner, mechId: m.id, card, pos, cost, evadeLeft: skillBudget(act) - act.evadeSpent });
   const sc = skillCard(card);
+  if (sc?.id === 'fresh') {
+    const removed = m.overheat > 0;
+    if (removed) m.overheat--;
+    else m.coolingTokens = (m.coolingTokens ?? 0) + 1;
+    events.push({ type: 'fresh', mechId: m.id, removed });
+  }
   if (sc?.onHitOverheat) (act.readySkills ??= {})[pos] = card;
   if (sc?.pip) { const pip = { id: newPipId(act), color: sc.pip, evade: false, spent: false, origin: 'converted', from: sc.id }; act.pool.push(pip); events.push({ type: 'skill_effect', mechId: m.id, card, pip: pip.id, color: sc.pip }); }
   if (sc?.virtual) { m.virtualEvade += sc.virtual; events.push({ type: 'skill_effect', mechId: m.id, card, virtual: sc.virtual }); }
@@ -281,6 +287,15 @@ function pay(act, m, cost) {
   if (actionsAvailable(m, act) < cost) fail(`not enough movement actions (need ${cost}, have ${actionsAvailable(m, act)})`);
   act.moveSpent += cost;
 }
+function enterFire(s, rng, events, m) {
+  if (m.coolingTokens > 0) {
+    m.coolingTokens--;
+    events.push({ type: 'cooling_used', mechId: m.id });
+    return;
+  }
+  events.push({ type: 'overheat_token', mechId: m.id, why: 'enter_fire' });
+  addOverheat(s, rng, events, m, 1);
+}
 function moveStep({ s, rng, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
   const plan = planStep(s, m, a.to);
@@ -288,7 +303,7 @@ function moveStep({ s, rng, a, events }) {
   if (![-1, 0, 1].includes(a.turn ?? 0)) fail('turn must be -1, 0 or 1');
   if (plan.back && a.turn) fail('no turning after a back step');
   m.pos = { q: a.to.q, r: a.to.r }; m.facing = mod6(plan.newFacing + (a.turn ?? 0));   // one free 60° turn after the step
-  if (TERRAIN[getCell(s.map, m.pos).terrain].fire) { events.push({ type: 'overheat_token', mechId: m.id, why: 'enter_fire' }); addOverheat(s, rng, events, m, 1); }
+  if (TERRAIN[getCell(s.map, m.pos).terrain].fire) enterFire(s, rng, events, m);
   act.route.push({ ...m.pos });
   events.push({ type: 'moved', mechId: m.id, to: m.pos, facing: m.facing, cost: plan.cost });
   stepOnMine(s, rng, events, m);                                  // an enemy mine in the hex detonates (its owner picks the effect)
@@ -322,7 +337,7 @@ function jump({ s, rng, a, events }) {
   act.jumpsUsed += n; act.heat.jumps += 2 * n; m.virtualEvade += n;
   const moved = distance(m.pos, a.to) > 0;
   m.pos = { q: a.to.q, r: a.to.r }; m.facing = mod6(m.facing + turn);
-  if (moved && TERRAIN[getCell(s.map, m.pos).terrain].fire) { events.push({ type: 'overheat_token', mechId: m.id, why: 'enter_fire' }); addOverheat(s, rng, events, m, 1); }
+  if (moved && TERRAIN[getCell(s.map, m.pos).terrain].fire) enterFire(s, rng, events, m);
   if (moved) act.route.push({ ...m.pos });
   events.push({ type: 'jumped', mechId: m.id, to: m.pos, facing: m.facing, inPlace: !moved, jumps: n, turn });
   if (moved) stepOnMine(s, rng, events, m);                     // only the landing hex: mines flown over stay quiet
@@ -545,7 +560,7 @@ export function apply(state, action) {
     const h = HANDLERS[action.type] ?? fail(`unknown action ${action.type}`);
     if (s.winner !== null) fail('game is over');
     if (s.pending && action.type !== 'RESOLVE_DECISION') fail('a decision is pending');
-    if (s.activation?.attack && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL'].includes(action.type)) fail('finish the current attack first');
+    if (s.activation?.attack && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL', 'BUY_SKILL'].includes(action.type)) fail('finish the current attack first');
     const actorId = s.activation?.mechId ?? null;
     h({ s, rng, a: action, events });
     awardXp(s, events, actorId);
