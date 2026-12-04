@@ -11,7 +11,7 @@ export const SKILL_CARDS = {
   4: { id: 'extra_r', name: 'EXTRA R', pip: 'missile', text: 'куб пилотирования missile (как полученный заменой)' },
   5: { id: 'extra_e', name: 'EXTRA E', virtual: 1, text: '+1 virtual evade меху' },
   6: { id: 'ignis', name: 'IGNIS', onHitOverheat: 1, image: 'IGNIS.jpg', text: 'Одна цель вашей атаки получает жетон overheat при попадании.' },
-  7: { id: 'fresh', name: 'FRESH', image: 'fresh.jpg', text: 'Сними 1 overheat. Если перегрева нет, получи жетон охлаждения.' },
+  7: { id: 'fresh', name: 'FRESH', image: 'FRESH.jpg', text: 'Сними 1 overheat. Если перегрева нет, получи жетон охлаждения.' },
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 const shuffle = (rng, a) => { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
