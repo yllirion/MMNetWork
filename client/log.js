@@ -37,7 +37,11 @@ export function logEvent(e) {
       return e.faces.length ? `🛡 ${n(e.targetId)} (${e.rear ? 'тыл' : 'фронт'}) ${e.faces.map((f, k) => mini(ARMOR_IMG(f), '', e.rolls[k] < c[f].v ? 'mini dim' : 'mini')).join('')} поглощено ${e.absorbed}${e.bonusArmor ? ` (в т.ч. бонус ${e.bonusArmor})` : ''}, прошло ${e.through}`
         : `🛡 ${n(e.targetId)}: бонус брони ${e.bonusArmor}, прошло ${e.through}`; },
     decision_required: () => e.kind === 'os' ? `⚠ ${pl(e.player, 'игрок')}: Omni Shield — активировать до броска брони?` : e.kind === 'turn_target' ? `⚠ ${pl(e.player, 'игрок')}: поворот цели (до ${e.turns} × 60°)` : e.kind === 'tc_reroll' ? `⚠ ${pl(e.player, 'игрок')}: TC — переброс куба урона?` : `⚠ ${pl(e.player, 'игрок')}: катапульта или принять ${e.dice} куб. урона`,
-    damage_die: () => `${mini(DMG_IMG[e.face], FACE[e.face])} ${FACE[e.face]}`, destroyed: () => `☠ ${n(e.mechId)} уничтожен${vp}`, ejected: () => `🪂 ${n(e.mechId)} катапультировался`,
+    damage_roll: () => {
+      const groups = Object.entries(e.counts).map(([face, count]) => `${count}&nbsp;${mini(DMG_IMG[face], FACE[face])}`);
+      return `<b>${n(e.mechId)} получает повреждения</b>: ${groups.join(' · ')}`;
+    },
+    destroyed: () => `☠ ${n(e.mechId)} уничтожен${vp}`, ejected: () => `🪂 ${n(e.mechId)} катапультировался`,
     disabled: () => `✖ ${n(e.mechId)} выведен из строя${vp}`, detonation_hit: () => `🔥 детонация → ${n(e.targetId)}: ${weaponMinis({ missile: e.faces ?? [] })} урон ${e.damage}`,
     detonation_cover: () => `🛡 Защита гекса цели ${n(e.targetId)} поглотила ${e.cut} урона от взрыва (укрытие ${e.cover}${e.terrainArmor ? `, местность +${e.terrainArmor}` : ''})`,
     cover_cut: () => `🧱 укрытие ${e.cover} на линии: ракеты залпа теряют −${e.cut} урона`,
