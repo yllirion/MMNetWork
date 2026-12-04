@@ -9,7 +9,7 @@ import { dirTo, distance, neighbor, mod6 } from './hex.js';
 import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, anchorTax, weaponMoveCost, jumpPipCost } from './movement.js';
 import { MINE_PIPS, MINE_SPEED, applyMineFace, detonateMine, mineAt, mineBurns, mineCannotEnter, mineStepCost, mineTargetId, newMine, removeMine, stepOnMine } from './mines.js';
 import { makeRng } from './rng.js';
-import { initSkills, skillsRefill, SKILLS, skillCard } from './skills.js';
+import { initSkills, skillsRefill, shotSkills, SKILLS, skillCard } from './skills.js';
 import { awardXp } from './xp.js';
 import { assignPilot, initPilots, pilotFate } from './pilots.js';
 import { initWeather, weatherOf, weatherRoundStart } from './weather.js';
@@ -219,10 +219,20 @@ function buySkill({ s, a, events }) {
   act.evadeSpent += cost;                       // the evade is ASSIGNED to the card, not removed: the mech keeps its evade tokens
   const card = k.track[pos]; k.track[pos] = null; s.hands[m.owner].push(card);
   events.push({ type: 'skill_bought', player: m.owner, mechId: m.id, card, pos, cost, evadeLeft: skillBudget(act) - act.evadeSpent });
-  // the card works at once (ASSUMPTION): an EXTRA die joins the pool as a converted die, EXTRA E gives a virtual evade
   const sc = skillCard(card);
+  if (sc?.onHitOverheat) (act.readySkills ??= {})[pos] = card;
   if (sc?.pip) { const pip = { id: newPipId(act), color: sc.pip, evade: false, spent: false, origin: 'converted', from: sc.id }; act.pool.push(pip); events.push({ type: 'skill_effect', mechId: m.id, card, pip: pip.id, color: sc.pip }); }
   if (sc?.virtual) { m.virtualEvade += sc.virtual; events.push({ type: 'skill_effect', mechId: m.id, card, virtual: sc.virtual }); }
+}
+
+function selectShotSkill({ s, a }) {
+  const { act } = inActivation(s, a, 'PLAY');
+  const attack = act.attack ?? fail('no attack in progress');
+  const available = shotSkills(act, targetOf(s, attack.targetId));
+  if (!Number.isInteger(a.pos) || !available.some(([pos]) => Number(pos) === a.pos) || typeof a.selected !== 'boolean') fail('skill unavailable for this shot');
+  const selected = attack.selectedSkills ??= {};
+  if (a.selected) selected[a.pos] = true;
+  else delete selected[a.pos];
 }
 
 // ---------------------------------------------------------------- movement
@@ -442,7 +452,7 @@ function fire({ s, rng, a, events }) {
   act.attacked = true;
   startAttack(rng, act, { s, atk: m, tgt, shots });
   const canCorrect = act.attack.shots.some((sh) => correctionsLeft(s, act, m, tgt, WEAPONS[m.weapons.find((x) => x.id === sh.wid).type]) > 0);
-  if (canCorrect || s.holdAttack) events.push({ type: 'attack_rolled', attackerId: m.id, targetId: tgt.id, shots: act.attack.shots.map((sh) => ({ weapon: sh.wid, rolls: sh.rolls })) });
+  if (canCorrect || s.holdAttack || shotSkills(act, tgt).length) events.push({ type: 'attack_rolled', attackerId: m.id, targetId: tgt.id, shots: act.attack.shots.map((sh) => ({ weapon: sh.wid, rolls: sh.rolls })) });
   else finishAttack(s, rng, events, act); // nothing to correct with → resolve at once
 }
 // Fire correction: spend the weapon's own activation dice again (one die; a PAIR for Gauss and PPC) to reroll one weapon
@@ -525,7 +535,7 @@ function checkWinner(s, events) {
 const HANDLERS = {
   ACTIVATE: activateThen, ROLL_PILOT: rollPilot, DISCARD_DICE: discardDice, EMERGENCY_SHUTDOWN: emergencyShutdown,
   CONVERT: convert, COMMIT_MOVE: commitMove, MOVE_STEP: moveStep, TURN: turnInPlace, VIRTUAL_EVADE: virtualEvadeMove,
-  USE_GA: useGa, BUY_SKILL: buySkill, PLACE_MINE: placeMine, MOVE_MINE: moveMine, JUMP: jump, RAM: ram, USE_MASC: useMasc, MASS_ACTIVATE: massActivate, FIRE: fire, RESOLVE_DECISION: resolveDecision, END_ACTIVATION: endActivation, CORRECT: correct, RESOLVE_ATTACK: resolveAttackAction,
+  USE_GA: useGa, BUY_SKILL: buySkill, SELECT_SHOT_SKILL: selectShotSkill, PLACE_MINE: placeMine, MOVE_MINE: moveMine, JUMP: jump, RAM: ram, USE_MASC: useMasc, MASS_ACTIVATE: massActivate, FIRE: fire, RESOLVE_DECISION: resolveDecision, END_ACTIVATION: endActivation, CORRECT: correct, RESOLVE_ATTACK: resolveAttackAction,
 };
 
 // Pure: returns { ok:true, state, events, usedRng } | { ok:false, error }. Input state is never mutated.
@@ -535,7 +545,7 @@ export function apply(state, action) {
     const h = HANDLERS[action.type] ?? fail(`unknown action ${action.type}`);
     if (s.winner !== null) fail('game is over');
     if (s.pending && action.type !== 'RESOLVE_DECISION') fail('a decision is pending');
-    if (s.activation?.attack && !['CORRECT', 'RESOLVE_ATTACK'].includes(action.type)) fail('finish the current attack first');
+    if (s.activation?.attack && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL'].includes(action.type)) fail('finish the current attack first');
     const actorId = s.activation?.mechId ?? null;
     h({ s, rng, a: action, events });
     awardXp(s, events, actorId);

@@ -3,6 +3,7 @@ import { TERRAIN } from './data/terrain.js';
 import { WEAPONS } from './data/weapons.js';
 import { resolveHit } from './damage.js';
 import { addOverheat } from './heat.js';
+import { shotSkills, skillCard } from './skills.js';
 import { weatherOf } from './weather.js';
 import { removeMine } from './mines.js';
 import { forestOnLine, igniteForest, igniterDice } from './forest.js';
@@ -160,12 +161,25 @@ export function finishAttack(s, rng, events, act) {
   const bonusArmor = tgt.isObject ? 0 : armorBonusOf(s, atk, tgt, { armorHexes: A.shots[0].armorHexes ?? [] }).total;
   const fires = igniterDice(A.shots);
   if (fires) forestOnLine(s, lineVariants(atk.pos, tgt.pos), tgt.pos).slice(0, fires).forEach((h) => igniteForest(s, rng, events, h, 'energy'));
+  if (results.some(r => !r.ev.miss)) {
+    for (const [pos, card] of shotSkills(act, tgt)) {
+      if (!A.selectedSkills?.[pos]) continue;
+      delete act.readySkills[pos];
+      const hand = s.hands[atk.owner];
+      hand.splice(hand.indexOf(card), 1);
+      s.skills.discard.push(card);
+      const n = skillCard(card).onHitOverheat;
+      events.push({ type: 'overheat_token', mechId: tgt.id, why: skillCard(card).id, n });
+      addOverheat(s, rng, events, tgt, n);
+    }
+  }
   const flamed = results.reduce((a, r) => a + (r.overheat ?? 0), 0);
   if (flamed && !tgt.isObject && tgt.status === 'active') { events.push({ type: 'overheat_token', mechId: tgt.id, why: 'flamer', n: flamed }); addOverheat(s, rng, events, tgt, flamed); }
   if (A.shots.some((sh) => WEAPONS[atk.weapons.find((x) => x.id === sh.wid).type].effect === 'overheat') && (!tgt.isObject || tgt.isForest)) igniteForest(s, rng, events, tgt.pos, 'flamer');
   if (tgt.isForest) return;                                        // a forest only burns (above); damage goes nowhere
   if (tgt.isBuilding) { damageBuilding(s, rng, events, tgt, totalDmg + totalUnb); return; }
   if (tgt.isMine) { if (totalDmg + totalUnb > 0 && s.mines[tgt.mineId]) removeMine(s, events, s.mines[tgt.mineId], 'shot'); return; }   // any damage destroys a mine
+  if (tgt.status !== 'active') return;
   if (totalDmg > 0 || totalUnb > 0) {
     const rear = projection(tgt, atk.pos) === 'rear';
     if (totalDmg > 0 && tgt.equipment.os && systemsOn(tgt) && !act.osUsed?.includes(tgt.id)) {      // Omni Shield: the defender decides BEFORE the armor roll

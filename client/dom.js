@@ -7,4 +7,5 @@ export const OX = (cv.width - 17 * SQ3 * S) / 2 + (SQ3 * S) / 2, OY = (cv.height
 
 // ---- images: client/img/<name>.png (the build inlines them as data URIs)
 export const img = (n) => globalThis.__IMG?.[n] ?? `img/${n}.png`;
+export const skillArt = (card) => card.image ? (globalThis.__IMG?.[card.image] ?? 'img/' + card.image) : img('skill_' + card.id);
 export const mini = (name, title = '', cls = '') => `<img class="${cls || 'mini'}" src="${img(name)}" alt="" title="${esc(title)}">`;

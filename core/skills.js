@@ -1,4 +1,4 @@
-// Skill carousel (preparation): a deck of numbered cards and a cost track. Cards are plain numbers for now; buying comes later.
+// Skill carousel: a shared deck of numbered cards and a cost track.
 // Track position i (0 = top) has cost SKILLS.costs[i]; null = "X" (cannot be bought). The track is shared by both players.
 export const SKILLS = { total: 23, track: 10, costs: [2, 3, 4, 5, 6, 7, 8, 9, 10, null] };   // ASSUMPTION: costs rise by 1 from 2, the 10th card is X
 
@@ -10,9 +10,15 @@ export const SKILL_CARDS = {
   3: { id: 'extra_m', name: 'EXTRA M', pip: 'move', text: 'куб пилотирования move (как полученный заменой)' },
   4: { id: 'extra_r', name: 'EXTRA R', pip: 'missile', text: 'куб пилотирования missile (как полученный заменой)' },
   5: { id: 'extra_e', name: 'EXTRA E', virtual: 1, text: '+1 virtual evade меху' },
+  6: { id: 'ignis', name: 'IGNIS', onHitOverheat: 1, image: 'IGNIS.jpg', text: 'Одна цель вашей атаки получает жетон overheat при попадании.' },
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 const shuffle = (rng, a) => { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+export function shotSkills(act, target) {
+  if (!target || target.isObject || target.status !== 'active') return [];
+  return Object.entries(act.readySkills ?? {}).filter(([, card]) => skillCard(card)?.onHitOverheat);
+}
 
 // Start of the battle: shuffle the deck, deal 10 cards to the track.
 export function initSkills(rng) {

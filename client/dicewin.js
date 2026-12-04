@@ -3,10 +3,11 @@ import { volleyBreakdown, correctionsLeft } from '../core/attack.js';
 import { CLASSES } from '../core/data/classes.js';
 import { MISSILE_DIE, DAMAGE_DIE } from '../core/data/dice.js';
 import { WEAPONS } from '../core/data/weapons.js';
+import { shotSkills, skillCard } from '../core/skills.js';
 import { targetOf, rankOf } from '../core/state.js';
-import { $, S, esc, img, mini } from './dom.js';
+import { $, S, esc, img, mini, skillArt } from './dom.js';
 import { ARMOR_IMG, DMG_IMG, FACE, TOK, WIMG, wname, wtype } from './labels.js';
-import { name, pix, st, ui } from './ui.js';
+import { myInput, name, pix, st, ui } from './ui.js';
 import { ARMI, turnButtons } from './panel.js';
 
 export const amsRow = (a, label) => (a && a.dice ? `<div class="drow sm" title="AMS: жёлтые кубы, ** и *** — промахи">${a.dice.map((f) => `<div class="d"><img src="${img(WIMG.ballistic(f))}" alt=""></div>`).join('')}<small>${label}</small></div>` : (a && a.faces ? `<div class="drow sm">${a.faces.map((f) => `<div class="d"><img src="${img(WIMG.ballistic(f))}" alt=""></div>`).join('')}<small>${label}</small></div>` : ''));
@@ -76,6 +77,8 @@ export function renderDice() {
   const mine = !corr && p && p.targetId === tid && ['OS_DECISION', 'DEFENDER_DECISION', 'TC_REROLL', 'TURN_TARGET'].includes(p.type) ? p : null;
   const status = corr ? 'корректировка' : mine ? { OS_DECISION: `ждём игрока ${p.player}: Omni Shield`, DEFENDER_DECISION: `ждём игрока ${p.player}: принять урон или катапульта`, TC_REROLL: `ждём игрока ${p.player}: переброс TC`, TURN_TARGET: `ждём игрока ${p.player}: разворот цели` }[p.type] : 'завершено';
   let h = `<div class="dicebox${corr ? '' : ' res'}" style="transform:translate(${ui.dicePos.x}px,${ui.dicePos.y}px)"><div class="dhead dgrab" title="потяни, чтобы переместить окно">⠿ → ${name(tid)} <span class="dstat">· ${status}</span></div>`;
+  const skills = corr ? shotSkills(a, tgt) : [];
+  if (skills.length) h += '<div class="shot-layout"><div class="shot-main">';
   const wOpen = isOpen('w', !hasArmor && !hasBld);
   h += (corr ? '' : foldHead('w', wOpen, 'Оружие', wSum)) + (corr || wOpen ? weaponsInner : '');
   const totLine = `урон по цели: <b>${total.dmg}</b>${total.unb ? ` (+${total.unb} без брони)` : ''}`;
@@ -95,7 +98,15 @@ export function renderDice() {
   else if (mine && mine.type === 'TC_REROLL') h += '<button data-tc="keep">Оставить как есть</button>';
   else if (mine && mine.type === 'TURN_TARGET') h += `<div class="dsub"><b>Повернуть цель</b> (до ${mine.turns} × 60°)</div>${turnButtons(mine)}`;
   else if (!p) h += '<button data-do="closeres">Закрыть</button>';
-  h += '</div></div>';
+  h += '</div>';
+  if (skills.length) {
+    const cards = skills.map(([pos, card]) => {
+      const sc = skillCard(card), checked = !!A.selectedSkills?.[pos];
+      return `<button type="button" data-shot-skill="${pos}" aria-label="${sc.name}" aria-pressed="${checked}" title="${sc.text}" ${myInput() ? '' : 'disabled'}><img src="${skillArt(sc)}" alt="${sc.name}">${checked ? '<span aria-hidden="true">✔</span>' : ''}</button>`;
+    });
+    h += `</div><aside class="shot-skills" aria-label="Навыки для этой атаки">${cards.join('')}</aside></div>`;
+  }
+  h += '</div>';
   el.innerHTML = h;
   placeDice();
 }
