@@ -18,7 +18,7 @@ export
 //  afterwards: a read-only summary (weapon dice → armor dice → damage dice) that never blocks the field and goes away on its own
 // the window opens beside the target (about two hexes away, on the side away from the attacker) so it never covers the mech; once dragged it stays where the player put it
 function placeDice() {
-  const box = $('dice').querySelector('.dicebox'); if (!box || ui.diceMoved) return;
+  const box = $('dice').querySelector('.shot-layout'); if (!box || ui.diceMoved) return;
   const s = st(), id = s.activation?.attack?.targetId ?? ui.lastShot?.targetId, tg = id && targetOf(s, id); if (!tg) return;
   const stage = $('stage').getBoundingClientRect(), cvr = $('cv').getBoundingClientRect(), k = cvr.width / $('cv').width;
   const T = pix(tg.pos), tx = cvr.left - stage.left + T.x * k, ty = cvr.top - stage.top + T.y * k;
@@ -76,9 +76,8 @@ export function renderDice() {
   const tcFaces = !corr && p && p.type === 'TC_REROLL' && p.targetId === tid;
   const mine = !corr && p && p.targetId === tid && ['OS_DECISION', 'DEFENDER_DECISION', 'TC_REROLL', 'TURN_TARGET'].includes(p.type) ? p : null;
   const status = corr ? 'корректировка' : mine ? { OS_DECISION: `ждём игрока ${p.player}: Omni Shield`, DEFENDER_DECISION: `ждём игрока ${p.player}: принять урон или катапульта`, TC_REROLL: `ждём игрока ${p.player}: переброс TC`, TURN_TARGET: `ждём игрока ${p.player}: разворот цели` }[p.type] : 'завершено';
-  let h = `<div class="dicebox${corr ? '' : ' res'}" style="transform:translate(${ui.dicePos.x}px,${ui.dicePos.y}px)"><div class="dhead dgrab" title="потяни, чтобы переместить окно">⠿ → ${name(tid)} <span class="dstat">· ${status}</span></div>`;
+  let h = `<div class="shot-layout" style="transform:translate(${ui.dicePos.x}px,${ui.dicePos.y}px)"><div class="dicebox${corr ? '' : ' res'}"><div class="dhead dgrab" title="потяни, чтобы переместить окно">⠿ → ${name(tid)} <span class="dstat">· ${status}</span></div>`;
   const skills = corr ? shotSkills(a, tgt) : [];
-  if (skills.length) h += '<div class="shot-layout"><div class="shot-main">';
   const wOpen = isOpen('w', !hasArmor && !hasBld);
   h += (corr ? '' : foldHead('w', wOpen, 'Оружие', wSum)) + (corr || wOpen ? weaponsInner : '');
   const totLine = `урон по цели: <b>${total.dmg}</b>${total.unb ? ` (+${total.unb} без брони)` : ''}`;
@@ -98,13 +97,13 @@ export function renderDice() {
   else if (mine && mine.type === 'TC_REROLL') h += '<button data-tc="keep">Оставить как есть</button>';
   else if (mine && mine.type === 'TURN_TARGET') h += `<div class="dsub"><b>Повернуть цель</b> (до ${mine.turns} × 60°)</div>${turnButtons(mine)}`;
   else if (!p) h += '<button data-do="closeres">Закрыть</button>';
-  h += '</div>';
+  h += '</div></div>';
   if (skills.length) {
     const cards = skills.map(([pos, card]) => {
       const sc = skillCard(card), checked = !!A.selectedSkills?.[pos];
       return `<button type="button" data-shot-skill="${pos}" aria-label="${sc.name}" aria-pressed="${checked}" title="${sc.text}" ${myInput() ? '' : 'disabled'}><img src="${skillArt(sc)}" alt="${sc.name}">${checked ? '<span aria-hidden="true">✔</span>' : ''}</button>`;
     });
-    h += `</div><aside class="shot-skills" aria-label="Навыки для этой атаки">${cards.join('')}</aside></div>`;
+    h += `<aside class="shot-skills" style="grid-template-rows:${cards.length > 1 ? `repeat(${cards.length - 1}, 32px) ` : ''}auto" aria-label="Навыки для этой атаки">${cards.join('')}</aside>`;
   }
   h += '</div>';
   el.innerHTML = h;

@@ -108,6 +108,6 @@ refresh();
 {
   let drag = null;
   $('dice').addEventListener('pointerdown', (e) => { const h = e.target.closest('.dgrab'); if (!h) return; drag = { x: e.clientX - ui.dicePos.x, y: e.clientY - ui.dicePos.y }; ui.diceMoved = true; h.setPointerCapture(e.pointerId); e.preventDefault(); });
-  $('dice').addEventListener('pointermove', (e) => { if (!drag) return; ui.dicePos = { x: e.clientX - drag.x, y: e.clientY - drag.y }; const b = $('dice').querySelector('.dicebox'); if (b) b.style.transform = `translate(${ui.dicePos.x}px,${ui.dicePos.y}px)`; });
+  $('dice').addEventListener('pointermove', (e) => { if (!drag) return; ui.dicePos = { x: e.clientX - drag.x, y: e.clientY - drag.y }; const b = $('dice').querySelector('.shot-layout'); if (b) b.style.transform = `translate(${ui.dicePos.x}px,${ui.dicePos.y}px)`; });
   $('dice').addEventListener('pointerup', () => { drag = null; });
 }
