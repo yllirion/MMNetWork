@@ -1,6 +1,7 @@
 // Settings and battle log windows.
-import { $, esc, mini } from './dom.js';
+import { $, cv, esc, mini, OX, OY, S } from './dom.js';
 import { st, ui } from './ui.js';
+import { fromPixel, key } from '../core/hex.js';
 import { WEATHER } from '../core/weather.js';
 import { fireSw } from './tooltip.js';
 
@@ -40,29 +41,56 @@ const WEATHER_TIP = {
   storm: 'каждый мех имеет дополнительный virtual evade',
   dust: 'в начале раунда каждый мех получает 2 жетона blind; все атаки считаются идущими через огонь',
 };
-const weatherScenes = { fog: 'mist.webp', dust: 'sandstorm.webp' };
-let introTimer;
+const weatherScenes = { fog: 'mist', dust: 'sandstorm' };
+const weatherSrc = (file) => globalThis.__IMG?.[file] ?? 'img/' + file;
+const stage = $('stage'), scene = $('weatherScene');
+let introTimer, weatherName, sceneMode;
+
+function setSceneMode(mode) {
+  if (mode === sceneMode) return;
+  sceneMode = mode;
+  scene.src = weatherSrc(weatherName + (mode === 'background' ? '-last.webp' : '.webp'));
+  stage.classList.toggle('weather-intro', mode !== 'background');
+}
+
+stage.addEventListener('pointermove', (e) => {
+  if (!weatherName || scene.hidden || sceneMode === 'intro' || e.pointerType === 'touch') return;
+  let overWeather = false;
+  if (!e.buttons && (e.target === cv || e.target === stage)) {
+    const rect = cv.getBoundingClientRect();
+    const x = (e.clientX - rect.left - cv.clientLeft) * cv.width / cv.clientWidth;
+    const y = (e.clientY - rect.top - cv.clientTop) * cv.height / cv.clientHeight;
+    const hex = fromPixel((x - OX) / S, (y - OY) / S);
+    overWeather = !st().map.cells[key(hex)];
+  }
+  setSceneMode(overWeather ? 'replay' : 'background');
+});
+stage.addEventListener('pointerleave', () => {
+  if (sceneMode === 'replay') setSceneMode('background');
+});
 
 function showWeatherScene(round, id) {
-  const stage = $('stage'), scene = $('weatherScene');
-  const key = round + '/' + id;
-  if (stage.dataset.weatherRound === key) return;
-  stage.dataset.weatherRound = key;
+  const roundKey = round + '/' + id;
+  if (stage.dataset.weatherRound === roundKey) return;
+  stage.dataset.weatherRound = roundKey;
   clearTimeout(introTimer);
   scene.onload = null;
   scene.hidden = true;
+  sceneMode = null;
   stage.classList.remove('weather-active', 'weather-intro');
-  const file = weatherScenes[id];
-  if (!file) {
+  weatherName = weatherScenes[id];
+  if (!weatherName) {
     scene.removeAttribute('src');
     return;
   }
   scene.onload = () => {
+    scene.onload = null;
     scene.hidden = false;
     stage.classList.add('weather-active', 'weather-intro');
-    introTimer = setTimeout(() => stage.classList.remove('weather-intro'), 3000);
+    introTimer = setTimeout(() => setSceneMode('background'), 3000);
   };
-  scene.src = globalThis.__IMG?.[file] ?? 'img/' + file;
+  sceneMode = 'intro';
+  scene.src = weatherSrc(weatherName + '.webp');
 }
 
 export function renderWeather() {

@@ -27,6 +27,12 @@ function cubeRound(q, r) {
   return { q: rx + 0, r: rz + 0 };
 }
 
+// Inverse of toPixel, rounded to the point-top hex containing the point.
+export function fromPixel(x, y) {
+  const r = y / 1.5;
+  return cubeRound(x / Math.sqrt(3) - r / 2, r);
+}
+
 // Line of hexes from a to b (inclusive). `nudge` shifts the ray by a hair to resolve edge-grazing lines.
 export function line(a, b, nudge = 0) {
   const n = distance(a, b), out = [];
