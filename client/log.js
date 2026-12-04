@@ -74,7 +74,7 @@ export function logEvent(e) {
       const absorbed = Math.min(e.generated, e.capacity);
       const capacity = absorbed < e.capacity ? ` из ${e.capacity}` : '';
       const overflow = e.overflow ? `. Кубики урона за перегрев: ${e.overflow}` : '';
-      return `🌡 ${n(e.mechId)}: остыл на ${e.cooled ?? 0} ${token}${reasons}. За активацию получил ${e.generated} 🌡, поглощено ${absorbed}${capacity}. ${e.coolingSpent ? `Охлаждение сняло ${e.coolingSpent} ${token}. ` : ''}Штраф за перегрев: ${e.tokensAdded} ${token}${overflow}`;
+      return `🌡 ${n(e.mechId)}: остыл на ${e.cooled ?? 0} ${mini(TOK.cooling, 'Жетон охлаждения', 'pi')}${reasons}. За активацию получил ${e.generated} 🌡, поглощено ${absorbed}${capacity}. ${e.coolingSpent ? `Охлаждение сняло ${e.coolingSpent} ${token}. ` : ''}Штраф за перегрев: ${e.tokensAdded} ${token}${overflow}`;
     },
     overheat_token: () => `🌡 ${n(e.mechId)} получает ${mini('tok_overheat', 'overheat', 'pi')}${e.n > 1 ? ' ×' + e.n : ''} (${{ start_in_fire: 'активация в огне', enter_fire: 'вход в огонь', flamer: 'огнемёт', ignis: 'IGNIS', ga: 'GA', os: 'OS', mine: 'мина', fire_appeared: 'под ним загорелся лес' }[e.why] ?? 'вход в огонь'})`,
     ga_used: () => `⚓ ${n(e.mechId)}: GA, радиус ${e.radius} — ${mini('tok_anchor', 'anchor', 'pi')} получают: ${e.affected.map(n).join(', ')}${e.faces ? `; тепло ${e.faces.map((f) => mini(WIMG.energy(f), 'энергетический куб', 'pi')).join('')} = +${e.heat}` : ''}`, os_used: () => `🛡 ${n(e.mechId)}: Omni Shield — +1 ${ARMI}`,
