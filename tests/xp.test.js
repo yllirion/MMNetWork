@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { awardXp } from '../core/xp.js';
 import { initSkills, skillsRefill, skillsRoundStart, SKILLS } from '../core/skills.js';
-import { destroyMech } from '../core/damage.js';
+import { CLASSES } from '../core/data/classes.js';
+import { applyDamageFaces, destroyMech } from '../core/damage.js';
 import { makeRng } from '../core/rng.js';
 import { projection } from '../core/los.js';
 import { apply } from '../core/engine.js';
@@ -54,6 +55,15 @@ test('★ MASSIVE DAMAGE: 3 damage points, or 2 identical crits on one target', 
   assert.equal(stars(s, [c, c])[0].kind, 'massive');
   s = base();
   assert.equal(stars(s, [{ ...c, face: 'crit_armor' }, { ...c, face: 'crit_control' }]).length, 0);   // different crits do not add up
+});
+
+test('a lethal first hit still counts the full damage roll for MASSIVE DAMAGE', () => {
+  const s = base(), target = s.mechs.b1, events = [];
+  target.damage = CLASSES[target.cls].durability;
+  applyDamageFaces(s, makeRng(1), events, target, [0, 0, 0, 0]);
+  assert.equal(target.damage, CLASSES[target.cls].durability + 1);
+  assert.equal(events.filter(e => e.type === 'destroyed').length, 1);
+  assert.deepEqual(stars(s, events).map(e => e.kind).sort(), ['last_hit', 'massive']);
 });
 
 test('★ TANK: attack damage >= class rank + 3 fully absorbed (medium: rank 2 → 5)', () => {
@@ -126,4 +136,15 @@ test('skill cards EXTRA B/L/M/R give a converted pilot die of their colour, EXTR
   const s = base(); s.skills.track[0] = 5; const v = s.mechs.a1.virtualEvade;
   const r = apply(s, { type: 'BUY_SKILL', player: 1, pos: 0 }); assert.ok(r.ok, r.error);
   assert.equal(r.state.mechs.a1.virtualEvade, v + 1);
+});
+
+test('damage summaries keep a lethal roll together and a neighbouring blast roll separate', () => {
+  const s = game([mech('source', 1, 'light', 6, 8), mech('near', 2, 'medium', 7, 8, { facing: 3, armorClass: 0 })]);
+  s.mechs.source.damage = CLASSES.light.durability;
+  const events = [];
+  applyDamageFaces(s, { int: n => 5 % n }, events, s.mechs.source, [0, 4, 0, 4]);
+  assert.deepEqual(events.filter(e => e.type === 'damage_roll'), [
+    { type: 'damage_roll', mechId: 'source', counts: { hit: 2, crit_cooling: 2 } },
+    { type: 'damage_roll', mechId: 'near', counts: { hit: 3 } },
+  ]);
 });

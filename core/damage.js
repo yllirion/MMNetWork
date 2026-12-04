@@ -67,11 +67,16 @@ function casualtyEvent(s, mech, status) {
 // is disabled or destroyed (3 crits of a system = disabled; counters cap at 3) — repairs will need the full damage picture.
 export function applyDamageFaces(s, rng, events, m, faces) {
   const order = [...faces].sort((a, b) => (DAMAGE_DIE[b] === 'hit') - (DAMAGE_DIE[a] === 'hit'));   // hits first, stable for the rest
+  const counts = {};
+  for (const f of order) {
+    const face = DAMAGE_DIE[f];
+    counts[face] = (counts[face] ?? 0) + 1;
+  }
+  if (order.length) events.push({ type: 'damage_roll', mechId: m.id, counts });
   for (const f of order) {
     const face = DAMAGE_DIE[f];
     if (face === 'hit') {
-      if (m.status === 'destroyed') continue;
-      m.damage++;
+      if (m.status !== 'destroyed') m.damage++; // still report overkill dice for the shot result and XP
     } else {
       const sys = face.slice(5); // control | armor | cooling
       if (m.crits[sys] < 3) { m.crits[sys]++; }   // cooling crit: no overheat token; the counter itself counts in heat checks (see heat.js / engine.js)
