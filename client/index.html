@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-
 #stage{container-type:inline-size}
 #roundrow{max-width:64%}#roundbar{white-space:normal;text-align:center}
 @container (max-width:660px){#roundrow{top:34px;width:calc(100% - 16px);max-width:none;justify-content:center}}
-#cv{display:block;width:100%;height:auto;background:var(--box);border:1px solid var(--line);border-radius:8px}
+#cv{box-sizing:border-box;display:block;width:100%;height:auto;background:var(--box);border:1px solid var(--line);border-radius:8px}
 #weatherScene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px;pointer-events:none}
 #stage.weather-active #cv{position:relative;background:transparent;transition:opacity .65s ease}
 #stage.weather-intro #cv{opacity:0;pointer-events:none;transition:none}
