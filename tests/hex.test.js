@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIRS, distance, inArc, line, lineVariants, neighbor, offsetToAxial } from '../core/hex.js';
+import { projection } from '../core/los.js';
+import { RULES } from '../core/rules.js';
 import { makeRng } from '../core/rng.js';
 import { createMap } from '../core/state.js';
 import { actionsFor } from '../core/movement.js';
@@ -27,6 +29,23 @@ test('120° front arc', () => {
   assert.ok(!inArc(o, 0, { q: 0, r: 2 }, 120, false));
   assert.ok(!inArc(o, 0, { q: -2, r: 1 }));        // behind-ish
   assert.ok(!inArc(o, 0, { q: -3, r: 0 }));
+});
+
+test('front armor includes both side boundaries for all six facings, outside the firing arc', () => {
+  const pos = { q: 5, r: 6 };
+  for (let facing = 0; facing < 6; facing++) {
+    const forward = DIRS[facing], diagonal = DIRS[(facing + 1) % 6];
+    for (const side of [-1, 1]) {
+      // Two diagonal steps minus one forward step is perpendicular to the facing.
+      const flank = { q: pos.q + side * (2 * diagonal.q - forward.q) * 2,
+                      r: pos.r + side * (2 * diagonal.r - forward.r) * 2 };
+      for (const offset of [-1, 0, 1]) {
+        const attacker = { q: flank.q + offset * forward.q, r: flank.r + offset * forward.r };
+        assert.equal(projection({ pos, facing }, attacker), offset < 0 ? 'rear' : 'front');
+        assert.equal(inArc(pos, facing, attacker, RULES.arcDegrees, RULES.arcBoundaryInclusive), false);
+      }
+    }
+  }
 });
 
 test('rng is deterministic and state is resumable', () => {

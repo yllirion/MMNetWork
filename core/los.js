@@ -32,10 +32,9 @@ export function checkLine(s, from, to, { indirect = false, rank = 99, jjRadius =
   return { blocked, fireHexes, fireTarget, maxCover, armorHexes, variants, counted };
 }
 
-// Attack hits the front projection if the attacker stands in the target's front arc, otherwise the rear.
-// OPEN: flanks are treated as rear for now.
+// A shot from either side boundary hits front armor (defender's advantage).
 export const projection = (target, attackerPos) =>
-  inArc(target.pos, target.facing, attackerPos, RULES.arcDegrees, RULES.arcBoundaryInclusive) ? 'front' : 'rear';
+  inArc(target.pos, target.facing, attackerPos, RULES.frontArmorDegrees, true) ? 'front' : 'rear';
 
 // A closer enemy inside the attacker's firing arc that the attacker can SEE (line of fire not blocked) gives the chosen target +1 armor.
 export function nearerEnemyInArc(s, atk, tgt) {

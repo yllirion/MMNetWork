@@ -2,7 +2,8 @@
 export const RULES = {
   pilotDice: 6,
   maxOverheat: 6,
-  arcDegrees: 120,            // confirmed: front arc = 120°
+  frontArmorDegrees: 180,
+  arcDegrees: 120,            // firing arc
   arcBoundaryInclusive: true, // OPEN: is a target exactly on the ±60° line inside the arc?
   tieBreakFirstPlayer: 1,     // confirmed: tie in class → player 1 activates first
   bands: { short: [1, 2], medium: [3, 5], long: [6, 9] },
