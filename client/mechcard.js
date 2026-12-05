@@ -1,7 +1,7 @@
 // Mech specification card.
 import { CLASSES } from '../core/data/classes.js';
 import { WEAPONS } from '../core/data/weapons.js';
-import { heatGenerated } from '../core/heat.js';
+import { coolingFactors, coolingPower, heatGenerated } from '../core/heat.js';
 import { pilotOf } from '../core/pilots.js';
 import { heatCapacity, evadeOf, systemsOn } from '../core/state.js';
 import { $, esc, img, mini } from './dom.js';
@@ -30,7 +30,12 @@ export function mechCard(m) {
   });
   const act1 = (used, html, tip) => ({ state: !live ? 'off' : on ? (used ? 'used' : 'ready') : '', tip: !live ? 'отключено (экстренное отключение)' : on ? (used ? 'задействовано' : 'готово') : tip, html });
   const pass = (html, tip) => ({ state: live ? 'ready' : 'off', tip: live ? tip : 'отключено (экстренное отключение)', html });
-  const gear = [{ state: 'ready', tip: 'работает всегда', html: `Охладители <b>${COOLER_RU[m.coolers] ?? m.coolers}</b><small>ёмкость ${cap}, остывает на ${m.coolers === 'double' ? 2 : 1}</small>` }];
+  const cooling = coolingFactors(s, m, on);
+  const coolerName = (COOLER_RU[m.coolers] ?? m.coolers).toUpperCase();
+  const coolingIcons = mini(TOK.cooling, `Охладители ${coolerName}`, 'pi').repeat(cooling.sinkCooling)
+    + mini(TOK.cooling, 'Охлаждение в воде', 'pi').repeat(cooling.terrainCooling)
+    + mini(TOK.cooling, 'Экстренное отключение', 'pi').repeat(cooling.shutdownCooling);
+  const gear = [];
   for (let i = 0; i < (eq.jumpjets ?? 0); i++) gear.push({ ...act1(on && i < on.jumpsUsed, `<b>${esc(eq.jjNames?.[i] ?? 'JJ')}</b><small>1 куб ⇧ = 1 прыжок</small>`), state: on ? (i < on.jumpsUsed ? 'used' : 'ready') : '' });
   if (eq.masc) gear.push(act1(on?.masc, '<b>MASC</b><small>1 move = 2 ДД, +1🌡</small>'));
   if (eq.cc) gear.push(act1(on?.ccUsed, '<b>CC</b><small>любой куб → цвет для корректировки</small>'));
@@ -50,13 +55,14 @@ export function mechCard(m) {
   return `<div class="mc"><h4><span class="p${m.owner}">${esc(m.name)}</span>${m.status === 'disabled' ? '<span class="tag">выведен из строя</span>' : m.shutdown ? '<span class="tag" style="border-color:#e25555;color:#e25555">экстренно отключён</span>' : m.activated ? '<span class="tag">ходил</span>' : ''}${on ? '<span class="tag">активация</span>' : ''}</h4>
     ${pilotLine(m)}
     <div class="mline"><span class="clsb p${m.owner}" title="класс: ${CLS_RU[m.cls]}">${CLS_LETTER[m.cls]}</span><span title="класс брони ${m.armorClass}: ${m.armorClass} куб. брони спереди, 2 сзади">${armorIcon(m.armorClass)}</span><span>скорость <b>${esc(m.speed)}</b></span></div>
-    <div class="kv"><span>Теплоёмкость</span><span><div class="hbar" title="закрашено: тепло, набранное в этой активации; красное — сверх ёмкости (станет жетонами overheat)">${bar}</div><small>${on ? `набрано ${gen} из ${cap}${gen > cap ? ` → +${gen - cap} overheat` : ''}` : `ёмкость ${cap}`} · жетонов overheat: ${m.overheat}/6</small></span>
+    <div class="kv"><span>Теплоёмкость</span><span><div class="hbar" title="закрашено: тепло, набранное в этой активации; красное — сверх ёмкости (станет жетонами overheat)">${bar}</div></span>
+    <span class="cooler-type">Охл. ${esc(coolerName)}</span><span class="cooling-summary"><small>${on ? `набрано ${gen} из ${cap}${gen > cap ? ` → +${gen - cap} overheat` : ''}` : `ёмкость ${cap}`} · жетонов overheat: ${m.overheat}/6</small><span class="cooling-icons" role="img" aria-label="Охлаждение за активацию: ${coolingPower(cooling)}">${coolingIcons}</span></span>
     <span>HP</span><span><div class="hp">${Array.from({ length: dur }, (_, i) => `<i class="${i < m.damage ? 'f' : ''}"></i>`).join('')}<i class="last ${m.damage > dur ? 'f' : ''}" title="уничтожен, когда повреждений больше ${dur}">☠</i>${critIcons}</div><small>повреждений ${m.damage} из ${dur}</small></span></div>
     ${m.arcCard ? '<div class="sec">Target Arm Actuator · ограниченная арка до следующей атаки</div>' : ''}
     ${m.legCard ? '<div class="sec">Target Leg Actuator · +1 ДД за следующий шаг, поворот, таран или удар оружием ближнего боя</div>' : ''}
     ${m.cockpitCard ? '<div class="sec">Target Cockpit · +1 брони цели следующей атаки</div>' : ''}
     ${tokens ? `<div class="sec">Жетоны</div><div class="toks">${tokens}</div>` : ''}
-    <div class="cols"><div><div class="sec">Оружие</div>${weapons.length ? items(weapons) : '<small>нет</small>'}</div><div><div class="sec">Оборудование</div>${items(gear)}</div></div></div>`;
+    <div class="cols"><div><div class="sec">Оружие</div>${weapons.length ? items(weapons) : '<small>нет</small>'}</div><div><div class="sec">Оборудование</div>${gear.length ? items(gear) : '<small>нет</small>'}</div></div></div>`;
 }
 // Keep the inspected card reachable while the pointer travels from the map to its icons.
 let inspectedState, inspectedId;
