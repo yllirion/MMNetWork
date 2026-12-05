@@ -5,7 +5,7 @@ import { DAMAGE_DIE } from '../core/data/dice.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { skillBudget, mustShutdown, CONVERSIONS } from '../core/engine.js';
 import { MINE_FACES } from '../core/mines.js';
-import { actionsAvailable, anchorTax, weaponMoveCost, jumpPipCost } from '../core/movement.js';
+import { actionsAvailable, anchorTax, legTax, moveTax, weaponMoveCost, jumpPipCost } from '../core/movement.js';
 import { pilotsInHand } from '../core/pilots.js';
 import { RULES } from '../core/rules.js';
 import { SKILLS, skillCard } from '../core/skills.js';
@@ -85,8 +85,8 @@ export function panel() {
         <div>Оружие:<br>${m.weapons.map((w) => `<button data-w="${w.id}" class="${ui.armed.includes(w.id) ? 'on' : ''}" ${a.fired.includes(w.id) || (!ui.armed.includes(w.id) && !canPay(m, a, w.id)) ? 'disabled' : ''} title="${canPay(m, a, w.id) ? '' : WEAPONS[w.type].payWith ? 'не хватает действий движения' : 'не хватает кубов пилотирования'}">${a.fired.includes(w.id) ? '✔ ' : ''}${esc(wname(w.type))} ${costIcons(WEAPONS[w.type], m)}</button>`).join('')}${(m.equipment.minelayer ?? 0) > 0 ? `<button data-minemode="place" class="${ui.mineMode === 'place' ? 'on' : ''}" ${a.minesPlaced >= m.equipment.minelayer || (!minePipsPlace() && ui.mineMode !== 'place') ? 'disabled' : ''} title="ставит мину на соседний свободный гекс">${a.minesPlaced >= m.equipment.minelayer ? '✔ ' : ''}Миноукладчик ${costIcons({ pips: ['laser', 'missile'] })}</button>` : ''}${ui.mineMode === 'place' ? '<br><small>выбери соседний свободный гекс для мины (зелёный пунктир)</small>' : ''}${ui.mineSel ? '<br><small>мина выбрана: кликни соседний гекс (зелёный пунктир); каждый шаг — кубы laser / ballistic / missile, скорость 1. Клик по значку ✓ на мине — снять выбор.</small>' : ui.legal.mineSel.size ? '<br><small>свои мины, которые можно сдвинуть, обведены жёлтым — кликни по значку ✥ на мине (если мех не может шагнуть в её гекс, подойдёт клик по всему гексу)</small>' : ''}
         ${m.equipment.tc ? `<br><small>TC ${a.tcUsed ? 'использован' : 'готов: замена цвета оружейных кубиков или переброс кубика урона'}</small>` : ''}</div>
         <div>Таран:<br>
-          <button data-ram="move" class="${ui.ramMode === 'move' ? 'on' : ''}" ${a.ramUsed ? 'disabled' : ''}>Таран (${2 + ui.ramExtra + anchorTax(m)} ДД)</button>
-          ${(m.equipment.jumpjets ?? 0) > 0 ? `<button data-ram="jump" class="${ui.ramMode === 'jump' ? 'on' : ''}" ${a.ramUsed || a.pool.filter((p) => !p.spent && p.color === 'jumpjet').length < ramPipCost ? 'disabled' : ''}>Таран с JJ (${ramPipCost} ⇧)</button>` : ''}
+          <button data-ram="move" class="${ui.ramMode === 'move' ? 'on' : ''}" ${a.ramUsed ? 'disabled' : ''}>Таран (${2 + ui.ramExtra + moveTax(m)} ДД)</button>
+          ${(m.equipment.jumpjets ?? 0) > 0 ? `<button data-ram="jump" class="${ui.ramMode === 'jump' ? 'on' : ''}" ${a.ramUsed || actionsAvailable(m, a) < legTax(m) || a.pool.filter((p) => !p.spent && p.color === 'jumpjet').length < ramPipCost ? 'disabled' : ''}>Таран с JJ (${ramPipCost} ⇧${m.legCard ? ' + 1 ДД' : ''})</button>` : ''}
           доп.: <button data-ramx="-1" ${ui.ramExtra > 0 ? '' : 'disabled'}>−</button> <b>${ui.ramExtra}</b> <button data-ramx="1" ${ui.ramExtra < 4 ? '' : 'disabled'}>+</button>
           ${ui.ramMode ? '<br><small>выбери соседнего врага (оранжевая рамка)</small>' : ''}</div>
         `;

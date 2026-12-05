@@ -6,10 +6,10 @@ import { applyDamageFaces, beginDamage, destroyMech, resolveHit, rollDamageDice 
 import { RuleError, fail } from './errors.js';
 import { addOverheat, heatControl } from './heat.js';
 import { dirTo, distance, neighbor, mod6 } from './hex.js';
-import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, anchorTax, weaponMoveCost, jumpPipCost } from './movement.js';
+import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, legTax, moveTax, anchorTax, weaponMoveCost, jumpPipCost } from './movement.js';
 import { MINE_PIPS, MINE_SPEED, applyMineFace, detonateMine, mineAt, mineBurns, mineCannotEnter, mineStepCost, mineTargetId, newMine, removeMine, stepOnMine } from './mines.js';
 import { makeRng } from './rng.js';
-import { initSkills, skillsRefill, shotSkills, SKILLS, skillCard } from './skills.js';
+import { discardAttached, initSkills, skillsRefill, shotSkills, SKILLS, skillCard } from './skills.js';
 import { awardXp } from './xp.js';
 import { assignPilot, initPilots, pilotFate } from './pilots.js';
 import { initWeather, weatherOf, weatherRoundStart } from './weather.js';
@@ -287,6 +287,10 @@ function pay(act, m, cost) {
   if (actionsAvailable(m, act) < cost) fail(`not enough movement actions (need ${cost}, have ${actionsAvailable(m, act)})`);
   act.moveSpent += cost;
 }
+function payLegAction(s, events, act, m, cost) {
+  pay(act, m, cost);
+  discardAttached(s, m, 'legCard', events);
+}
 function enterFire(s, rng, events, m) {
   if (m.coolingTokens > 0) {
     m.coolingTokens--;
@@ -299,7 +303,7 @@ function enterFire(s, rng, events, m) {
 function moveStep({ s, rng, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
   const plan = planStep(s, m, a.to);
-  pay(act, m, plan.cost);
+  payLegAction(s, events, act, m, plan.cost);
   if (![-1, 0, 1].includes(a.turn ?? 0)) fail('turn must be -1, 0 or 1');
   if (plan.back && a.turn) fail('no turning after a back step');
   m.pos = { q: a.to.q, r: a.to.r }; m.facing = mod6(plan.newFacing + (a.turn ?? 0));   // one free 60° turn after the step
@@ -311,7 +315,7 @@ function moveStep({ s, rng, a, events }) {
 function turnInPlace({ s, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
   if (![-1, 1].includes(a.turn)) fail('turn must be -1 or 1');
-  pay(act, m, 1 + anchorTax(m));
+  payLegAction(s, events, act, m, 1 + moveTax(m));
   m.facing = mod6(m.facing + a.turn);
   events.push({ type: 'turned', mechId: m.id, facing: m.facing });
 }
@@ -361,7 +365,8 @@ function ram({ s, a, events }) {
     if (!(m.equipment.jumpjets > 0)) fail('no jump jets');                  // the number of jets limits jumps, not the dice paid for a ram
     spend(takePips(act, a.pipIds, Array(jumpPipCost(m, n)).fill('jumpjet')));
     act.jumpsUsed += n; act.heat.jumps += 2 * n; m.virtualEvade += n;
-  } else pay(act, m, 2 + extra + anchorTax(m));
+    payLegAction(s, events, act, m, legTax(m));
+  } else payLegAction(s, events, act, m, 2 + extra + moveTax(m));
   act.ramUsed = true; act.attacked = true;
   events.push({ type: 'ram', attackerId: m.id, targetId: t.id, damage: dmg, via: a.via === 'jump' ? 'jump' : 'move', extra });
   beginDamage(s, null, events, t, dmg, null, true);   // no source: a ram never gives the attacker's TC reroll
@@ -459,7 +464,7 @@ function fire({ s, rng, a, events }) {
   }
   for (const { wid, w, e } of shots) {
     const massed = !w.noMass && w.pips.length === 1 && act.mass[w.pips[0]]?.weapons.includes(wid);
-    if (w.payWith === 'move') pay(act, m, weaponMoveCost(m, w));
+    if (w.payWith === 'move') payLegAction(s, events, act, m, weaponMoveCost(m, w));
     else if (massed) { if ((e.pipIds ?? []).length) fail('already paid via mass activation'); }
     else spend(takePips(act, e.pipIds, w.pips));
     act.fired.push(wid);

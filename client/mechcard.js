@@ -50,6 +50,8 @@ export function mechCard(m) {
     <span>HP</span><span><div class="hp">${Array.from({ length: dur }, (_, i) => `<i class="${i < m.damage ? 'f' : ''}"></i>`).join('')}<i class="last ${m.damage > dur ? 'f' : ''}" title="уничтожен, когда повреждений больше ${dur}">☠</i></div><small>повреждений ${m.damage} из ${dur}</small></span></div>
     ${crits.length ? `<div class="sec">Критические повреждения</div>${items(crits.map(([k, n]) => ({ state: n >= 3 ? 'used' : '', tip: n >= 3 ? 'выведен из строя' : '', html: `${mini(SYS_IMG[k], SYS_RU[k], 'pi')} <b>${SYS_RU[k]}</b> ×${n} <small>${SYS_EFFECT[k]}</small>` })))}` : ''}
     ${m.arcCard ? '<div class="sec">Target Arm Actuator · ограниченная арка до следующей атаки</div>' : ''}
+    ${m.legCard ? '<div class="sec">Target Leg Actuator · +1 ДД за следующий шаг, поворот, таран или удар оружием ближнего боя</div>' : ''}
+    ${m.cockpitCard ? '<div class="sec">Target Cockpit · +1 брони цели следующей атаки</div>' : ''}
     ${tokens ? `<div class="sec">Жетоны</div><div class="toks">${tokens}</div>` : ''}
     <div class="cols"><div><div class="sec">Оружие</div>${weapons.length ? items(weapons) : '<small>нет</small>'}</div><div><div class="sec">Оборудование</div>${items(gear)}</div></div></div>`;
 }

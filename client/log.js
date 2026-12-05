@@ -49,6 +49,8 @@ export function logEvent(e) {
     ams: () => `🛰 AMS цели (${e.sub.toUpperCase()}): ${weaponMinis({ ballistic: e.faces })} −${e.cut} урона ракет`,
     target_turned: () => e.steps ? `↻ ${n(e.mechId)} повёрнут: ${e.flip ? '180°' : e.steps * 60 + '°'}${e.unblockable ? `, +${e.unblockable} неблокируемого урона` : ''}` : `${n(e.mechId)} не повёрнут`,
     star: () => `★ ${pl(e.player, 'игрок')} получает звезду: <b>${XP_RU[e.kind]}</b> (${n(e.mechId)}), всего ${e.total}`,
+    skill_attached: () => `🃏 ${n(e.mechId)} получает ${skillCard(e.card).name}`,
+    attached_discarded: () => `🃏 ${n(e.mechId)} сбрасывает ${skillCard(e.card).name}`,
     arc_restricted: () => `🃏 ${n(e.mechId)} получает Target Arm Actuator до следующей атаки`,
     arc_restored: () => `🃏 ${n(e.mechId)} сбрасывает Target Arm Actuator · обычная арка восстановлена`,
     fresh: () => `🃏 FRESH · ${n(e.mechId)} ${e.removed ? `снимает 1 ${mini(TOK.overheat, 'overheat', 'pi')}` : `получает 1 ${mini(TOK.cooling, 'охлаждение', 'pi')}`}`,

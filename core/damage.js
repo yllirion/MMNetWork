@@ -1,3 +1,4 @@
+import { discardAttached } from './skills.js';
 import { DAMAGE_DIE, MISSILE_DIE } from './data/dice.js';
 import { TERRAIN } from './data/terrain.js';
 import { CLASSES } from './data/classes.js';
@@ -59,10 +60,7 @@ function casualtyEvent(s, mech, status) {
   if (mech.status === 'active') {
     event.vp = { player: s.players.find(player => player !== mech.owner), points: rankOf(mech) };
   }
-  if (mech.arcCard) {
-    s.skills.discard.push(mech.arcCard);
-    delete mech.arcCard;
-  }
+  for (const slot of ['arcCard', 'legCard', 'cockpitCard']) discardAttached(s, mech, slot);
   mech.status = status;
   return event;
 }
