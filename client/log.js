@@ -49,6 +49,8 @@ export function logEvent(e) {
     ams: () => `🛰 AMS цели (${e.sub.toUpperCase()}): ${weaponMinis({ ballistic: e.faces })} −${e.cut} урона ракет`,
     target_turned: () => e.steps ? `↻ ${n(e.mechId)} повёрнут: ${e.flip ? '180°' : e.steps * 60 + '°'}${e.unblockable ? `, +${e.unblockable} неблокируемого урона` : ''}` : `${n(e.mechId)} не повёрнут`,
     star: () => `★ ${pl(e.player, 'игрок')} получает звезду: <b>${XP_RU[e.kind]}</b> (${n(e.mechId)}), всего ${e.total}`,
+    arc_restricted: () => `🃏 ${n(e.mechId)} получает Target Arm Actuator до следующей атаки`,
+    arc_restored: () => `🃏 ${n(e.mechId)} сбрасывает Target Arm Actuator · обычная арка восстановлена`,
     fresh: () => `🃏 FRESH · ${n(e.mechId)} ${e.removed ? `снимает 1 ${mini(TOK.overheat, 'overheat', 'pi')}` : `получает 1 ${mini(TOK.cooling, 'охлаждение', 'pi')}`}`,
     skill_effect: () => `🃏 ${n(e.mechId)}: ${e.color ? `+ куб пилотирования ${mini(e.color, e.color, "pi")} (как от замены)` : `+${e.virtual} ${mini('tok_virtual_evade', 'virtual evade', 'pi')}`}`,
     skill_bought: () => `🃏 ${pl(e.player, 'игрок')} (${n(e.mechId)}) покупает навык ${skillCard(e.card)?.name ?? '№' + e.card} за ${e.cost} evade (свободно ${e.evadeLeft}; жетоны меха остаются)`,

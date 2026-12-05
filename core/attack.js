@@ -10,8 +10,8 @@ import { forestOnLine, igniteForest, igniterDice } from './forest.js';
 import { effectiveEvade, missileDamageAfterDefense } from './missileDefense.js';
 import { amsRoll, amsSources } from './ams.js';
 import { fail } from './errors.js';
-import { distance, inArc, lineVariants } from './hex.js';
-import { checkLine, nearerEnemyInArc, projection } from './los.js';
+import { distance, lineVariants } from './hex.js';
+import { checkLine, inFiringArc, nearerEnemyInArc, projection } from './los.js';
 import { RuleError } from './errors.js';
 import { RULES } from './rules.js';
 import { getCell, mechAt, rankOf, systemsOn, targetOf } from './state.js';
@@ -30,7 +30,7 @@ export function validateAttack(s, atk, tgt, w) {
     if (mechAt(s, tgt.pos)) fail('there is a mech in that forest: shoot at the mech');
   } else if (tgt.owner === atk.owner) fail('cannot target an ally');
   if (tgt.status !== 'active') fail('target is not active');
-  if (!inArc(atk.pos, atk.facing, tgt.pos, RULES.arcDegrees, RULES.arcBoundaryInclusive)) fail('target is outside the front arc');
+  if (!inFiringArc(atk, tgt.pos)) fail('target is outside the front arc');
   const los = attackLine(s, atk, tgt, w);
   if (los.blocked) fail('line of fire is blocked');
   if (isLaser(w) && los.maxCover > rankOf(tgt)) fail('laser cannot fire through cover larger than the target');
@@ -159,6 +159,11 @@ export function finishAttack(s, rng, events, act) {
   if (turns > 0 && !tgt.isObject) s.turnQueue = { player: atk.owner, targetId: tgt.id, sourceId: atk.id, turns };   // the attacker chooses AFTER the damage is done
   // forest: the armor it gives is counted first (it still protects against the shot that sets it on fire), then it burns
   const bonusArmor = tgt.isObject ? 0 : armorBonusOf(s, atk, tgt, { armorHexes: A.shots[0].armorHexes ?? [] }).total;
+  if (atk.arcCard) {
+    s.skills.discard.push(atk.arcCard);
+    delete atk.arcCard;
+    events.push({ type: 'arc_restored', mechId: atk.id });
+  }
   const fires = igniterDice(A.shots);
   if (fires) forestOnLine(s, lineVariants(atk.pos, tgt.pos), tgt.pos).slice(0, fires).forEach((h) => igniteForest(s, rng, events, h, 'energy'));
   if (results.some(r => !r.ev.miss)) {
@@ -167,10 +172,17 @@ export function finishAttack(s, rng, events, act) {
       delete act.readySkills[pos];
       const hand = s.hands[atk.owner];
       hand.splice(hand.indexOf(card), 1);
-      s.skills.discard.push(card);
-      const n = skillCard(card).onHitOverheat;
-      events.push({ type: 'overheat_token', mechId: tgt.id, why: skillCard(card).id, n });
-      addOverheat(s, rng, events, tgt, n);
+      const sc = skillCard(card);
+      if (sc.onHit === 'restrictArc' && tgt.status === 'active') {
+        tgt.arcCard = card;
+        events.push({ type: 'arc_restricted', mechId: tgt.id });
+      } else {
+        s.skills.discard.push(card);
+        if (sc.onHit === 'overheat') {
+          events.push({ type: 'overheat_token', mechId: tgt.id, why: sc.id, n: 1 });
+          addOverheat(s, rng, events, tgt, 1);
+        }
+      }
     }
   }
   const flamed = results.reduce((a, r) => a + (r.overheat ?? 0), 0);

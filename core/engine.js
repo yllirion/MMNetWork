@@ -226,7 +226,7 @@ function buySkill({ s, a, events }) {
     else m.coolingTokens = (m.coolingTokens ?? 0) + 1;
     events.push({ type: 'fresh', mechId: m.id, removed });
   }
-  if (sc?.onHitOverheat) (act.readySkills ??= {})[pos] = card;
+  if (sc?.onHit) (act.readySkills ??= {})[pos] = card;
   if (sc?.pip) { const pip = { id: newPipId(act), color: sc.pip, evade: false, spent: false, origin: 'converted', from: sc.id }; act.pool.push(pip); events.push({ type: 'skill_effect', mechId: m.id, card, pip: pip.id, color: sc.pip }); }
   if (sc?.virtual) { m.virtualEvade += sc.virtual; events.push({ type: 'skill_effect', mechId: m.id, card, virtual: sc.virtual }); }
 }

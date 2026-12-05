@@ -9,15 +9,15 @@ const action = (s, type, fields = {}) => {
   return r.state;
 };
 
-function setup() {
+function setup(card = 6) {
   const s = playWith(game([
     mech('a', 1, 'medium', 5, 8, { weapons: ['ac2'] }),
-    mech('b', 2, 'medium', 9, 8, { facing: 3 }),
+    mech('b', 2, 'medium', 9, 8, { facing: 3, weapons: ['ac2'] }),
   ], { map: { terrain: [{ col: 9, row: 8, type: 'rock' }] } }), apply, 1, 'a', ['ballistic']);
   s.activation.initialEvade = 2;
   // Put IGNIS in the cheapest slot without changing the deck composition.
-  const source = s.skills.track.includes(6) ? s.skills.track : s.skills.deck;
-  const i = source.indexOf(6);
+  const source = s.skills.track.includes(card) ? s.skills.track : s.skills.deck;
+  const i = source.indexOf(card);
   [source[i], s.skills.track[0]] = [s.skills.track[0], source[i]];
   return action(s, 'BUY_SKILL', { pos: 0 });
 }
@@ -46,4 +46,28 @@ test('IGNIS stays ready until used on a hit, including a hit absorbed by armor',
     assert.equal(end.skills.discard.filter(c => c === 6).length, 1);
     assert.equal(end.skills.track.filter(c => c != null).length, 10);
   }
+});
+
+test('Target Arm Actuator transfers on hit, survives activation end and is discarded after the next attack', () => {
+  let s = setup(8);
+  const shot = action(s, 'FIRE', { weaponId: 'w0', targetId: 'b', pipIds: ['d0'] });
+  const checked = action(shot, 'SELECT_SHOT_SKILL', { pos: 0, selected: true });
+  checked.activation.attack.shots[0].rolls.ballistic = [1];
+  assert.equal(action(checked, 'RESOLVE_ATTACK').activation.readySkills[0], 8);
+  checked.activation.attack.shots[0].rolls.ballistic = [3];
+  s = action(action(checked, 'RESOLVE_ATTACK'), 'END_ACTIVATION');
+  assert.equal(s.mechs.b.arcCard, 8);
+  assert.ok(!s.skills.discard.includes(8));
+  s = playWith(s, apply, 2, 'b', ['ballistic']);
+  const fire = { player: 2, targetId: 'a', weaponId: 'w0', pipIds: ['d0'] };
+  s.mechs.b.facing = 2;
+  assert.equal(apply(s, { type: 'FIRE', ...fire }).ok, false);
+  assert.equal(s.mechs.b.arcCard, 8);
+  s.mechs.b.facing = 3;
+  s.holdAttack = true;
+  s = action(s, 'FIRE', fire);
+  s.activation.attack.shots[0].rolls.ballistic = [1];
+  s = action(s, 'RESOLVE_ATTACK', { player: 2 });
+  assert.equal(s.mechs.b.arcCard, undefined);
+  assert.equal(s.skills.discard.filter(c => c === 8).length, 1);
 });

@@ -36,12 +36,21 @@ export function checkLine(s, from, to, { indirect = false, rank = 99, jjRadius =
 export const projection = (target, attackerPos) =>
   inArc(target.pos, target.facing, attackerPos, RULES.frontArmorDegrees, true) ? 'front' : 'rear';
 
+export function inFiringArc(mech, target) {
+  if (!mech.arcCard) return inArc(mech.pos, mech.facing, target, RULES.arcDegrees, RULES.arcBoundaryInclusive);
+  // Rotate the offset back to the east-facing template, one hex-side at a time.
+  let q = target.q - mech.pos.q, r = target.r - mech.pos.r;
+  for (let step = 0; step < mech.facing; step++) [q, r] = [q + r, -q];
+  if (r === 0) return q >= 1;
+  return Math.abs(r) === 1 && 2 * q + r >= 5;
+}
+
 // A closer enemy inside the attacker's firing arc that the attacker can SEE (line of fire not blocked) gives the chosen target +1 armor.
 export function nearerEnemyInArc(s, atk, tgt) {
   const d = distance(atk.pos, tgt.pos);
   return Object.values(s.mechs).some((m) =>
     m.status === 'active' && m.owner !== atk.owner && m.id !== tgt.id &&
-    distance(atk.pos, m.pos) < d && inArc(atk.pos, atk.facing, m.pos, RULES.arcDegrees, RULES.arcBoundaryInclusive) &&
+    distance(atk.pos, m.pos) < d && inFiringArc(atk, m.pos) &&
     !checkLine(s, atk.pos, m.pos, { rank: rankOf(atk) }).blocked);
 }
 export { DIRS, rankOf };
