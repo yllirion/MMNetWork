@@ -7,10 +7,5 @@ export const OX = (cv.width - 17 * SQ3 * S) / 2 + (SQ3 * S) / 2, OY = (cv.height
 
 // ---- images: client/img/<name>.png (the build inlines them as data URIs)
 export const img = (n) => globalThis.__IMG?.[n] ?? `img/${n}.png`;
-const skillArt = (card) => card.image ? (globalThis.__IMG?.[card.image] ?? 'img/' + card.image) : img('skill_' + card.id);
+export const skillArt = (card) => card.image ? (globalThis.__IMG?.[card.image] ?? 'img/' + card.image) : img('skill_' + card.id);
 export const mini = (name, title = '', cls = '') => `<img class="${cls || 'mini'}" src="${img(name)}" alt="" title="${esc(title)}">`;
-
-export function skillFace(card, cls = '') {
-  if (card.id === 'arm_actuator' && !card.image) return `<strong class="actuator-face">Target<br>Arm Actuator</strong>`;
-  return `<img class="${cls}" src="${skillArt(card)}" alt="${card.name}">`;
-}

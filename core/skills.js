@@ -12,7 +12,7 @@ export const SKILL_CARDS = {
   5: { id: 'extra_e', name: 'EXTRA E', virtual: 1, text: '+1 virtual evade меху' },
   6: { id: 'ignis', name: 'IGNIS', onHit: 'overheat', image: 'IGNIS.jpg', text: 'Одна цель вашей атаки получает жетон overheat при попадании.' },
   7: { id: 'fresh', name: 'FRESH', image: 'FRESH.jpg', text: 'Сними 1 overheat. Если перегрева нет, получи жетон охлаждения.' },
-  8: { id: 'arm_actuator', name: 'Target Arm Actuator', onHit: 'restrictArc', text: 'При попадании ограничивает арку следующей атаки цели. Первые два гекса — прямо, затем полоса шириной в три ряда.' },
+  8: { id: 'arm_actuator', image: 'ARM.jpg', name: 'Target Arm Actuator', onHit: 'restrictArc', text: 'При попадании ограничивает арку следующей атаки цели. Первые два гекса — прямо, затем полоса шириной в три ряда.' },
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 const shuffle = (rng, a) => { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };

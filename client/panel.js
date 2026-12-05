@@ -10,7 +10,7 @@ import { pilotsInHand } from '../core/pilots.js';
 import { RULES } from '../core/rules.js';
 import { SKILLS, skillCard } from '../core/skills.js';
 import { targetOf, systemsOn, victoryPoints } from '../core/state.js';
-import { $, esc, img, mini, skillFace } from './dom.js';
+import { $, esc, img, mini, skillArt } from './dom.js';
 import { COLORS, CONV_LABEL, DMG_IMG, FACE, MINE_FACE_IMG, MINE_FACE_TXT, TOK, TURN_LAB, className, wname, wtype } from './labels.js';
 import { myInput, name, ok, st, ui } from './ui.js';
 import { canPay, convUseful, firstMove, jumpBudget, minePipsPlace, moveCommit } from './actions.js';
@@ -30,7 +30,7 @@ export function renderSkills(s) {
     const cost = SKILLS.costs[i], can = left != null && c != null && cost != null && cost <= left;
     const tip = c == null ? 'пусто' : cost == null ? 'X: купить нельзя' : left == null ? `стоимость ${cost} ${'evade'} (покупка — в свою активацию)` : `купить за ${cost} (свободно ${left}: evade ${a.initialEvade}${a.initialEvade ? ' + навык пилота ' + a.pilotSkill : ', без evade навык пилота не считается'} − уже ${a.evadeSpent})`;
     const card = ready ?? c, sc = skillCard(card);
-    const face = sc ? skillFace(sc, 'skimg') : card == null ? '' : '№' + card;
+    const face = sc ? `<img class="skimg" src="${skillArt(sc)}" alt="${sc.name}">` : card == null ? '' : '№' + card;
     if (ready) return `<div class="slot real ready" title="${sc.name}: ${sc.text} Отметь карту в окне выстрела."><span class="cost">Куплена</span>${face}</div>`;
     return `<div class="slot${c == null ? ' empty' : ''}${can ? ' can' : ''}${sc ? ' real' : ''}" ${can ? `data-skill="${i}"` : ''} title="${sc ? `${sc.name}: ${sc.text}\n` : ''}${tip}"><span class="cost">${cost ?? 'X'}</span>${face}</div>`;
   }).join('');

@@ -5,7 +5,7 @@ import { MISSILE_DIE, DAMAGE_DIE } from '../core/data/dice.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { shotSkills, skillCard } from '../core/skills.js';
 import { targetOf, rankOf } from '../core/state.js';
-import { $, S, esc, img, mini, skillFace } from './dom.js';
+import { $, S, esc, img, mini, skillArt } from './dom.js';
 import { ARMOR_IMG, DMG_IMG, FACE, TOK, WIMG, wname, wtype } from './labels.js';
 import { myInput, name, pix, st, ui } from './ui.js';
 import { ARMI, turnButtons } from './panel.js';
@@ -101,7 +101,7 @@ export function renderDice() {
   if (skills.length) {
     const cards = skills.map(([pos, card]) => {
       const sc = skillCard(card), checked = !!A.selectedSkills?.[pos];
-      return `<button type="button" data-shot-skill="${pos}" aria-label="${sc.name}" aria-pressed="${checked}" title="${sc.text}" ${myInput() ? '' : 'disabled'}>${skillFace(sc)}${checked ? '<span aria-hidden="true">✔</span>' : ''}</button>`;
+      return `<button type="button" data-shot-skill="${pos}" aria-label="${sc.name}" aria-pressed="${checked}" title="${sc.text}" ${myInput() ? '' : 'disabled'}><img src="${skillArt(sc)}" alt="${sc.name}">${checked ? '<span aria-hidden="true">✔</span>' : ''}</button>`;
     });
     h += `<aside class="shot-skills" style="grid-template-rows:${cards.length > 1 ? `repeat(${cards.length - 1}, 32px) ` : ''}auto" aria-label="Навыки для этой атаки">${cards.join('')}</aside>`;
   }
