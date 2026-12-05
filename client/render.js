@@ -168,10 +168,13 @@ export function drawRollButtons() {
   }
 }
 // ---- temporary debuffs: one slot on the token, the full list on hover
-const DEBUFFS = [{ key: 'anchor', tok: () => TOK.anchor, name: 'anchor' }, { key: 'blind', tok: () => TOK.blind, name: 'blind' }];   // priority order
-export const debuffsOf = (m) => DEBUFFS.filter((d) => (m[d.key] ?? 0) > 0).map((d) => ({ ...d, tok: d.tok(), n: m[d.key] }));
+const DEBUFFS = [
+  { key: 'anchor' }, { key: 'blind' },
+  { key: 'arcCard', label: 'ARM' }, { key: 'legCard', label: 'LEG' }, { key: 'cockpitCard', label: 'CPT' },
+];
+export const debuffsOf = (m) => DEBUFFS.filter((d) => m[d.key] > 0);
 export const debuffSlot = (m) => { const p = pix(m.pos); return { x: p.x - 20, y: p.y + 10 }; };
-// the mech whose debuff slot (a slightly larger area than the icon, the "+" included) is under the cursor, if it has more than one debuff
+// the mech whose debuff slot (a slightly larger area than the icon, the "!" included) is under the cursor, if it has more than one debuff
 function debuffHover() {
   if (!ui.ptr) return null;
   for (const m of Object.values(st().mechs)) {
@@ -183,16 +186,19 @@ function debuffHover() {
 }
 function drawDebuffList() {
   const m = debuffHover(); if (!m) return;
-  const deb = debuffsOf(m), sl = debuffSlot(m), rowH = 20, w = 46, h = deb.length * rowH + 8;   // icon + count only
+  const deb = debuffsOf(m), sl = debuffSlot(m), rowH = 20, w = 46, h = deb.length * rowH + 8;   // one row per active effect
   let x = sl.x - 22 - w, y = sl.y - h / 2;
   if (x < 2) x = sl.x + 14; y = Math.max(2, Math.min(cv.height - h - 2, y));
   ctx.save(); ctx.shadowColor = '#0008'; ctx.shadowBlur = 8; ctx.fillStyle = 'rgba(16,18,22,.93)';
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 6) : ctx.rect(x, y, w, h); ctx.fill(); ctx.restore();
   ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   deb.forEach((d, i) => {
-    const cy = y + 4 + rowH * i + rowH / 2, ic = cimg(d.tok);
+    const cy = y + 4 + rowH * i + rowH / 2;
+    ctx.fillStyle = '#e8ecf2';
+    if (d.label) { ctx.fillText(d.label, x + 6, cy + 1); return; }
+    const ic = cimg(TOK[d.key]);
     if (ic) ctx.drawImage(ic, x + 6, cy - 7, 14, 14);
-    ctx.fillStyle = '#e8ecf2'; ctx.fillText(String(d.n), x + 26, cy + 1);
+    ctx.fillText(String(m[d.key]), x + 26, cy + 1);
   });
   return { x, y, w, h };
 }
@@ -209,13 +215,21 @@ export function drawMech(m, act) {
   const ev = evadeOf(m);                                   // two aligned columns: left overheat/anchor, right evade/virtual evade
   if (m.overheat) drawToken(TOK.overheat, p.x - 20, p.y - 10, m.overheat);
   if (m.coolingTokens) drawToken(TOK.cooling, p.x - (m.overheat ? 35 : 20), p.y - 10, m.coolingTokens);
-  // temporary debuffs share ONE slot (fixed priority: anchor, then blind); a "+" on its left means there are more —
-  // hovering the slot unfolds the full list (drawn on top of everything by drawDebuffList)
   const deb = debuffsOf(m);
   if (deb.length) {
-    const sl = debuffSlot(m);
-    drawToken(deb[0].tok, sl.x, sl.y, deb[0].n);
-    if (deb.length > 1) { ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText('+', sl.x - 12, sl.y); ctx.fillStyle = '#fff'; ctx.fillText('+', sl.x - 12, sl.y); ctx.lineWidth = 1; }
+    const sl = debuffSlot(m), first = deb[0];
+    if (first.label) {
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = '#181b21';
+      ctx.fillRect(sl.x - 12, sl.y - 7, 24, 14);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(first.label, sl.x, sl.y);
+    } else drawToken(TOK[first.key], sl.x, sl.y, m[first.key]);
+    if (deb.length > 1) {
+      const x = sl.x - (first.label ? 16 : 12);
+      ctx.font = 'bold 14px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText('!', x, sl.y);
+      ctx.fillStyle = '#fff'; ctx.fillText('!', x, sl.y); ctx.lineWidth = 1;
+    }
   }
   if (ev.evade) drawToken(TOK.evade, p.x + 20, p.y - 10, ev.evade);
   if (ev.virtual) drawToken(TOK.virtual, p.x + 20, p.y + 10, ev.virtual);
