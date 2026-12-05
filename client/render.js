@@ -2,9 +2,9 @@
 import { CLASSES } from '../core/data/classes.js';
 import { TERRAIN } from '../core/data/terrain.js';
 import { mustShutdown } from '../core/engine.js';
-import { distance, inArc, key, neighbor, toPixel, DIRS } from '../core/hex.js';
+import { distance, key, neighbor, toPixel, DIRS } from '../core/hex.js';
 import { planStep } from '../core/movement.js';
-import { RULES } from '../core/rules.js';
+import { inFiringArc } from '../core/los.js';
 import { evadeOf } from '../core/state.js';
 import { drawZones, drawGhost, drawPetals, drawBadge, drawBanner } from './moveinput.js';
 import { S, ctx, cv, img } from './dom.js';
@@ -37,8 +37,8 @@ export function draw() {
     if (c.cover) { ctx.fillStyle = 'rgba(60,60,60,.8)'; ctx.font = '13px sans-serif'; ctx.fillText('▲' + c.cover, p.x, p.y + 14); }
   }
   if (act) {                      // reach of the active mech (or of its ghost while a move is previewed): every hex inside the 120° arc within 9, outlined along its outer edge
-    const rp = pv ? { pos: pv.h, facing: pv.g } : act;
-    const reach = new Set(Object.values(s.map.cells).filter((c) => distance(rp.pos, c) >= 1 && distance(rp.pos, c) <= 9 && inArc(rp.pos, rp.facing, c, RULES.arcDegrees, RULES.arcBoundaryInclusive)).map(key));
+    const rp = pv ? { pos: pv.h, facing: pv.g, arcCard: act.arcCard } : act;
+    const reach = new Set(Object.values(s.map.cells).filter((c) => distance(rp.pos, c) >= 1 && distance(rp.pos, c) <= 9 && inFiringArc(rp, c)).map(key));
     for (const k of reach) { hexPath(pix(s.map.cells[k])); ctx.fillStyle = pv ? 'rgba(60,140,255,.12)' : 'rgba(240,180,41,.12)'; ctx.fill(); }
     ctx.strokeStyle = pv ? 'rgba(60,140,255,.95)' : 'rgba(240,160,20,.95)'; ctx.lineWidth = 2.5; ctx.beginPath();
     for (const k of reach) { const c = s.map.cells[k], p = pix(c);

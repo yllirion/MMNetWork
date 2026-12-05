@@ -59,6 +59,10 @@ function casualtyEvent(s, mech, status) {
   if (mech.status === 'active') {
     event.vp = { player: s.players.find(player => player !== mech.owner), points: rankOf(mech) };
   }
+  if (mech.arcCard) {
+    s.skills.discard.push(mech.arcCard);
+    delete mech.arcCard;
+  }
   mech.status = status;
   return event;
 }

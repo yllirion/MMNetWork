@@ -1,3 +1,4 @@
+import { inFiringArc } from '../core/los.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIRS, distance, inArc, line, lineVariants, neighbor, offsetToAxial } from '../core/hex.js';
@@ -70,4 +71,16 @@ test('speed rating → movement actions', () => {
   assert.deepEqual([0, 1, 2, 3].map((n) => actionsFor('1', n)), [0, 1, 1, 2]);
   assert.deepEqual([0, 1, 2, 3].map((n) => actionsFor('0', n)), [0, 0, 1, 1]);
   assert.equal(actionsFor('X', 5), 5);
+});
+
+test('arm actuator follows the three-row template at every facing without a range cap', () => {
+  const pos = { q: 2, r: -3 };
+  for (let q = -4; q <= 12; q++) for (let r = -4; r <= 4; r++) {
+    const allowed = (r === 0 && q >= 1) || (r === -1 && q >= 3) || (r === 1 && q >= 2);
+    let x = q, y = r;
+    for (let facing = 0; facing < 6; facing++) {
+      assert.equal(inFiringArc({ pos, facing, arcCard: 8 }, { q: pos.q + x, r: pos.r + y }), allowed);
+      [x, y] = [-y, x + y];
+    }
+  }
 });
