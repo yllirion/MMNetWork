@@ -5,7 +5,7 @@ import { heatGenerated } from '../core/heat.js';
 import { pilotOf } from '../core/pilots.js';
 import { heatCapacity, evadeOf, systemsOn } from '../core/state.js';
 import { $, esc, img, mini } from './dom.js';
-import { CLS_LETTER, CLS_RU, COOLER_RU, SYS_EFFECT, SYS_IMG, SYS_RU, TOK, wname } from './labels.js';
+import { CLS_LETTER, CLS_RU, COOLER_RU, SYS_EFFECT, SYS_RU, TOK, wname } from './labels.js';
 import { st, ui } from './ui.js';
 import { ARMI, costIcons } from './panel.js';
 
@@ -40,22 +40,30 @@ export function mechCard(m) {
   if (eq.ecm) gear.push(pass('<b>ECM</b><small>+1 virtual evade</small>', 'активно'));
   if (eq.ams) gear.push(pass(`<b>AMS</b>${eq.ams > 1 ? ' ×' + eq.ams : ''}<small>кубы против ракет</small>`, 'активно'));
   if (eq.os) gear.push(pass(`<b>OS</b><small>+1 ${ARMI}, +1 overheat; раз за вражескую активацию</small>`, 'готов'));
-  const crits = Object.entries(m.crits).filter(([, n]) => n > 0);
+  const critIcons = Object.entries(m.crits).filter(([, level]) => level > 0).map(([system, level]) => {
+    const label = `${SYS_RU[system]}, крит ${level} из 3`;
+    const tip = `${label}. ${SYS_EFFECT[system]}${level >= 3 ? '. Мех выведен из строя' : ''}`;
+    return `<img class="hp-crit" src="${img(`crit_${system}_${level}`)}" alt="${esc(label)}" title="${esc(tip)}">`;
+  }).join('');
   const tok = (name, label, n) => (n ? `<span title="${label}">${mini(TOK[name], label, 'tk')}<b>${n}</b></span>` : '');
   const tokens = [tok('overheat', 'overheat', m.overheat), tok('cooling', 'Охлаждение', m.coolingTokens), tok('evade', 'evade', ev.evade), tok('virtual', 'virtual evade', ev.virtual), tok('anchor', 'anchor', m.anchor), tok('blind', 'blind: −2 к макс. дальности за жетон', m.blind)].join('');
   return `<div class="mc"><h4><span class="p${m.owner}">${esc(m.name)}</span>${m.status === 'disabled' ? '<span class="tag">выведен из строя</span>' : m.shutdown ? '<span class="tag" style="border-color:#e25555;color:#e25555">экстренно отключён</span>' : m.activated ? '<span class="tag">ходил</span>' : ''}${on ? '<span class="tag">активация</span>' : ''}</h4>
     ${pilotLine(m)}
     <div class="mline"><span class="clsb p${m.owner}" title="класс: ${CLS_RU[m.cls]}">${CLS_LETTER[m.cls]}</span><span title="класс брони ${m.armorClass}: ${m.armorClass} куб. брони спереди, 2 сзади">${armorIcon(m.armorClass)}</span><span>скорость <b>${esc(m.speed)}</b></span></div>
     <div class="kv"><span>Теплоёмкость</span><span><div class="hbar" title="закрашено: тепло, набранное в этой активации; красное — сверх ёмкости (станет жетонами overheat)">${bar}</div><small>${on ? `набрано ${gen} из ${cap}${gen > cap ? ` → +${gen - cap} overheat` : ''}` : `ёмкость ${cap}`} · жетонов overheat: ${m.overheat}/6</small></span>
-    <span>HP</span><span><div class="hp">${Array.from({ length: dur }, (_, i) => `<i class="${i < m.damage ? 'f' : ''}"></i>`).join('')}<i class="last ${m.damage > dur ? 'f' : ''}" title="уничтожен, когда повреждений больше ${dur}">☠</i></div><small>повреждений ${m.damage} из ${dur}</small></span></div>
-    ${crits.length ? `<div class="sec">Критические повреждения</div>${items(crits.map(([k, n]) => ({ state: n >= 3 ? 'used' : '', tip: n >= 3 ? 'выведен из строя' : '', html: `${mini(SYS_IMG[k], SYS_RU[k], 'pi')} <b>${SYS_RU[k]}</b> ×${n} <small>${SYS_EFFECT[k]}</small>` })))}` : ''}
+    <span>HP</span><span><div class="hp">${Array.from({ length: dur }, (_, i) => `<i class="${i < m.damage ? 'f' : ''}"></i>`).join('')}<i class="last ${m.damage > dur ? 'f' : ''}" title="уничтожен, когда повреждений больше ${dur}">☠</i>${critIcons}</div><small>повреждений ${m.damage} из ${dur}</small></span></div>
     ${m.arcCard ? '<div class="sec">Target Arm Actuator · ограниченная арка до следующей атаки</div>' : ''}
     ${m.legCard ? '<div class="sec">Target Leg Actuator · +1 ДД за следующий шаг, поворот, таран или удар оружием ближнего боя</div>' : ''}
     ${m.cockpitCard ? '<div class="sec">Target Cockpit · +1 брони цели следующей атаки</div>' : ''}
     ${tokens ? `<div class="sec">Жетоны</div><div class="toks">${tokens}</div>` : ''}
     <div class="cols"><div><div class="sec">Оружие</div>${weapons.length ? items(weapons) : '<small>нет</small>'}</div><div><div class="sec">Оборудование</div>${items(gear)}</div></div></div>`;
 }
+// Keep the inspected card reachable while the pointer travels from the map to its icons.
+let inspectedState, inspectedId;
 export function renderMech() {
-  const s = st(), id = ui.hoverMechId ?? s.activation?.mechId ?? ui.chosenMech, m = id && s.mechs[id];
+  const s = st();
+  if (inspectedState !== s) { inspectedId = null; inspectedState = s; }
+  if (ui.hoverMechId) inspectedId = ui.hoverMechId;
+  const id = ui.hoverMechId ?? ui.chosenMech ?? inspectedId ?? s.activation?.mechId, m = id && s.mechs[id];
   $('mech').innerHTML = m && (m.status === 'active' || m.status === 'disabled') ? mechCard(m) : '<small>Наведи на мех или начни активацию — здесь будет его спецификация.</small>';
 }
