@@ -71,3 +71,16 @@ test('Target Arm Actuator transfers on hit, survives activation end and is disca
   assert.equal(s.mechs.b.arcCard, undefined);
   assert.equal(s.skills.discard.filter(c => c === 8).length, 1);
 });
+
+for (const [card, slot] of [[9, 'legCard'], [10, 'cockpitCard']]) {
+  test(`card ${card} transfers only on hit and stays on the mech after activation`, () => {
+    const shot = action(setup(card), 'FIRE', { weaponId: 'w0', targetId: 'b', pipIds: ['d0'] });
+    const checked = action(shot, 'SELECT_SHOT_SKILL', { pos: 0, selected: true });
+    checked.activation.attack.shots[0].rolls.ballistic = [1];
+    assert.equal(action(checked, 'RESOLVE_ATTACK').activation.readySkills[0], card);
+    checked.activation.attack.shots[0].rolls.ballistic = [3];
+    const end = action(action(checked, 'RESOLVE_ATTACK'), 'END_ACTIVATION');
+    assert.equal(end.mechs.b[slot], card);
+    assert.ok(!end.skills.discard.includes(card));
+  });
+}

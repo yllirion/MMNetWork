@@ -3,7 +3,7 @@ import { TERRAIN } from './data/terrain.js';
 import { WEAPONS } from './data/weapons.js';
 import { resolveHit } from './damage.js';
 import { addOverheat } from './heat.js';
-import { shotSkills, skillCard } from './skills.js';
+import { discardAttached, shotSkills, skillCard } from './skills.js';
 import { weatherOf } from './weather.js';
 import { removeMine } from './mines.js';
 import { forestOnLine, igniteForest, igniterDice } from './forest.js';
@@ -39,7 +39,7 @@ export function validateAttack(s, atk, tgt, w) {
   if (isLaser(w)) {
     maxRange -= los.fireHexes + los.fireTarget; // every fire hex on the line AND the target's own fire hex shorten lasers by 1
     maxRange -= (TERRAIN[getCell(s.map, tgt.pos).terrain].waterLaser ?? 0) * tgt.overheat; // target standing in (deep) water
-    if (!tgt.isObject) maxRange -= laserArmorCut(s, atk, tgt, los);    // forest / rocks / nearer enemy: −1 range per point of armor bonus
+    maxRange -= laserArmorCut(s, atk, tgt, los);    // forest / rocks / nearer enemy: −1 range per point of armor bonus
   }
   if (dist < w.minRange || dist > maxRange) fail(`out of range: ${dist} (allowed ${w.minRange}-${maxRange})`);
   if (isBallisticRange(w)) {                              // evade / virtual evade / cover can push the target beyond the weapon range
@@ -65,7 +65,7 @@ export function terrainArmorOf(s, tgt, los) {
   return (TERRAIN[getCell(s.map, tgt.pos).terrain].armor ?? 0) + (los.armorHexes ?? []).reduce((a, k) => a + (TERRAIN[k].armor ?? 0), 0);
 }
 // Every armor bonus of the target except Omni Shield (a bonus to the armor roll itself) also shortens a laser's maximum range.
-export const laserArmorCut = (s, atk, tgt, los) => terrainArmorOf(s, tgt, los) + (nearerEnemyInArc(s, atk, tgt) ? 1 : 0);
+export const laserArmorCut = (s, atk, tgt, los) => armorBonusOf(s, atk, tgt, los).total;
 // line of fire of an attack; fog and dust storm: every attack counts as going through one more fire hex
 function attackLine(s, atk, tgt, w) {
   const los = checkLine(s, atk.pos, tgt.pos, { indirect: w.sub === 'lrm', rank: rankOf(atk), jjRadius: jjRadiusOf(s, atk) });
@@ -73,7 +73,8 @@ function attackLine(s, atk, tgt, w) {
   return f ? { ...los, fireHexes: los.fireHexes + f, weatherFire: f } : los;
 }
 export function armorBonusOf(s, atk, tgt, los) {
-  const parts = [];
+  const parts = atk.cockpitCard ? [{ n: 1, where: 'cockpit' }] : [];
+  if (tgt.isObject) return { total: parts.length, parts };
   const own = TERRAIN[getCell(s.map, tgt.pos).terrain];
   if (own.armor) parts.push({ n: own.armor, terrain: getCell(s.map, tgt.pos).terrain, where: 'target' });
   for (const k of new Set(los.armorHexes)) parts.push({ n: los.armorHexes.filter((x) => x === k).length * TERRAIN[k].armor, terrain: k, where: 'line' });
@@ -158,12 +159,9 @@ export function finishAttack(s, rng, events, act) {
   if (!tgt.isObject) events.push({ type: 'attack_done', attackerId: atk.id, targetId: tgt.id, flank: projection(tgt, atk.pos) === 'rear' && projection(tgt, act.startPos) === 'front' });
   if (turns > 0 && !tgt.isObject) s.turnQueue = { player: atk.owner, targetId: tgt.id, sourceId: atk.id, turns };   // the attacker chooses AFTER the damage is done
   // forest: the armor it gives is counted first (it still protects against the shot that sets it on fire), then it burns
-  const bonusArmor = tgt.isObject ? 0 : armorBonusOf(s, atk, tgt, { armorHexes: A.shots[0].armorHexes ?? [] }).total;
-  if (atk.arcCard) {
-    s.skills.discard.push(atk.arcCard);
-    delete atk.arcCard;
-    events.push({ type: 'arc_restored', mechId: atk.id });
-  }
+  const bonusArmor = armorBonusOf(s, atk, tgt, { armorHexes: A.shots[0].armorHexes ?? [] }).total;
+  discardAttached(s, atk, 'arcCard', events);
+  discardAttached(s, atk, 'cockpitCard', events);
   const fires = igniterDice(A.shots);
   if (fires) forestOnLine(s, lineVariants(atk.pos, tgt.pos), tgt.pos).slice(0, fires).forEach((h) => igniteForest(s, rng, events, h, 'energy'));
   if (results.some(r => !r.ev.miss)) {
@@ -173,9 +171,9 @@ export function finishAttack(s, rng, events, act) {
       const hand = s.hands[atk.owner];
       hand.splice(hand.indexOf(card), 1);
       const sc = skillCard(card);
-      if (sc.onHit === 'restrictArc' && tgt.status === 'active') {
-        tgt.arcCard = card;
-        events.push({ type: 'arc_restricted', mechId: tgt.id });
+      if (sc.onHit === 'attach' && tgt.status === 'active') {
+        tgt[sc.slot] = card;
+        events.push({ type: 'skill_attached', mechId: tgt.id, card });
       } else {
         s.skills.discard.push(card);
         if (sc.onHit === 'overheat') {
@@ -189,6 +187,7 @@ export function finishAttack(s, rng, events, act) {
   if (flamed && !tgt.isObject && tgt.status === 'active') { events.push({ type: 'overheat_token', mechId: tgt.id, why: 'flamer', n: flamed }); addOverheat(s, rng, events, tgt, flamed); }
   if (A.shots.some((sh) => WEAPONS[atk.weapons.find((x) => x.id === sh.wid).type].effect === 'overheat') && (!tgt.isObject || tgt.isForest)) igniteForest(s, rng, events, tgt.pos, 'flamer');
   if (tgt.isForest) return;                                        // a forest only burns (above); damage goes nowhere
+  if (tgt.isObject) totalDmg = Math.max(0, totalDmg - bonusArmor);
   if (tgt.isBuilding) { damageBuilding(s, rng, events, tgt, totalDmg + totalUnb); return; }
   if (tgt.isMine) { if (totalDmg + totalUnb > 0 && s.mines[tgt.mineId]) removeMine(s, events, s.mines[tgt.mineId], 'shot'); return; }   // any damage destroys a mine
   if (tgt.status !== 'active') return;
@@ -296,8 +295,10 @@ export function shotPreview(s, atk, tgt, w) {
   } else {
     if (isLaser(w)) {
       const water = (TERRAIN[getCell(s.map, tgt.pos).terrain].waterLaser ?? 0) * tgt.overheat;
-      const terr = tgt.isObject ? 0 : terrainArmorOf(s, tgt, los), near = tgt.isObject ? 0 : laserArmorCut(s, atk, tgt, los) - terr;
-      maxRange = Math.max(0, blindMax(atk, w) - los.fireHexes - los.fireTarget - water - terr - near);
+      const terr = tgt.isObject ? 0 : terrainArmorOf(s, tgt, los), near = !tgt.isObject && nearerEnemyInArc(s, atk, tgt) ? 1 : 0;
+      const cockpit = atk.cockpitCard ? 1 : 0;
+      maxRange = Math.max(0, blindMax(atk, w) - los.fireHexes - los.fireTarget - water - terr - near - cockpit);
+      if (cockpit) reachMods.push({ n: 1, what: 'Target Cockpit' });
       if (terr) reachMods.push({ n: terr, what: `бонус брони местности (лес, камни): ${terr}` });
       if (near) reachMods.push({ n: near, what: 'бонус брони: есть враг ближе в секторе' });
       if (los.fireHexes + los.fireTarget) reachMods.push({ n: los.fireHexes + los.fireTarget, what: `огонь на линии и в гексе цели (${los.fireHexes + los.fireTarget} гекс.)` });
@@ -322,7 +323,7 @@ export function shotPreview(s, atk, tgt, w) {
   if (atk.blind > 0 && w.maxRange > 1) plain.push(`blind ×${atk.blind}: максимальная дальность ${w.maxRange} → ${blindMax(atk, w)}`);
   const outOfRange = eff > maxRange || dist < w.minRange;
   const band = outOfRange ? 'out' : bandOf(eff);
-  const armor = tgt.isObject ? { total: 0, parts: [] } : armorBonusOf(s, atk, tgt, los);
+  const armor = armorBonusOf(s, atk, tgt, los);
   const fire = los.fireHexes + los.fireTarget;
   return { plain, jj: jjRadiusOf(s, atk), evade: st.evade, virt: st.virt, fire, cover: st.cover, pips: w.pips, turnOnHit: w.turnOnHit ?? 0, sub: w.sub ?? null, amsDice: amsSrc.reduce((a, x) => a + x.dice, 0), amsDevices: amsSrc.reduce((a, x) => a + x.devices, 0), building: !!tgt.isBuilding, ok: !error, error, dist, eff, band, maxRange, rangeMods, reachMods, baseMax: blindMax(atk, w), minRange: w.minRange, laserReach: isLaser(w), notes, tcls: tgt.cls, side: projection(tgt, atk.pos), armor, variants: los.variants, counted: [...los.counted] };
 }

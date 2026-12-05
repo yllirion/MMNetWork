@@ -39,7 +39,9 @@ export function cannotOccupy(s, m, hex) {
 export const jumpPipCost = (mech, jets) => jets + (mech.anchor ?? 0);
 
 export const anchorTax = (m) => (RULES.anchorStacks ? m.anchor : (m.anchor > 0 ? 1 : 0));
-export const weaponMoveCost = (m, weapon) => weapon.payWith === 'move' ? weapon.moveCost + anchorTax(m) : 0;
+export const legTax = (m) => m.legCard ? 1 : 0;
+export const moveTax = (m) => anchorTax(m) + legTax(m);
+export const weaponMoveCost = (m, weapon) => weapon.payWith === 'move' ? weapon.moveCost + moveTax(m) : 0;
 export function enterCost(s, m, hex) {
   const cell = getCell(s.map, hex);
   const over = cell.cover - rankOf(m);
@@ -61,6 +63,6 @@ export function planStep(s, m, to) {
   } else fail('cannot step in that direction');
   const why = cannotOccupy(s, m, to);
   if (why) fail(why);
-  return { cost: base + enterCost(s, m, to), newFacing, back: offset === 3 };
+  return { cost: base + enterCost(s, m, to) + legTax(m), newFacing, back: offset === 3 };
 }
 export { neighbor };
