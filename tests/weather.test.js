@@ -5,7 +5,7 @@ import { validateAttack, volleyBreakdown } from '../core/attack.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { evadeOf } from '../core/state.js';
 import { heatGenerated } from '../core/heat.js';
-import { WEATHER } from '../core/weather.js';
+import { WEATHER, weatherRoundStart } from '../core/weather.js';
 import { game, mech, playWith } from './helpers.js';
 
 const pair = (weather) => game([mech('a1', 1, 'medium', 6, 8), mech('b1', 2, 'medium', 10, 8, { facing: 3 })], { weather });
@@ -25,6 +25,24 @@ test('weather deck: 25 cards, one weather is drawn at the start; a new card ever
     assert.equal(st.weather.deck.length + st.weather.discard.length + (st.weather.card ? 1 : 0), 25);
   }
   assert.ok(st.round > 20); assert.ok(!seen.has('same')); assert.ok(seen.size >= 3);
+});
+
+test('opening redraw discards consecutive no-change cards and applies only the final weather', () => {
+  const s = pair('normal');
+  s.weather = { deck: ['normal', 'same', 'dust', 'same', 'same'], discard: [], current: 'normal', card: null };
+  weatherRoundStart(s, null, []);
+  assert.equal(s.weather.card, 'dust');
+  assert.equal(s.weather.current, 'dust');
+  assert.deepEqual(s.weather.discard, ['same', 'same']);
+  assert.deepEqual(s.weather.deck, ['normal', 'same']);
+  assert.equal(s.mechs.a1.blind, 2);
+
+  s.round++;
+  weatherRoundStart(s, null, []);
+  assert.equal(s.weather.card, 'dust');
+  assert.deepEqual(s.weather.deck, ['normal']);
+  assert.deepEqual(s.weather.discard, ['same', 'same', 'same']);
+  assert.equal(s.mechs.a1.blind, 4);
 });
 
 test('heat storm +2 and fog −1 heat in every activation', () => {

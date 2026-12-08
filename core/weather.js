@@ -1,5 +1,5 @@
 // Weather. A deck of 25 cards is shuffled at the start of the game; at the start of every round one card is drawn and becomes
-// the weather of the round. "No change" keeps the weather of the previous round (normal in round 1). Replaced weather cards
+// the weather of the round. "No change" keeps the weather of the previous round (discard and draw again in round 1). Replaced weather cards
 // and played "no change" cards go to the discard, which is shuffled into a new deck when the deck runs out.
 export const WEATHER = {
   normal:    { name: 'Нормальная', count: 10 },
@@ -23,7 +23,11 @@ export function weatherRoundStart(s, rng, events) {
   const W = s.weather; if (!W) return;
   if (W.fixed) { applyRoundEffects(s, events); return; }                      // scenarios / tests with a fixed weather
   if (!W.deck.length) { W.deck = shuffle(rng, W.discard); W.discard = []; events.push({ type: 'weather_reshuffled' }); }
-  const drawn = W.deck.pop();
+  let drawn = W.deck.pop();
+  while (s.round === 1 && drawn === 'same') {
+    W.discard.push(drawn);
+    drawn = W.deck.pop();
+  }
   if (drawn === 'same') { W.discard.push(drawn); events.push({ type: 'weather', weather: W.current, same: true, round: s.round }); }
   else { if (W.card) W.discard.push(W.card); W.card = drawn; W.current = drawn; events.push({ type: 'weather', weather: drawn, same: false, round: s.round }); }
   applyRoundEffects(s, events);
