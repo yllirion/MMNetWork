@@ -50,6 +50,25 @@ test('CC can stand in for ONE die of the pair, once per activation; two wrong di
   assert.equal(corr(c.state, ['d4', 'd2'], { cc: 'a1' }).ok, false);   // CC already used (and d2 is spent)
 });
 
+test('allied CC needs the target in the console mech’s forward arc for both preview and payment', () => {
+  const start = game([
+    mech('a1', 1, 'medium', 6, 8, { facing: 0, weapons: ['ac10'] }),
+    mech('cc', 1, 'heavy', 8, 8, { equipment: { cc: true } }),
+    mech('b1', 2, 'medium', 9, 8),
+  ]);
+  for (const [facing, available] of [[3, false], [0, true], [1, true]]) {
+    start.mechs.cc.facing = facing;
+    const s = playWith(start, apply, 1, 'a1', ['ballistic', 'move', 'ballistic']);
+    const r = fire(s, 'w0', ['d0']);
+    assert.ok(r.ok, r.error);
+    const st = r.state;
+    assert.equal(correctionsLeft(st, st.activation, st.mechs.a1, st.mechs.b1, WEAPONS.ac10), available ? 2 : 1);
+    const reroll = { mode: 'reroll', group: 'ballistic', index: 0 };
+    assert.equal(corr(st, ['d1'], { ...reroll, cc: 'cc' }).ok, available);
+    assert.ok(corr(st, ['d2'], reroll).ok);
+  }
+});
+
 test('single-die weapons keep costing one die per correction', () => {
   const s = playWith(duel({ weapons: ['ac5'] }), apply, 1, 'a1', ['ballistic', 'ballistic', 'ballistic']);
   const r = fire(s, 'w0', ['d0']);
