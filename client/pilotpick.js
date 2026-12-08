@@ -4,7 +4,12 @@ import { $, cv, esc } from './dom.js';
 import { ok, pix, st, ui } from './ui.js';
 import { send } from './session.js';
 
-export const pilotCard = (p, btn) => `<${btn ? 'button' : 'div'} class="pcard p${p.owner}" ${btn ? `data-pilot="${p.id}"` : ''} title="${esc(p.name)}: навык ${p.skill} — добавляется к evade броска при покупке карт (если выпал хотя бы один evade)"><span class="pn">${esc(p.name)}</span><span class="ps">${p.skill}</span><small>навык</small></${btn ? 'button' : 'div'}>`;
+function pilotFace(p, canRoll = true) {
+  const file = `pilot_level_${p.skill}.jpg`;
+  const src = globalThis.__IMG?.[file] ?? 'img/' + file;
+  return `<img src="${src}" alt="Уровень ${p.skill}"><span class="pn">${esc(p.name)}</span>${canRoll ? '' : '<small>перегрев</small>'}`;
+}
+
 // the power icon is drawn as SVG (the ⏻ character is missing from many system fonts), same shape as the button on the token
 const POWER_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/><path d="M12 3v8.5"/></svg>';
 // A card in the fly-out: click = the usual activation (pilot in, piloting roll at once); the button under the hovered card =
@@ -12,7 +17,7 @@ const POWER_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" s
 const flyCard = (p, mechId) => {
   const canRoll = ok({ type: 'ACTIVATE', mechId, pilotId: p.id, then: 'roll' });
   return `<div class="pwrap${canRoll ? '' : ' noroll'}">
-    <button class="pcard p${p.owner}" data-pilot="${p.id}" data-then="roll" ${canRoll ? '' : 'disabled'} title="${esc(p.name)}: навык ${p.skill} — добавляется к evade броска при покупке карт (если выпал хотя бы один evade).${canRoll ? ' Клик — активация: пилот садится, бросок пилотирования.' : ' Перегрев: бросок невозможен — только экстренное отключение.'}"><span class="pn">${esc(p.name)}</span><span class="ps">${p.skill}</span><small>${canRoll ? 'навык' : 'перегрев'}</small></button>
+    <button class="pcard p${p.owner}" data-pilot="${p.id}" data-then="roll" ${canRoll ? '' : 'disabled'} title="${esc(p.name)}: навык ${p.skill} — добавляется к evade броска при покупке карт (если выпал хотя бы один evade).${canRoll ? ' Клик — активация: пилот садится, бросок пилотирования.' : ' Перегрев: бросок невозможен — только экстренное отключение.'}">${pilotFace(p, canRoll)}</button>
     <div class="pshutw"><button class="pshut" data-pilot="${p.id}" data-then="shutdown" title="экстренное отключение с этим пилотом">${POWER_SVG}</button></div></div>`;
 };
 // the cards are laid over the chosen mech's token (centred on it, kept inside the window)
