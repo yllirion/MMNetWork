@@ -10,7 +10,7 @@ import { forestOnLine, igniteForest, igniterDice } from './forest.js';
 import { effectiveEvade, missileDamageAfterDefense } from './missileDefense.js';
 import { amsRoll, amsSources } from './ams.js';
 import { fail } from './errors.js';
-import { distance, lineVariants } from './hex.js';
+import { distance, inArc, lineVariants } from './hex.js';
 import { checkLine, inFiringArc, nearerEnemyInArc, projection } from './los.js';
 import { RuleError } from './errors.js';
 import { RULES } from './rules.js';
@@ -107,8 +107,12 @@ export function startAttack(rng, act, { s, atk, tgt, shots }) {
 // CC: the active mech's own CC, or an allied mech's CC (that mech must see the target; the active mech pays 1 heat).
 export function ccSources(s, atk, tgt) {
   const out = atk.equipment.cc ? [{ id: atk.id, self: true }] : [];
-  for (const m of Object.values(s.mechs))
-    if (m.id !== atk.id && m.owner === atk.owner && m.status === 'active' && m.equipment.cc && systemsOn(m) && !checkLine(s, m.pos, tgt.pos).blocked) out.push({ id: m.id, self: false });
+  for (const m of Object.values(s.mechs)) {
+    if (m.id === atk.id || m.owner !== atk.owner || m.status !== 'active' || !m.equipment.cc || !systemsOn(m)) continue;
+    if (inArc(m.pos, m.facing, tgt.pos, RULES.arcDegrees, RULES.arcBoundaryInclusive) && !checkLine(s, m.pos, tgt.pos).blocked) {
+      out.push({ id: m.id, self: false });
+    }
+  }
   return out;
 }
 // A fire correction costs the SAME dice as activating the weapon: one die for a laser/AC/missile, a pair for Gauss
