@@ -677,3 +677,28 @@ test('detonation applies close SRM evade and personal AMS before armor for each 
     assert.equal(s.mechs[id].blind, 2);
   }
 });
+
+test('expected volley damage deducts known armor once, preserving unblockable damage', () => {
+  const s = playWith(duel({ weapons: ['ac2', 'gauss'] }, { armorClass: 0 }, {
+    map: { terrain: [{ col: 9, row: 8, type: 'rock' }] },
+  }), apply, 1, 'a1', ['ballistic', 'ballistic', 'ballistic']);
+  s.holdAttack = true;
+  const r = apply(s, { type: 'FIRE', player: 1, targetId: 'b1', weapons: [
+    { weaponId: 'w0', pipIds: ['d0'] }, { weaponId: 'w1', pipIds: ['d1', 'd2'] },
+  ] });
+  assert.ok(r.ok, r.error);
+  for (const [ac, gauss, absorbed, expected] of [
+    [3, [1, 4], 1, 4], [0, [0, 0], 0, 0],
+  ]) {
+    const [a, g] = r.state.activation.attack.shots;
+    a.rolls.ballistic = [ac]; g.rolls.ballistic = gauss;
+    const preview = volleyBreakdown(r.state).protection;
+    assert.deepEqual(preview.armor.parts, [{ n: 1, terrain: 'rock', where: 'target' }]);
+    assert.equal(preview.absorbed, absorbed);
+    assert.equal(preview.expected, expected);
+    assert.equal(volleyDamage(r.state).expected, expected);
+    const result = apply(r.state, { type: 'RESOLVE_ATTACK', player: 1 });
+    assert.equal(result.events.find(e => e.type === 'volley_protection').expected, expected);
+    assert.equal(result.events.find(e => e.type === 'armor')?.through ?? 0, expected);
+  }
+});

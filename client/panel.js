@@ -67,7 +67,7 @@ export function panel() {
       const A = a.attack;
       const per = A.shots.map((sh, i) => { const w = WEAPONS[wtype(m, sh.wid)]; return { i, w, left: correctionsLeft(s, a, m, targetOf(s, A.targetId), w) }; });
       h += `<div><b>Корректировка огня</b>${a.ccUsed ? ' (CC использован)' : ''}. Корректировка стоит те же кубы, что и активация оружия. Клик 🔄 над кубом оружия — переброс. Если нужного цвета нет, CC заменит один куб: сначала выбери его в пуле.<br>
-        ${!RULES.ignoreEvadeCorrection ? '' : per.map((x) => `<button data-do="ignore:${x.i}" ${x.left ? '' : 'disabled'}>Игнор evade: ${esc(wname(wtype(m, A.shots[x.i].wid)))} (осталось ${x.left}; ${x.w.pips.map((c) => mini(c, c, 'pi')).join('')})</button>`).join('')}<button data-do="resolve">✔ Завершить выстрел (урон ${(() => { const v = volleyDamage(s, a); return v.dmg + v.unb; })()})</button></div>`;
+        ${!RULES.ignoreEvadeCorrection ? '' : per.map((x) => `<button data-do="ignore:${x.i}" ${x.left ? '' : 'disabled'}>Игнор evade: ${esc(wname(wtype(m, A.shots[x.i].wid)))} (осталось ${x.left}; ${x.w.pips.map((c) => mini(c, c, 'pi')).join('')})</button>`).join('')}<button data-do="resolve">✔ Завершить выстрел (урон ${volleyDamage(s).expected})</button></div>`;
     } else if (a.phase === 'PLAY') {
       const nm = [...ui.sel].filter((id) => a.pool.find((x) => x.id === id && x.color === 'move')).length;
       const ramPipCost = jumpPipCost(m, 2 + ui.ramExtra);

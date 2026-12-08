@@ -82,6 +82,13 @@ export function armorBonusOf(s, atk, tgt, los) {
   return { total: parts.reduce((a, p) => a + p.n, 0), parts };
 }
 
+// Known protection applies once to the blockable part of the entire volley.
+function volleyProtection(s, atk, tgt, attack, damage, unblockable) {
+  const armor = armorBonusOf(s, atk, tgt, { armorHexes: attack.shots[0].armorHexes ?? [] });
+  const absorbed = Math.min(damage, armor.total);
+  return { armor, absorbed, expected: damage - absorbed + unblockable, unblockable };
+}
+
 const rollN = (rng, n) => Array.from({ length: n }, () => rng.int(6)); // dice are stored as face indices (serializable)
 
 // Step 1: pay for the weapons and roll their dice. A volley is several weapons against ONE target; every weapon keeps its own
@@ -163,7 +170,9 @@ export function finishAttack(s, rng, events, act) {
   if (!tgt.isObject) events.push({ type: 'attack_done', attackerId: atk.id, targetId: tgt.id, flank: projection(tgt, atk.pos) === 'rear' && projection(tgt, act.startPos) === 'front' });
   if (turns > 0 && !tgt.isObject) s.turnQueue = { player: atk.owner, targetId: tgt.id, sourceId: atk.id, turns };   // the attacker chooses AFTER the damage is done
   // forest: the armor it gives is counted first (it still protects against the shot that sets it on fire), then it burns
-  const bonusArmor = armorBonusOf(s, atk, tgt, { armorHexes: A.shots[0].armorHexes ?? [] }).total;
+  const protection = volleyProtection(s, atk, tgt, A, totalDmg, totalUnb);
+  const bonusArmor = protection.armor.total;
+  events.push({ type: 'volley_protection', targetId: tgt.id, ...protection });
   discardAttached(s, atk, 'arcCard', events);
   discardAttached(s, atk, 'cockpitCard', events);
   const fires = igniterDice(A.shots);
@@ -358,11 +367,9 @@ export function volleyBreakdown(s) {
   let dmg = 0, unb = 0; const results = [], events = [];
   for (const shot of A.shots) { const r = resolveShot(c, atk, tgt, shot, c.activation); dmg += r.dmg; unb += r.unblockable; results.push({ ...r, wid: shot.wid }); }
   const cut = missileCuts(A, results, events);
-  return { dmg: dmg - cut, unb, raw: dmg, turns: volleyTurns(tgt, results), results, events };
+  return { protection: volleyProtection(c, atk, tgt, A, dmg - cut, unb), dmg: dmg - cut, unb, raw: dmg, turns: volleyTurns(tgt, results), results, events };
 }
-export function volleyDamage(s, act) {
-  const c = structuredClone(s), A = c.activation.attack, atk = c.mechs[A.attackerId], tgt = targetOf(c, A.targetId);
-  let dmg = 0, unb = 0, turns = 0; const results = [];
-  for (const shot of A.shots) { const r = resolveShot(c, atk, tgt, shot, c.activation); dmg += r.dmg; unb += r.unblockable; results.push(r); }
-  return { dmg: dmg - missileCuts(A, results), unb, turns: volleyTurns(tgt, results) };
+export function volleyDamage(s) {
+  const { dmg, unb, turns, protection } = volleyBreakdown(s);
+  return { dmg, unb, turns, expected: protection.expected };
 }
