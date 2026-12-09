@@ -17,6 +17,7 @@ export function onClick(e) {
   else if (t.dataset.skill) send({ type: 'BUY_SKILL', pos: +t.dataset.skill });
   else if (t.dataset.chip) { if (!a.pool.find((p) => p.id === t.dataset.chip).spent) { ui.sel.has(t.dataset.chip) ? ui.sel.delete(t.dataset.chip) : ui.sel.add(t.dataset.chip); refresh(); } }
   else if (t.dataset.imode) { ui.inputMode = t.dataset.imode; saveInput(); if ($('settings').style.display === 'block') renderSettings(); refresh(); }
+  else if (t.dataset.conv === 'cataphract') { ui.conv = null; send({ type: 'CONVERT', kind: 'cataphract', pipIds: [...ui.sel], to: 'armor' }); }
   else if (t.dataset.conv) { ui.conv = t.dataset.conv; refresh(); }
   else if (t.dataset.to) { const k = ui.conv; ui.conv = null; send({ type: 'CONVERT', kind: k, pipIds: [...ui.sel], to: t.dataset.to }); }
   else if (t.dataset.die) { const [si, k, i] = t.dataset.die.split(':'), act = corrAction('reroll', { shot: +si, group: k, index: +i }); if (act) send(act); }

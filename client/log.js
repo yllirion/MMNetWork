@@ -53,6 +53,7 @@ export function logEvent(e) {
     attached_discarded: () => `🃏 ${n(e.mechId)} сбрасывает ${skillCard(e.card).name}`,
     arc_restricted: () => `🃏 ${n(e.mechId)} получает Target Arm Actuator до следующей атаки`,
     arc_restored: () => `🃏 ${n(e.mechId)} сбрасывает Target Arm Actuator · обычная арка восстановлена`,
+    cataphract: () => `🃏 CATAPHRACT · ${n(e.mechId)} получает +${e.added} ${mini('icon_armor', 'бонусная броня', 'pi')}`,
     fresh: () => `🃏 FRESH · ${n(e.mechId)} ${e.removed ? `снимает 1 ${mini(TOK.overheat, 'overheat', 'pi')}` : `получает 1 ${mini(TOK.cooling, 'охлаждение', 'pi')}`}`,
     skill_effect: () => `🃏 ${n(e.mechId)}: ${e.color ? `+ куб пилотирования ${mini(e.color, e.color, "pi")} (как от замены)` : `+${e.virtual} ${mini('tok_virtual_evade', 'virtual evade', 'pi')}`}`,
     skill_bought: () => `🃏 ${pl(e.player, 'игрок')} (${n(e.mechId)}) покупает навык ${skillCard(e.card)?.name ?? '№' + e.card} за ${e.cost} evade (свободно ${e.evadeLeft}; жетоны меха остаются)`,

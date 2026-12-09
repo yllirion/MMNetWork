@@ -15,6 +15,7 @@ export const SKILL_CARDS = {
   8: { id: 'arm_actuator', image: 'ARM.jpg', name: 'Target Arm Actuator', onHit: 'attach', slot: 'arcCard', text: 'При попадании ограничивает арку следующей атаки цели. Первые два гекса — прямо, затем полоса шириной в три ряда.' },
   9: { id: 'leg_actuator', image: 'LEG.jpg', name: 'Target Leg Actuator', onHit: 'attach', slot: 'legCard', text: 'При попадании цель получает карту. Первый шаг, поворот, таран или удар оружием ближнего боя стоит на 1 ДД больше.' },
   10: { id: 'cockpit', image: 'CPT.jpg', name: 'Target Cockpit', onHit: 'attach', slot: 'cockpitCard', text: 'При попадании цель получает карту. Цель её следующей атаки получает +1 брони.' },
+  11: { id: 'cataphract', image: 'CATAPHRACT.jpg', name: 'CATAPHRACT', text: 'Меняй кубы пилотирования на бонусную броню. Каждый куб даёт +1 брони до начала следующей активации этого меха.' },
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 const shuffle = (rng, a) => { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };

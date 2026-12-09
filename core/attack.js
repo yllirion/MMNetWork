@@ -76,6 +76,7 @@ function attackLine(s, atk, tgt, w) {
 export function armorBonusOf(s, atk, tgt, los) {
   const parts = atk.cockpitCard ? [{ n: 1, where: 'cockpit' }] : [];
   if (tgt.isObject) return { total: parts.length, parts };
+  if (tgt.cataphractArmor) parts.push({ n: tgt.cataphractArmor, where: 'cataphract' });
   const own = TERRAIN[getCell(s.map, tgt.pos).terrain];
   if (own.armor) parts.push({ n: own.armor, terrain: getCell(s.map, tgt.pos).terrain, where: 'target' });
   for (const k of new Set(los.armorHexes)) parts.push({ n: los.armorHexes.filter((x) => x === k).length * TERRAIN[k].armor, terrain: k, where: 'line' });
@@ -311,7 +312,9 @@ export function shotPreview(s, atk, tgt, w) {
       const water = (TERRAIN[getCell(s.map, tgt.pos).terrain].waterLaser ?? 0) * tgt.overheat;
       const terr = tgt.isObject ? 0 : terrainArmorOf(s, tgt, los), near = !tgt.isObject && nearerEnemyInArc(s, atk, tgt) ? 1 : 0;
       const cockpit = atk.cockpitCard ? 1 : 0;
-      maxRange = Math.max(0, blindMax(atk, w) - los.fireHexes - los.fireTarget - water - terr - near - cockpit);
+      const armor = tgt.cataphractArmor ?? 0;
+      maxRange = Math.max(0, blindMax(atk, w) - los.fireHexes - los.fireTarget - water - terr - near - cockpit - armor);
+      if (armor) reachMods.push({ n: armor, what: 'CATAPHRACT' });
       if (cockpit) reachMods.push({ n: 1, what: 'Target Cockpit' });
       if (terr) reachMods.push({ n: terr, what: `бонус брони местности (лес, камни): ${terr}` });
       if (near) reachMods.push({ n: near, what: 'бонус брони: есть враг ближе в секторе' });

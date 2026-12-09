@@ -73,6 +73,7 @@ function activate({ s, rng, a, events }) {
   if (rankOf(m) !== s.turn.rank) fail('wrong class: smallest class goes first');
   let pilot = null;
   try { pilot = assignPilot(s, events, m, a.pilotId); } catch (e) { fail(e.message); }
+  m.cataphractArmor = 0;
   m.evade = 0; m.virtualEvade = 0;                 // temporary evade is removed at the start of activation
   if (m.shutdown) { m.shutdown = false; events.push({ type: 'restarted', mechId: m.id }); }   // a shut-down mech powers up again
   s.activation = {
@@ -127,6 +128,7 @@ function finalizeRoll(m, act) {
 }
 
 export const CONVERSIONS = {
+  cataphract: { n: 1, skill: 'cataphract', to: ['armor'] },
   triple:   { n: 3 },                                                                  // any class
   any1:     { n: 1, limit: 'anyToChoice' },                                            // Medium
   pair:     { n: 2, limit: 'pairToChoice' },                                           // Heavy
@@ -139,8 +141,8 @@ export const CONVERSIONS = {
 function convert({ s, a, events }) {
   const { act, m } = inActivation(s, a, 'PLAY');
   const c = CONVERSIONS[a.kind] ?? fail('unknown conversion');
-  if (!['laser', 'ballistic', 'missile', 'jumpjet', 'move'].includes(a.to)) fail('bad target color');
-  if (c.to && !c.to.includes(a.to)) fail('this conversion cannot produce that color');
+  if (c.skill && !s.hands[m.owner].some(card => skillCard(card)?.id === c.skill)) fail('skill has not been purchased');
+  if (!(c.to ?? ['laser', 'ballistic', 'missile', 'jumpjet', 'move']).includes(a.to)) fail('this conversion cannot produce that color');
   const len = (a.pipIds ?? []).length;
   if (!len || len % c.n) fail(`needs a multiple of ${c.n} pip(s)`);
   const times = len / c.n;
@@ -158,6 +160,12 @@ function convert({ s, a, events }) {
   if (c.from && !picked.every((p) => c.from.includes(p.color))) fail('wrong source color');
   if (c.n === 1 && picked[0].color === a.to) fail('conversion must change the value');
   spend(picked);
+  if (a.kind === 'cataphract') {
+    for (const pip of picked) pip.usedForArmor = true;
+    m.cataphractArmor = (m.cataphractArmor ?? 0) + times;
+    events.push({ type: 'cataphract', mechId: m.id, added: times });
+    return;
+  }
   for (let i = 0; i < times; i++) {
     const pip = { id: newPipId(act), color: a.to, evade: false, spent: false, origin: 'converted' };
     act.pool.push(pip);

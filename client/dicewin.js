@@ -84,7 +84,7 @@ export function renderDice() {
   const expected = protection?.expected ?? total.dmg + total.unb;
   if (protection?.armor.total) {
     const sources = protection.armor.parts.map(part => {
-      const source = part.terrain ? `${TNAME[part.terrain]} · ${ARMOR_PART[part.where]}` : part.where === 'cockpit' ? 'Target Cockpit' : ARMOR_PART.nearer;
+      const source = part.terrain ? `${TNAME[part.terrain]} · ${ARMOR_PART[part.where]}` : ARMOR_PART[part.where];
       return `${source} +${part.n}`;
     });
     h += `<div class="dsub">${ARMI} Бонусная броня: −${protection.absorbed} урона <small>(${sources.join(', ')})</small></div>`;

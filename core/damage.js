@@ -138,7 +138,7 @@ export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
     const ams = amsRoll(rng, amsSources(s, m, t, 'srm'));
     const afterDefense = missileDamageAfterDefense(dmg, t.id, 'srm', evade + virt, 0, ams, events);
     const damage = detonationAfterCover(events, t.id, afterDefense, cover);
-    resolveHit(s, rng, events, { sourceId: m.id, target: t, damage, bonusArmor: terrainArmor, rear: projection(t, m.pos) === 'rear', allowDecision: false });
+    resolveHit(s, rng, events, { sourceId: m.id, target: t, damage, bonusArmor: terrainArmor + (t.cataphractArmor ?? 0), rear: projection(t, m.pos) === 'rear', allowDecision: false });
   }
 }
 export { distance, key };

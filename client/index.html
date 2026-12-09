@@ -62,6 +62,7 @@ button{background:var(--box);color:var(--fg);border:1px solid var(--line);border
 button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.4;cursor:default}button.on{border-color:var(--acc);background:#f0b42922}
 .chip{display:inline-block;padding:2px;margin:2px;border:3px solid #9db4cf;border-radius:9px;cursor:pointer;user-select:none;line-height:0}
 .chip img{width:46px;height:46px;border-radius:6px}.chip.conv{border-style:dashed}button img{width:26px;height:26px;vertical-align:middle;border-radius:4px}
+.chip.armored{position:relative;cursor:default}.chip.armored img:first-child{opacity:.3}.chip img.armor-overlay{position:absolute;width:52%;height:52%;inset:0;margin:auto;object-fit:contain}
 .chip.spent{opacity:.3}.chip.sel{border-color:var(--acc)}
 #log{max-height:230px;overflow:auto;font:12px/1.45 ui-monospace,monospace}#log div{border-bottom:1px solid var(--line);padding:1px 0}
 

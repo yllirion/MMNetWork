@@ -74,7 +74,7 @@ export function applyMineFace(s, rng, events, p, t, choice) {
     case 'overheat': events.push({ type: 'overheat_token', mechId: t.id, why: 'mine', n: 1 }); addOverheat(s, rng, events, t, 1); igniteForest(s, rng, events, t.pos, 'mine'); break;
     case 'blind': addBlind(t, 1, events, 'mine'); break;
     case 'anchor': t.anchor++; events.push({ type: 'anchor_token', mechId: t.id, n: t.anchor, why: 'mine' }); break;
-    case 'damage3': resolveHit(s, rng, events, { sourceId: null, target: t, damage: 3, rear: false }); break;       // blockable: armor roll, the defender may eject
+    case 'damage3': resolveHit(s, rng, events, { sourceId: null, target: t, damage: 3, bonusArmor: t.cataphractArmor ?? 0, rear: false }); break;       // blockable: armor roll, the defender may eject
     case 'unblock1': resolveHit(s, rng, events, { sourceId: null, target: t, damage: 0, unblockable: 1, rear: false }); break;
     case 'turn2': s.turnQueue = { player: p.player, targetId: t.id, sourceId: null, turns: 2 }; break;               // the mine owner turns the mech by up to 2 × 60°
   }
