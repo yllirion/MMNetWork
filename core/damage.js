@@ -11,7 +11,7 @@ import { checkLine, projection } from './los.js';
 import { igniteForest } from './forest.js';
 import { pilotFate } from './pilots.js';
 import { RULES } from './rules.js';
-import { getCell, mechAt, rankOf, systemsOn } from './state.js';
+import { addBlind, getCell, mechAt, rankOf, systemsOn } from './state.js';
 
 export function armorRoll(rng, mech, rear) {
   const faces = CLASSES[mech.cls].armor;
@@ -131,7 +131,7 @@ export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
     }
     const t = mechAt(s, n);
     if (!t || t.status !== 'active') continue;
-    t.blind = (t.blind ?? 0) + rankOf(m); events.push({ type: 'blind', mechId: t.id, n: t.blind, added: rankOf(m) });
+    addBlind(t, rankOf(m), events, 'detonation');
     const dmg = rollDetonation(rng, events, m, t.id);
     const { fireTarget } = checkLine(s, m.pos, t.pos);
     const { evade, virt } = effectiveEvade(t, fireTarget + (weatherOf(s).fire ?? 0), true);

@@ -1,3 +1,4 @@
+import { RULES } from './rules.js';
 import { CLASSES } from './data/classes.js';
 import { TERRAIN } from './data/terrain.js';
 import { key, neighbors, offsetToAxial } from './hex.js';
@@ -9,6 +10,12 @@ export function victoryPoints(s, player) {
     if (mech.owner !== player && (mech.status === 'disabled' || mech.status === 'destroyed')) points += rankOf(mech);
   }
   return points;
+}
+export function addBlind(mech, amount, events, why) {
+  const before = mech.blind ?? 0;
+  mech.blind = Math.min(RULES.maxBlind, before + amount);
+  const added = mech.blind - before;
+  if (added > 0) events.push({ type: 'blind', mechId: mech.id, n: mech.blind, added, why });
 }
 export const getCell = (map, h) => map.cells[key(h)];
 export const mechAt = (s, pos, exceptId) =>
@@ -62,7 +69,7 @@ export function makeMech(spec) {
     ...(spec.heatCapacity != null ? { heatCapacity: spec.heatCapacity } : {}),
     coolers: spec.coolers ?? 'standard',            // 'standard' | 'compact' | 'double'
     damage: 0, crits: { control: 0, armor: 0, cooling: 0 },
-    overheat: 0, coolingTokens: 0, evade: 0, virtualEvade: 0, anchor: 0, blind: spec.blind ?? 0,
+    overheat: 0, coolingTokens: 0, evade: 0, virtualEvade: 0, anchor: 0, blind: Math.min(RULES.maxBlind, spec.blind ?? 0),
     activated: false, status: 'active',             // active | disabled | destroyed
     shutdown: false,
   };

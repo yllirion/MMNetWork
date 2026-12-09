@@ -1,7 +1,7 @@
 // Data-driven weapons. dice: how many dice of each type. pips: pilot-die colors needed to fire.
 const W = (o) => ({ minRange: 1, maxRange: 9, ...o });
 const lrm = (n) => W({ sub: 'lrm', kind: 'missile', pips: ['missile'], dice: { missile: n }, minRange: 6 });
-const srm = (n) => W({ sub: 'srm', kind: 'missile', pips: ['missile'], dice: { missile: n }, maxRange: 5 }); // maxRange 5 = ASSUMPTION
+const srm = (n) => W({ sub: 'srm', kind: 'missile', pips: ['missile'], dice: { missile: n } });
 export const WEAPONS = {
   laser_s: W({ kind: 'energy', pips: ['laser'], dice: { energy: 1 } }),
   laser_m: W({ kind: 'energy', pips: ['laser'], dice: { energy: 2 } }),

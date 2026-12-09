@@ -1,3 +1,5 @@
+import { addBlind } from './state.js';
+
 // Weather. A deck of 25 cards is shuffled at the start of the game; at the start of every round one card is drawn and becomes
 // the weather of the round. "No change" keeps the weather of the previous round (discard and draw again in round 1). Replaced weather cards
 // and played "no change" cards go to the discard, which is shuffled into a new deck when the deck runs out.
@@ -35,5 +37,5 @@ export function weatherRoundStart(s, rng, events) {
 function applyRoundEffects(s, events) {
   const w = weatherOf(s);
   for (const m of Object.values(s.mechs)) m.weatherVirtual = w.virtual ?? 0;           // read by evadeOf
-  if (w.blind) for (const m of Object.values(s.mechs)) if (m.status === 'active') { m.blind = (m.blind ?? 0) + w.blind; events.push({ type: 'blind', mechId: m.id, n: m.blind, added: w.blind, why: 'weather' }); }
+  if (w.blind) for (const m of Object.values(s.mechs)) if (m.status === 'active') addBlind(m, w.blind, events, 'weather');
 }

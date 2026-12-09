@@ -4,7 +4,7 @@ import { distance, key, neighbors } from './hex.js';
 import { addOverheat } from './heat.js';
 import { igniteForest } from './forest.js';
 import { resolveHit } from './damage.js';
-import { getCell, mechAt } from './state.js';
+import { addBlind, getCell, mechAt } from './state.js';
 
 // MINES. A mine is a speed-1, light-class object that belongs to a player. Any damage destroys it. State: `activated` = it was placed / moved
 // this round and cannot be moved again (ASSUMPTION: the design text says both "round start → activated" and "only NOT activated mines move";
@@ -72,7 +72,7 @@ export function applyMineFace(s, rng, events, p, t, choice) {
   if (t.status !== 'active') return;
   switch (face) {
     case 'overheat': events.push({ type: 'overheat_token', mechId: t.id, why: 'mine', n: 1 }); addOverheat(s, rng, events, t, 1); igniteForest(s, rng, events, t.pos, 'mine'); break;
-    case 'blind': t.blind = (t.blind ?? 0) + 1; events.push({ type: 'blind', mechId: t.id, n: t.blind, added: 1, why: 'mine' }); break;
+    case 'blind': addBlind(t, 1, events, 'mine'); break;
     case 'anchor': t.anchor++; events.push({ type: 'anchor_token', mechId: t.id, n: t.anchor, why: 'mine' }); break;
     case 'damage3': resolveHit(s, rng, events, { sourceId: null, target: t, damage: 3, rear: false }); break;       // blockable: armor roll, the defender may eject
     case 'unblock1': resolveHit(s, rng, events, { sourceId: null, target: t, damage: 0, unblockable: 1, rear: false }); break;

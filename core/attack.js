@@ -41,6 +41,7 @@ export function validateAttack(s, atk, tgt, w) {
     maxRange -= (TERRAIN[getCell(s.map, tgt.pos).terrain].waterLaser ?? 0) * tgt.overheat; // target standing in (deep) water
     maxRange -= laserArmorCut(s, atk, tgt, los);    // forest / rocks / nearer enemy: −1 range per point of armor bonus
   }
+  if (w.sub === 'srm' && bandOf(dist) === 'long' && dist <= w.maxRange) fail('На дальней дистанции SRM наносят 0 урона, выстрел невозможен');
   if (dist < w.minRange || dist > maxRange) fail(`out of range: ${dist} (allowed ${w.minRange}-${maxRange})`);
   if (isBallisticRange(w)) {                              // evade / virtual evade / cover can push the target beyond the weapon range
     const eff = stretchOf(tgt, w, dist, los.fireHexes + los.fireTarget, los.maxCover).ballisticRange;

@@ -26,7 +26,7 @@ export function mechCard(m) {
   const bar = Array.from({ length: segs }, (_, i) => `<i class="${i < cap ? 'cap' : ''} ${i < gen ? (i < cap ? 'fill' : 'over') : ''}"></i>`).join('');
   const weapons = m.weapons.map((w) => {
     const def = WEAPONS[w.type], fired = on?.fired.includes(w.id), paid = !fired && on && Object.values(on.mass).some((x) => x.weapons.includes(w.id));
-    return { state: fired ? 'used' : paid ? 'paid' : on ? 'ready' : '', tip: fired ? 'задействовано' : paid ? 'оплачено массовой активацией' : on ? 'готово' : '', html: `<b>${esc(wname(w.type))}</b> ${costIcons(def, m)}<small>${def.minRange}–${def.maxRange} гекс.</small>` };
+    return { state: fired ? 'used' : paid ? 'paid' : on ? 'ready' : '', tip: fired ? 'задействовано' : paid ? 'оплачено массовой активацией' : on ? 'готово' : '', html: `<b>${esc(wname(w.type))}</b> ${costIcons(def, m)}<small>${def.minRange}–${def.maxRange} гекс.${def.sub === 'srm' ? ' · огонь только на ближней и средней дистанции' : ''}</small>` };
   });
   const act1 = (used, html, tip) => ({ state: !live ? 'off' : on ? (used ? 'used' : 'ready') : '', tip: !live ? 'отключено (экстренное отключение)' : on ? (used ? 'задействовано' : 'готово') : tip, html });
   const pass = (html, tip) => ({ state: live ? 'ready' : 'off', tip: live ? tip : 'отключено (экстренное отключение)', html });

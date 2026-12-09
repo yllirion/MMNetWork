@@ -14,6 +14,7 @@ export const RULES = {
   buildingDamageAccumulates: false, // OPEN: the doc says building damage does not accumulate → 4 damage in ONE attack needed
   ignoreEvadeCorrection: false,   // hidden in the UI: spending a correction to ignore one evade token (engine mode 'ignoreEvade' is kept)
   gaMaxRadius: Infinity,          // GA radius: any distance (no upper limit)
+  maxBlind: 4,
   blindRangePenalty: 2,           // each blind token shortens the maximum range by 2
   anchorStacks: true,             // OPEN: every anchor token adds +1 to the price of each action (false: +1 total while at least one token is on)
 };

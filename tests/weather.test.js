@@ -80,3 +80,14 @@ test('perfect visibility ignores one relevant miss mark per ballistic weapon', (
   s.weather.current = 'normal';
   assert.deepEqual(results(), [true, true, true, true, true, true]);
 });
+
+test('dust grants only the remaining blind tokens up to four', () => {
+  const s = pair('dust');
+  s.mechs.a1.blind = 3;
+  s.mechs.b1.blind = 4;
+  const events = [];
+  weatherRoundStart(s, null, events);
+  assert.equal(s.mechs.a1.blind, 4);
+  assert.equal(s.mechs.b1.blind, 4);
+  assert.deepEqual(events.filter(e => e.type === 'blind').map(e => [e.mechId, e.added]), [['a1', 1]]);
+});

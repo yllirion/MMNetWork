@@ -702,3 +702,30 @@ test('expected volley damage deducts known armor once, preserving unblockable da
     assert.equal(result.events.find(e => e.type === 'armor')?.through ?? 0, expected);
   }
 });
+
+test('SRM use base reach 9 for blind but cannot fire in the long band', () => {
+  for (const [blind, dist, allowed] of [[2, 2, true], [2, 5, true], [0, 6, false], [0, 9, false], [3, 4, false], [4, 1, true], [4, 2, false]]) {
+    const s = playWith(game([
+      mech('a1', 1, 'medium', 4, 8, { blind, weapons: ['srm4'] }),
+      mech('b1', 2, 'medium', 4 + dist, 8),
+    ]), apply, 1, 'a1', ['missile']);
+    const preview = shotPreview(s, s.mechs.a1, s.mechs.b1, WEAPONS.srm4);
+    assert.equal(preview.ok, allowed);
+    if (dist >= 6) assert.match(preview.error, /0 урона/);
+    assert.equal(fireRaw(s, 'w0', ['d0']).ok, allowed);
+  }
+});
+
+test('dust, fire and virtual evade do not shorten SRM reach', () => {
+  const s = game([
+    mech('a1', 1, 'heavy', 4, 8, { weapons: ['ac10', 'srm4', 'srm4'] }),
+    mech('b1', 2, 'heavy', 6, 8),
+  ], { weather: 'dust', map: { terrain: [{ col: 5, row: 8, type: 'fire' }] } });
+  s.mechs.b1.virtualEvade = 1;
+  for (const w of s.mechs.a1.weapons) {
+    const p = shotPreview(s, s.mechs.a1, s.mechs.b1, WEAPONS[w.type]);
+    assert.equal(p.ok, true, p.error);
+    assert.equal(p.maxRange, 5);
+    assert.equal(p.eff, w.type === 'ac10' ? 5 : 2);
+  }
+});
