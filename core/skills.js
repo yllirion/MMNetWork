@@ -2,7 +2,9 @@
 // Track position i (0 = top) has cost SKILLS.costs[i]; null = "X" (cannot be bought). The track is shared by both players.
 export const SKILLS = { total: 23, track: 10, costs: [2, 3, 4, 5, 6, 7, 8, 9, 10, null] };   // ASSUMPTION: costs rise by 1 from 2, the 10th card is X
 
-// Real skill cards (one of each in the deck for now); the other card numbers are still blank placeholders.
+const CATAPHRACT = { id: 'cataphract', image: 'CATAPHRACT.jpg', name: 'CATAPHRACT', text: 'Меняй кубы пилотирования на бонусную броню. Каждый куб даёт +1 брони до начала следующей активации этого меха.' };
+
+// Named skill cards; the other card numbers are still blank placeholders.
 // EXTRA B / L / M / R: a "converted" pilot die of that colour (cannot be converted again); EXTRA E: +1 virtual evade.
 export const SKILL_CARDS = {
   1: { id: 'extra_b', name: 'EXTRA B', pip: 'ballistic', text: 'куб пилотирования ballistic (как полученный заменой)' },
@@ -15,7 +17,9 @@ export const SKILL_CARDS = {
   8: { id: 'arm_actuator', image: 'ARM.jpg', name: 'Target Arm Actuator', onHit: 'attach', slot: 'arcCard', text: 'При попадании ограничивает арку следующей атаки цели. Первые два гекса — прямо, затем полоса шириной в три ряда.' },
   9: { id: 'leg_actuator', image: 'LEG.jpg', name: 'Target Leg Actuator', onHit: 'attach', slot: 'legCard', text: 'При попадании цель получает карту. Первый шаг, поворот, таран или удар оружием ближнего боя стоит на 1 ДД больше.' },
   10: { id: 'cockpit', image: 'CPT.jpg', name: 'Target Cockpit', onHit: 'attach', slot: 'cockpitCard', text: 'При попадании цель получает карту. Цель её следующей атаки получает +1 брони.' },
-  11: { id: 'cataphract', image: 'CATAPHRACT.jpg', name: 'CATAPHRACT', text: 'Меняй кубы пилотирования на бонусную броню. Каждый куб даёт +1 брони до начала следующей активации этого меха.' },
+  11: CATAPHRACT,
+  12: CATAPHRACT,
+  13: CATAPHRACT,
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 const shuffle = (rng, a) => { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };

@@ -16,6 +16,7 @@ export const fmtDie = { energy: (i) => ENERGY_DIE[i] + '🌡', ballistic: (i) =>
 export const weaponMinis = (rolls) => Object.entries(rolls).flatMap(([k, v]) => v.map((i) => mini(WIMG[k](i), fmtDie[k](i)))).join('');
 // «игрок N» in the colour of that player
 const pl = (p, word = 'игрок') => `<span class="p${p}">${word} ${p}</span>`;
+const cardName = (card) => esc(skillCard(card)?.name ?? '№' + card);
 export function logEvent(e) {
   const s = st();
   const n = (id) => { const o = targetOf(s, id)?.owner; return o ? `<span class="p${o}">${name(id)}</span>` : name(id); };   // mech names in the colour of their player
@@ -49,22 +50,22 @@ export function logEvent(e) {
     ams: () => `🛰 AMS цели (${e.sub.toUpperCase()}): ${weaponMinis({ ballistic: e.faces })} −${e.cut} урона ракет`,
     target_turned: () => e.steps ? `↻ ${n(e.mechId)} повёрнут: ${e.flip ? '180°' : e.steps * 60 + '°'}${e.unblockable ? `, +${e.unblockable} неблокируемого урона` : ''}` : `${n(e.mechId)} не повёрнут`,
     star: () => `★ ${pl(e.player, 'игрок')} получает звезду: <b>${XP_RU[e.kind]}</b> (${n(e.mechId)}), всего ${e.total}`,
-    skill_attached: () => `🃏 ${n(e.mechId)} получает ${skillCard(e.card).name}`,
-    attached_discarded: () => `🃏 ${n(e.mechId)} сбрасывает ${skillCard(e.card).name}`,
+    skill_attached: () => `🃏 ${n(e.mechId)} получает ${cardName(e.card)}`,
+    attached_discarded: () => `🃏 ${n(e.mechId)} сбрасывает ${cardName(e.card)}`,
     arc_restricted: () => `🃏 ${n(e.mechId)} получает Target Arm Actuator до следующей атаки`,
     arc_restored: () => `🃏 ${n(e.mechId)} сбрасывает Target Arm Actuator · обычная арка восстановлена`,
     cataphract: () => `🃏 CATAPHRACT · ${n(e.mechId)} получает +${e.added} ${mini('icon_armor', 'бонусная броня', 'pi')}`,
     fresh: () => `🃏 FRESH · ${n(e.mechId)} ${e.removed ? `снимает 1 ${mini(TOK.overheat, 'overheat', 'pi')}` : `получает 1 ${mini(TOK.cooling, 'охлаждение', 'pi')}`}`,
-    skill_effect: () => `🃏 ${n(e.mechId)}: ${e.color ? `+ куб пилотирования ${mini(e.color, e.color, "pi")} (как от замены)` : `+${e.virtual} ${mini('tok_virtual_evade', 'virtual evade', 'pi')}`}`,
-    skill_bought: () => `🃏 ${pl(e.player, 'игрок')} (${n(e.mechId)}) покупает навык ${skillCard(e.card)?.name ?? '№' + e.card} за ${e.cost} evade (свободно ${e.evadeLeft}; жетоны меха остаются)`,
+    skill_effect: () => `🃏 ${cardName(e.card)} · ${n(e.mechId)}: ${e.color ? `+ куб пилотирования ${mini(e.color, e.color, "pi")} (как от замены)` : `+${e.virtual} ${mini('tok_virtual_evade', 'virtual evade', 'pi')}`}`,
+    skill_bought: () => `🃏 ${pl(e.player, 'игрок')} (${n(e.mechId)}) покупает навык ${cardName(e.card)} за ${e.cost} evade (свободно ${e.evadeLeft}; жетоны меха остаются)`,
     mine_placed: () => `${n(e.mechId)} ставит мину`, mine_moved: () => `${n(e.mechId)} двигает мину`,
     forest_burns: () => `🔥 лес (${e.hex.q},${e.hex.r}) загорелся — ${{ energy: 'энергетический куб 2/3 тепла', flamer: 'огнемёт', mine: 'мина: overheat', explosion: 'взрыв меха' }[e.why] ?? e.why}`,
     mine_removed: () => `мина ${pl(e.owner, 'игрока')} уничтожена (${{ fire: 'сгорела в огне', shot: 'по ней попали', explosion: 'взрыв соседнего меха' }[e.why] ?? e.why})`,
     mine_detonation: () => `💥 мина ${pl(e.owner, 'игрока')} детонирует под ${n(e.targetId)}: кубы ${e.faces.map((f) => `<img class="pi" src="${img(MINE_FACE_IMG[f])}" alt="${f}">`).join(' ')}`,
     mine_effect: () => `мина → ${n(e.targetId)}: <img class="pi" src="${img(MINE_FACE_IMG[e.face])}" alt=""> ${MINE_FACE_TXT[e.face]}`,
     anchor_token: () => `${n(e.mechId)} получает ${mini(TOK.anchor, 'anchor', 'pi')} (мина), всего ${e.n}`,
-    skills_expired: () => `🃏 навыки ${pl(e.player, 'игрока')} на одну активацию: ${e.cards.map((c) => '№' + c).join(', ')} уходят в сброс`,
-    skill_discarded: () => `🃏 навык №${e.card} уходит в сброс`, skills_refilled: () => `🃏 трек навыков: ${e.shifted ? 'карты сдвинуты вверх' : ''}${e.dealt.length ? (e.shifted ? ', ' : '') + 'сдано ' + e.dealt.map((c) => '№' + c).join(', ') : ''}`, skills_reshuffled: () => `🃏 колода пуста: сброс перемешан в новую колоду (${e.size})`,
+    skills_expired: () => `🃏 навыки ${pl(e.player, 'игрока')} на одну активацию: ${e.cards.map(cardName).join(', ')} уходят в сброс`,
+    skill_discarded: () => `🃏 навык ${cardName(e.card)} уходит в сброс`, skills_refilled: () => `🃏 трек навыков: ${e.shifted ? 'карты сдвинуты вверх' : ''}${e.dealt.length ? (e.shifted ? ', ' : '') + 'сдано ' + e.dealt.map(cardName).join(', ') : ''}`, skills_reshuffled: () => `🃏 колода пуста: сброс перемешан в новую колоду (${e.size})`,
     cooling_used: () => `🌡 ${n(e.mechId)} расходует ${mini(TOK.cooling, 'Охлаждение', 'pi')} при входе в огонь`,
     heat_control: () => {
       const token = mini(TOK.overheat, 'Жетон перегрева', 'pi');

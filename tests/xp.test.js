@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { awardXp } from '../core/xp.js';
-import { initSkills, skillsRefill, skillsRoundStart, SKILLS } from '../core/skills.js';
+import { initSkills, skillCard, skillsRefill, skillsRoundStart, SKILLS } from '../core/skills.js';
 import { CLASSES } from '../core/data/classes.js';
 import { applyDamageFaces, destroyMech } from '../core/damage.js';
 import { makeRng } from '../core/rng.js';
@@ -17,6 +17,7 @@ test('skills: 23 unique cards, 10 on the track, 13 in the deck', () => {
   assert.equal(s.skills.track.length, 10);
   assert.equal(s.skills.deck.length, SKILLS.total - 10);
   assert.deepEqual([...s.skills.track, ...s.skills.deck].sort((a, b) => a - b), Array.from({ length: 23 }, (_, i) => i + 1));
+  assert.equal([...s.skills.track, ...s.skills.deck].filter(card => skillCard(card)?.id === 'cataphract').length, 3);
   assert.equal(SKILLS.costs[0], 2); assert.equal(SKILLS.costs[9], null);   // the 10th card is "X"
 });
 
