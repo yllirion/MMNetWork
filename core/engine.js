@@ -9,7 +9,7 @@ import { dirTo, distance, neighbor, mod6 } from './hex.js';
 import { actionsAvailable, actionsFor, cannotOccupy, planStep, enterCost, legTax, moveTax, anchorTax, weaponMoveCost, jumpPipCost } from './movement.js';
 import { MINE_PIPS, MINE_SPEED, applyMineFace, detonateMine, mineAt, mineBurns, mineCannotEnter, mineStepCost, mineTargetId, newMine, removeMine, stepOnMine } from './mines.js';
 import { makeRng } from './rng.js';
-import { discardAttached, initSkills, skillsRefill, shotSkills, SKILLS, skillCard } from './skills.js';
+import { canRepair, fortressCardInHand, discardAttached, initSkills, skillsRefill, shotSkills, SKILLS, skillCard } from './skills.js';
 import { awardXp } from './xp.js';
 import { assignPilot, initPilots, pilotFate } from './pilots.js';
 import { initWeather, weatherOf, weatherRoundStart } from './weather.js';
@@ -237,6 +237,18 @@ function buySkill({ s, a, events }) {
   if (sc?.onHit) (act.readySkills ??= {})[pos] = card;
   if (sc?.pip) { const pip = { id: newPipId(act), color: sc.pip, evade: false, spent: false, origin: 'converted', from: sc.id }; act.pool.push(pip); events.push({ type: 'skill_effect', mechId: m.id, card, pip: pip.id, color: sc.pip }); }
   if (sc?.virtual) { m.virtualEvade += sc.virtual; events.push({ type: 'skill_effect', mechId: m.id, card, virtual: sc.virtual }); }
+}
+
+function repairWithFortress({ s, a, events }) {
+  const { m } = inActivation(s, a, 'PLAY');
+  const card = fortressCardInHand(s, m.owner);
+  if (card == null || m.status !== 'active' || !canRepair(m, a.system)) fail('repair unavailable');
+  if (a.system === 'hit') m.damage--;
+  else m.crits[a.system]--;
+  const hand = s.hands[m.owner];
+  hand.splice(hand.indexOf(card), 1);
+  s.skills.discard.push(card);
+  events.push({ type: 'fortress_repair', mechId: m.id, card, system: a.system });
 }
 
 function selectShotSkill({ s, a }) {
@@ -563,7 +575,7 @@ function checkWinner(s, events) {
 const HANDLERS = {
   ACTIVATE: activateThen, ROLL_PILOT: rollPilot, DISCARD_DICE: discardDice, EMERGENCY_SHUTDOWN: emergencyShutdown,
   CONVERT: convert, COMMIT_MOVE: commitMove, MOVE_STEP: moveStep, TURN: turnInPlace, VIRTUAL_EVADE: virtualEvadeMove,
-  USE_GA: useGa, BUY_SKILL: buySkill, SELECT_SHOT_SKILL: selectShotSkill, PLACE_MINE: placeMine, MOVE_MINE: moveMine, JUMP: jump, RAM: ram, USE_MASC: useMasc, MASS_ACTIVATE: massActivate, FIRE: fire, RESOLVE_DECISION: resolveDecision, END_ACTIVATION: endActivation, CORRECT: correct, RESOLVE_ATTACK: resolveAttackAction,
+  USE_GA: useGa, BUY_SKILL: buySkill, REPAIR_FORTRESS: repairWithFortress, SELECT_SHOT_SKILL: selectShotSkill, PLACE_MINE: placeMine, MOVE_MINE: moveMine, JUMP: jump, RAM: ram, USE_MASC: useMasc, MASS_ACTIVATE: massActivate, FIRE: fire, RESOLVE_DECISION: resolveDecision, END_ACTIVATION: endActivation, CORRECT: correct, RESOLVE_ATTACK: resolveAttackAction,
 };
 
 // Pure: returns { ok:true, state, events, usedRng } | { ok:false, error }. Input state is never mutated.
@@ -573,7 +585,7 @@ export function apply(state, action) {
     const h = HANDLERS[action.type] ?? fail(`unknown action ${action.type}`);
     if (s.winner !== null) fail('game is over');
     if (s.pending && action.type !== 'RESOLVE_DECISION') fail('a decision is pending');
-    if (s.activation?.attack && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL', 'BUY_SKILL'].includes(action.type)) fail('finish the current attack first');
+    if (s.activation?.attack && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL', 'BUY_SKILL', 'REPAIR_FORTRESS'].includes(action.type)) fail('finish the current attack first');
     const actorId = s.activation?.mechId ?? null;
     h({ s, rng, a: action, events });
     awardXp(s, events, actorId);

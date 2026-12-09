@@ -8,6 +8,7 @@ import { renderDice } from './dicewin.js';
 import { panel } from './panel.js';
 import { renderMech } from './mechcard.js';
 import { info } from './tooltip.js';
+import { renderFortress } from './fortress.js';
 import { renderWeather } from './windows.js';
 
 export function refresh() {
@@ -18,5 +19,5 @@ export function refresh() {
   if (ui.gaMode && !(a && a.phase === 'PLAY' && !a.attack && !st().pending && !a.gaUsed)) ui.gaMode = false;
   if (ui.jumpMode && !(a && a.phase === 'PLAY' && !a.attack && !st().pending && jumpBudget())) ui.jumpMode = false;
   if (!(st().pending?.type === 'TURN_TARGET')) ui.turnPrev = null;
-  computeLegal(); info(ui.hover); panel(); renderMech(); renderDice(); renderWeather(); draw();
+  computeLegal(); info(ui.hover); panel(); renderMech(); renderDice(); renderFortress(); renderWeather(); draw();
 }

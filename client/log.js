@@ -2,7 +2,7 @@
 import { CLASSES } from '../core/data/classes.js';
 import { ENERGY_DIE, BALLISTIC_DIE, MISSILE_DIE } from '../core/data/dice.js';
 import { $, esc, img, mini } from './dom.js';
-import { ARMOR_IMG, COOLER_RU, TNAME, DMG_IMG, FACE, MINE_FACE_IMG, MINE_FACE_TXT, TOK, WIMG, XP_RU, className, wname, wtype } from './labels.js';
+import { SYS_RU, ARMOR_IMG, COOLER_RU, TNAME, DMG_IMG, FACE, MINE_FACE_IMG, MINE_FACE_TXT, TOK, WIMG, XP_RU, className, wname, wtype } from './labels.js';
 import { WEATHER } from '../core/weather.js';
 import { skillCard } from '../core/skills.js';
 import { name, st } from './ui.js';
@@ -55,6 +55,7 @@ export function logEvent(e) {
     arc_restricted: () => `🃏 ${n(e.mechId)} получает Target Arm Actuator до следующей атаки`,
     arc_restored: () => `🃏 ${n(e.mechId)} сбрасывает Target Arm Actuator · обычная арка восстановлена`,
     cataphract: () => `🃏 CATAPHRACT · ${n(e.mechId)} получает +${e.added} ${mini('icon_armor', 'бонусная броня', 'pi')}`,
+    fortress_repair: () => `🃏 ${cardName(e.card)} · ${n(e.mechId)} снимает ${e.system === 'hit' ? '1 повреждение' : '1 уровень крита (' + SYS_RU[e.system] + ')'}`,
     fresh: () => `🃏 FRESH · ${n(e.mechId)} ${e.removed ? `снимает 1 ${mini(TOK.overheat, 'overheat', 'pi')}` : `получает 1 ${mini(TOK.cooling, 'охлаждение', 'pi')}`}`,
     skill_effect: () => `🃏 ${cardName(e.card)} · ${n(e.mechId)}: ${e.color ? `+ куб пилотирования ${mini(e.color, e.color, "pi")} (как от замены)` : `+${e.virtual} ${mini('tok_virtual_evade', 'virtual evade', 'pi')}`}`,
     skill_bought: () => `🃏 ${pl(e.player, 'игрок')} (${n(e.mechId)}) покупает навык ${cardName(e.card)} за ${e.cost} evade (свободно ${e.evadeLeft}; жетоны меха остаются)`,

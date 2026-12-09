@@ -17,6 +17,11 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-
 #info{display:none;position:absolute;z-index:5;max-width:min(430px,70%);pointer-events:none;font-size:12px;line-height:1.35;background:color-mix(in srgb,var(--box) var(--hint-alpha,80%),transparent);backdrop-filter:blur(2px);border:1px solid var(--line);border-radius:8px;padding:6px 9px;box-shadow:0 4px 18px #0006}#info p{margin:2px 0 5px}
 #stage{grid-area:1/2/3/3;position:relative;min-width:0;align-self:start}#roundrow{position:absolute;z-index:2;top:5px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:13px;font-weight:600;pointer-events:none}#roundrow>*{pointer-events:auto}#roundbar{margin:0;padding:2px 10px;font-size:13px;cursor:pointer;user-select:none;background:color-mix(in srgb,var(--box) 88%,transparent)}
 #stage{container-type:inline-size}
+#fortress{--card-width:min(138px,24cqw);position:absolute;z-index:6;width:var(--card-width);aspect-ratio:493/753;top:clamp(0px,calc(var(--mech-y) - var(--card-width)*.764),calc(100% - var(--card-width)*1.528));border-radius:6px;box-shadow:0 3px 12px #0008}
+#fortress img{width:100%;height:100%;display:block;border-radius:inherit}
+#fortress button{position:absolute;margin:0;padding:0;width:35%;height:23%;border:0;border-radius:16%;background:transparent;cursor:pointer}
+#fortress button:disabled{background:#4449;opacity:1;cursor:default}
+#fortress button:enabled:hover,#fortress button:focus-visible{outline:3px solid var(--acc);outline-offset:-2px}
 #roundrow{max-width:64%}#roundbar{white-space:normal;text-align:center}
 @container (max-width:660px){#roundrow{top:34px;width:calc(100% - 16px);max-width:none;justify-content:center}}
 #cv{box-sizing:border-box;display:block;width:100%;height:auto;background:var(--box);border:1px solid var(--line);border-radius:8px}
@@ -98,7 +103,7 @@ button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0
 <div id="pilotfly"></div>
 <div id="corner" class="box"><button id="btnSet" title="Настройки">⚙</button></div>
 <aside id="skills"></aside>
-<div id="stage"><img id="weatherScene" alt="" hidden><div id="weatherTitle"><span id="weatherRoundNumber"></span><span id="weatherRoundName"></span></div><div id="weather" class="box" title="погода: пока заготовка"><b>☁ Погода</b> <small>ясно · заготовка</small></div><div id="roundrow"><span id="st1"></span><div id="roundbar" class="box"></div><span id="st2"></span></div><div id="vp" class="box" title="Победные очки за выведенных мехов противника"><b>VP</b> · <span class="p1">И1 <b id="vp1">0</b></span> · <span class="p2">И2 <b id="vp2">0</b></span></div><canvas id="cv" width="990" height="850"></canvas><div id="info"></div><div id="dice"></div><div id="logwin"><h4>Лог боя <button id="logClose" title="Скрыть">✕</button></h4><div id="log"></div></div><div id="settings"></div></div>
+<div id="stage"><img id="weatherScene" alt="" hidden><div id="weatherTitle"><span id="weatherRoundNumber"></span><span id="weatherRoundName"></span></div><div id="weather" class="box" title="погода: пока заготовка"><b>☁ Погода</b> <small>ясно · заготовка</small></div><div id="roundrow"><span id="st1"></span><div id="roundbar" class="box"></div><span id="st2"></span></div><div id="vp" class="box" title="Победные очки за выведенных мехов противника"><b>VP</b> · <span class="p1">И1 <b id="vp1">0</b></span> · <span class="p2">И2 <b id="vp2">0</b></span></div><canvas id="cv" width="990" height="850"></canvas><div id="info"></div><div id="dice"></div><div id="fortress" role="group" aria-label="Ремонт FORTRESS" hidden></div><div id="logwin"><h4>Лог боя <button id="logClose" title="Скрыть">✕</button></h4><div id="log"></div></div><div id="settings"></div></div>
 <aside id="side"><div id="sidein"><div id="panel"></div><div id="mech" class="box"></div></div></aside>
 </div>
 <script type="module" src="main.js"></script>

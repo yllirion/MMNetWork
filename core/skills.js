@@ -20,8 +20,14 @@ export const SKILL_CARDS = {
   11: CATAPHRACT,
   12: CATAPHRACT,
   13: CATAPHRACT,
+  14: { id: 'fortress', name: 'FORTRESS', image: 'FORTRESS.jpg', text: 'Сними одно повреждение или один уровень крита охлаждения, управления или брони.' },
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
+export const fortressCardInHand = (s, owner) => s.hands[owner].find(card => skillCard(card)?.id === 'fortress');
+export function canRepair(mech, system) {
+  if (system === 'hit') return mech.damage > 0;
+  return ['cooling', 'control', 'armor'].includes(system) && mech.crits[system] > 0;
+}
 const shuffle = (rng, a) => { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export function discardAttached(s, mech, slot, events) {
