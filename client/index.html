@@ -80,6 +80,7 @@ button{background:var(--box);color:var(--fg);border:1px solid var(--line);border
 button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.4;cursor:default}button.on{border-color:var(--acc);background:#f0b42922}
 .chip{display:inline-block;padding:2px;margin:2px;border:3px solid #9db4cf;border-radius:9px;cursor:pointer;user-select:none;line-height:0}
 .chip img{width:46px;height:46px;border-radius:6px}.chip.conv{border-style:dashed}button img{width:26px;height:26px;vertical-align:middle;border-radius:4px}
+.armor-roll-icon{filter:url(#armor-roll-blue)}
 .chip.armored{position:relative;cursor:default}.chip.armored img:first-child{opacity:.3}.chip img.armor-overlay{position:absolute;width:52%;height:52%;inset:0;margin:auto;object-fit:contain}
 .chip.spent{opacity:.3}.chip.sel{border-color:var(--acc)}
 #log{max-height:230px;overflow:auto;font:12px/1.45 ui-monospace,monospace}#log div{border-bottom:1px solid var(--line);padding:1px 0}
@@ -112,6 +113,11 @@ button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="armor-roll-blue" color-interpolation-filters="sRGB">
+    <feComponentTransfer><feFuncR type="linear" slope=".435"/><feFuncG type="linear" slope=".659"/><feFuncB type="linear" slope=".843"/></feComponentTransfer>
+  </filter>
+</defs></svg>
 <div id="app">
 <div id="pilotfly"></div>
 <div id="corner" class="box"><button id="btnSet" title="Настройки">⚙</button></div>

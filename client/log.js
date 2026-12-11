@@ -7,7 +7,7 @@ import { WEATHER } from '../core/weather.js';
 import { skillCard } from '../core/skills.js';
 import { name, st } from './ui.js';
 import { targetOf } from '../core/state.js';
-import { ARMI } from './panel.js';
+import { ROLL_ARMOR } from './panel.js';
 
 export function log(html) { const d = document.createElement('div'); d.innerHTML = html; $('log').prepend(d); }
 
@@ -35,8 +35,9 @@ export function logEvent(e) {
     ignored_evade: () => `◇ игнор evade (всего ${e.total})`, masc: () => `${n(e.mechId)}: MASC — 2 ДД, +1 тепло`, mass_activation: () => `${n(e.mechId)}: массовая активация (${e.color}) — орудий ${e.weapons.length}${e.extraHeat ? `, штраф +${e.extraHeat} тепла` : ''}`, tc_used: () => `TC: смена типа действия атаки`,
     cc_used: () => `CC (${n(e.ccMechId)}): куб заменён для корректировки${e.extraHeat ? ', +1 тепло' : ''}`, tc_reroll: () => `TC: переброс куба урона №${e.index + 1}`,
     armor: () => { const c = CLASSES[s.mechs[e.targetId].cls].armor;
-      return e.faces.length ? `🛡 ${n(e.targetId)} (${e.rear ? 'тыл' : 'фронт'}) ${e.faces.map((f, k) => mini(ARMOR_IMG(f), '', e.rolls[k] < c[f].v ? 'mini dim' : 'mini')).join('')} поглощено ${e.absorbed}${e.bonusArmor ? ` (в т.ч. бонус ${e.bonusArmor})` : ''}, прошло ${e.through}`
-        : `🛡 ${n(e.targetId)}: бонус брони ${e.bonusArmor}, прошло ${e.through}`; },
+      const extra = e.rollBonus ? ` · CATAPHRACT +${e.rollBonus} ${ROLL_ARMOR}` : '';
+      return e.faces.length ? `🛡 ${n(e.targetId)} (${e.rear ? 'тыл' : 'фронт'}) ${e.faces.map((f, k) => mini(ARMOR_IMG(f), '', e.rolls[k] < c[f].v ? 'mini dim' : 'mini')).join('')}${extra} поглощено ${e.absorbed}${e.bonusArmor ? ` (в т.ч. бонус ${e.bonusArmor})` : ''}, прошло ${e.through}`
+        : `🛡 ${n(e.targetId)}: бонус брони ${e.bonusArmor}${extra}, прошло ${e.through}`; },
     decision_required: () => e.kind === 'os' ? `⚠ ${pl(e.player, 'игрок')}: Omni Shield — активировать до броска брони?` : e.kind === 'turn_target' ? `⚠ ${pl(e.player, 'игрок')}: поворот цели (до ${e.turns} × 60°)` : e.kind === 'tc_reroll' ? `⚠ ${pl(e.player, 'игрок')}: TC — переброс куба урона?` : `⚠ ${pl(e.player, 'игрок')}: катапульта или принять ${e.dice} куб. урона`,
     damage_roll: () => {
       const groups = Object.entries(e.counts).map(([face, count]) => `${count}&nbsp;${mini(DMG_IMG[face], FACE[face])}`);
@@ -54,7 +55,7 @@ export function logEvent(e) {
     attached_discarded: () => `🃏 ${n(e.mechId)} сбрасывает ${cardName(e.card)}`,
     arc_restricted: () => `🃏 ${n(e.mechId)} получает Target Arm Actuator до следующей атаки`,
     arc_restored: () => `🃏 ${n(e.mechId)} сбрасывает Target Arm Actuator · обычная арка восстановлена`,
-    cataphract: () => `🃏 CATAPHRACT · ${n(e.mechId)} получает +${e.added} ${mini('icon_armor', 'бонусная броня', 'pi')}`,
+    cataphract: () => `🃏 CATAPHRACT · ${n(e.mechId)} получает +${e.added} ${ROLL_ARMOR}`,
     range_shift: () => `🃏 R RANGE · ${n(e.mechId)} сдвигает дальность ракет на ${e.mode} до конца активации`,
     fortress_repair: () => `🃏 ${cardName(e.card)} · ${n(e.mechId)} снимает ${e.system === 'hit' ? '1 повреждение' : '1 уровень крита (' + SYS_RU[e.system] + ')'}`,
     fresh: () => `🃏 FRESH · ${n(e.mechId)} ${e.removed ? `снимает 1 ${mini(TOK.overheat, 'overheat', 'pi')}` : `получает 1 ${mini(TOK.cooling, 'охлаждение', 'pi')}`}`,
@@ -85,7 +86,7 @@ export function logEvent(e) {
       return `🌡 ${n(e.mechId)}: остыл на ${e.cooled ?? 0} ${mini(TOK.cooling, 'Жетон охлаждения', 'pi')}${reasons}. За активацию получил ${e.generated} 🌡, поглощено ${absorbed}${capacity}. ${e.coolingSpent ? `Охлаждение сняло ${e.coolingSpent} ${token}. ` : ''}Штраф за перегрев: ${e.tokensAdded} ${token}${overflow}`;
     },
     overheat_token: () => `🌡 ${n(e.mechId)} получает ${mini('tok_overheat', 'overheat', 'pi')}${e.n > 1 ? ' ×' + e.n : ''} (${{ start_in_fire: 'активация в огне', enter_fire: 'вход в огонь', flamer: 'огнемёт', ignis: 'IGNIS', ga: 'GA', os: 'OS', mine: 'мина', fire_appeared: 'под ним загорелся лес' }[e.why] ?? 'вход в огонь'})`,
-    ga_used: () => `⚓ ${n(e.mechId)}: GA, радиус ${e.radius} — ${mini('tok_anchor', 'anchor', 'pi')} получают: ${e.affected.map(n).join(', ')}${e.faces ? `; тепло ${e.faces.map((f) => mini(WIMG.energy(f), 'энергетический куб', 'pi')).join('')} = +${e.heat}` : ''}`, os_used: () => `🛡 ${n(e.mechId)}: Omni Shield — +1 ${ARMI}`,
+    ga_used: () => `⚓ ${n(e.mechId)}: GA, радиус ${e.radius} — ${mini('tok_anchor', 'anchor', 'pi')} получают: ${e.affected.map(n).join(', ')}${e.faces ? `; тепло ${e.faces.map((f) => mini(WIMG.energy(f), 'энергетический куб', 'pi')).join('')} = +${e.heat}` : ''}`, os_used: () => `🛡 ${n(e.mechId)}: Omni Shield — +1 ${ROLL_ARMOR}`,
     blind: () => `${n(e.mechId)} получает ${mini('tok_blind', 'blind', 'pi')}${e.added > 1 ? ' ×' + e.added : ''} (${e.why === 'mine' ? 'мина' : e.why === 'weather' ? 'пылевая буря' : 'детонация'}), всего ${e.n}`, blind_lost: () => `${n(e.mechId)} теряет ${mini('tok_blind', 'blind', 'pi')} (осталось ${e.left})`,
     building_hit: () => `🏢 здание (${e.hex.q},${e.hex.r}): урон ${e.damage}${e.destroyed ? ` → разрушено, теперь ${e.becomes === 'fire' ? 'огонь' : 'камни'}` : `, осталось ${e.left}`}`,
     ram: () => `🐏 ${n(e.attackerId)} таранит ${n(e.targetId)}${e.via === 'jump' ? ' (JJ)' : ''}: урон ${e.damage}${e.extra ? ` (доп. ${e.extra})` : ''}`,

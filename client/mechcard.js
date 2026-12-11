@@ -8,7 +8,7 @@ import { heatCapacity, evadeOf, systemsOn } from '../core/state.js';
 import { $, esc, img, mini } from './dom.js';
 import { CLS_LETTER, CLS_RU, COOLER_RU, SYS_EFFECT, SYS_RU, TOK, wname } from './labels.js';
 import { st, ui } from './ui.js';
-import { ARMI, costIcons } from './panel.js';
+import { ROLL_ARMOR, costIcons } from './panel.js';
 
 // ---- mech specification card: the hovered mech, otherwise the one that is activating
 export const items = (rows) => `<ul class="items">${rows.map((r) => `<li class="${r.state ?? ''}" ${r.tip ? `title="${esc(r.tip)}"` : ''}><span class="nm">${r.html}</span></li>`).join('')}</ul>`;
@@ -45,7 +45,7 @@ export function mechCard(m) {
   if (eq.minelayer) gear.push(act1(on && on.minesPlaced >= eq.minelayer, `<b>Миноукладчик</b>${eq.minelayer > 1 ? ' ×' + eq.minelayer : ''} ${costIcons({ pips: ['laser', 'missile'] })}<small>мина на соседний гекс</small>`));
   if (eq.ecm) gear.push(pass('<b>ECM</b><small>+1 virtual evade</small>', 'активно'));
   if (eq.ams) gear.push(pass(`<b>AMS</b>${eq.ams > 1 ? ' ×' + eq.ams : ''}<small>кубы против ракет</small>`, 'активно'));
-  if (eq.os) gear.push(pass(`<b>OS</b><small>+1 ${ARMI}, +1 overheat; раз за вражескую активацию</small>`, 'готов'));
+  if (eq.os) gear.push(pass(`<b>OS</b><small>+1 ${ROLL_ARMOR}, +1 overheat; раз за вражескую активацию</small>`, 'готов'));
   const critIcons = Object.entries(m.crits).filter(([, level]) => level > 0).map(([system, level]) => {
     const label = `${SYS_RU[system]}, крит ${level} из 3`;
     const tip = `${label}. ${SYS_EFFECT[system]}${level >= 3 ? '. Мех выведен из строя' : ''}`;
@@ -55,7 +55,7 @@ export function mechCard(m) {
   const tokens = [tok('overheat', 'overheat', m.overheat), tok('cooling', 'Охлаждение', m.coolingTokens), tok('evade', 'evade', ev.evade), tok('virtual', 'virtual evade', ev.virtual), tok('anchor', 'anchor', m.anchor), tok('blind', 'blind: −2 к макс. дальности за жетон', m.blind)].join('');
   return `<div class="mc"><h4><span class="p${m.owner}">${esc(m.name)}</span>${m.status === 'disabled' ? '<span class="tag">выведен из строя</span>' : m.shutdown ? '<span class="tag" style="border-color:#e25555;color:#e25555">экстренно отключён</span>' : m.activated ? '<span class="tag">ходил</span>' : ''}${on ? '<span class="tag">активация</span>' : ''}</h4>
     ${pilotLine(m)}
-    <div class="mline"><span class="clsb p${m.owner}" title="класс: ${CLS_RU[m.cls]}">${CLS_LETTER[m.cls]}</span><span title="класс брони ${m.armorClass}: ${m.armorClass} куб. брони спереди, 2 сзади">${armorIcon(m.armorClass)}</span>${m.cataphractArmor ? `<span title="CATAPHRACT · до следующей активации">+${m.cataphractArmor} ${ARMI}</span>` : ''}<span>скорость <b>${esc(m.speed)}</b></span></div>
+    <div class="mline"><span class="clsb p${m.owner}" title="класс: ${CLS_RU[m.cls]}">${CLS_LETTER[m.cls]}</span><span title="класс брони ${m.armorClass}: ${m.armorClass} куб. брони спереди, 2 сзади">${armorIcon(m.armorClass)}</span>${m.cataphractArmor ? `<span title="CATAPHRACT · бонус к броску брони до следующей активации">+${m.cataphractArmor} ${ROLL_ARMOR}</span>` : ''}<span>скорость <b>${esc(m.speed)}</b></span></div>
     <div class="kv"><span>Теплоёмкость</span><span><div class="hbar" title="закрашено: тепло, набранное в этой активации; красное — сверх ёмкости (станет жетонами overheat)">${bar}</div></span>
     <span class="cooler-type">Охл. ${esc(coolerName)}</span><span class="cooling-summary"><small>${on ? `набрано ${gen} из ${cap}${gen > cap ? ` → +${gen - cap} overheat` : ''}` : `ёмкость ${cap}`} · жетонов overheat: ${m.overheat}/6</small><span class="cooling-icons" role="img" aria-label="Охлаждение за активацию: ${coolingPower(cooling)}">${coolingIcons}</span></span>
     <span>HP</span><span><div class="hp">${Array.from({ length: dur }, (_, i) => `<i class="${i < m.damage ? 'f' : ''}"></i>`).join('')}<i class="last ${m.damage > dur ? 'f' : ''}" title="уничтожен, когда повреждений больше ${dur}">☠</i>${critIcons}</div><small>повреждений ${m.damage} из ${dur}</small></span></div>

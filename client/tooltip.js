@@ -13,7 +13,7 @@ import { ARMOR_PART, BAND_RU, CLASS_EN, TNAME, TOK, bandTxt, wname, wtype } from
 import { name, pix, st, ui, who } from './ui.js';
 import { fireAction, ramAction } from './actions.js';
 import { gaRadiusAt } from './legal.js';
-import { ARMI } from './panel.js';
+import { ARMI, ROLL_ARMOR } from './panel.js';
 
 // ---- hover: hex properties
 export function describeCell(c) {
@@ -36,9 +36,9 @@ export function aimHeader(hm, p) {
   if (hm.isBuilding) return `<b>Выстрел</b> → Дист. ${p.dist} · Здание (4 урона одной атакой)`;
   if (hm.isForest) return `<b>Выстрел</b> → Дист. ${p.dist} · Лес (только поджечь)`;
   const rear = p.side === 'rear', dice = rear ? 2 : hm.armorClass;
-  const src = (x) => ['cataphract', 'cockpit'].includes(x.where) ? mini('icon_armor', ARMOR_PART[x.where], 'pi') + (x.n > 1 ? '×' + x.n : '') : x.terrain ? `<span class="sw" style="background:#${TERRAIN[x.terrain].color}" title="${esc(TNAME[x.terrain])}${x.where === 'line' ? ' на линии' : ' в гексе цели'}: +${x.n}"></span>${x.n > 1 ? '×' + x.n : ''}` : mini('icon_nearer', ARMOR_PART.nearer, 'pi');
+  const src = (x) => x.where === 'cockpit' ? mini('icon_armor', ARMOR_PART[x.where], 'pi') + (x.n > 1 ? '×' + x.n : '') : x.terrain ? `<span class="sw" style="background:#${TERRAIN[x.terrain].color}" title="${esc(TNAME[x.terrain])}${x.where === 'line' ? ' на линии' : ' в гексе цели'}: +${x.n}"></span>${x.n > 1 ? '×' + x.n : ''}` : mini('icon_nearer', ARMOR_PART.nearer, 'pi');
   const bonus = p.armor.total ? ` · +${p.armor.total}${mini('icon_armor', 'бонус брони', 'pi')} (${p.armor.parts.map(src).join(' ')})` : '';
-  return `<b>Выстрел</b> → Дист. ${p.dist} · ${rear ? 'Rear' : 'Front'} ${dice} · <span class="p${hm.owner}">${esc(hm.name)}</span>${bonus}`;
+  return `<b>Выстрел</b> → Дист. ${p.dist} · ${rear ? 'Rear' : 'Front'} ${dice} · <span class="p${hm.owner}">${esc(hm.name)}</span>${bonus}${hm.cataphractArmor ? ` · к броску брони +${hm.cataphractArmor} ${ROLL_ARMOR}` : ''}`;
 }
 export const fireSw = (k) => `<span class="sw" style="background:#${TERRAIN.fire.color}" title="Огонь: ${k} гекс."></span>${k > 1 ? '×' + k : ''}`;
 export const jjLine = (p) => p.jj > 0 ? `<p class="jjl">${mini('jumpjet', 'прыжковые двигатели', 'pi')} <b>JJ:</b> гексы на R${p.jj} игнорируются (кроме цели и соседних с ней гексов)</p>` : '';

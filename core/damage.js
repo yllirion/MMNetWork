@@ -28,10 +28,11 @@ export function armorRoll(rng, mech, rear) {
 // Armor step. Returns how many damage dice must be rolled, then opens the defender's decision window
 // (eject BEFORE the damage dice) unless allowDecision is false.
 export function resolveHit(s, rng, events, { sourceId, target, damage, unblockable = 0, rear, bonusArmor = 0, allowDecision = true }) {
+  const rollBonus = damage > 0 ? target.cataphractArmor ?? 0 : 0;
   let absorbed = 0, rolls = [], faces = [];
-  if (damage > 0) { const r = armorRoll(rng, target, rear); rolls = r.rolls; faces = r.faces; absorbed = r.sum + bonusArmor; }
+  if (damage > 0) { const r = armorRoll(rng, target, rear); rolls = r.rolls; faces = r.faces; absorbed = r.sum + rollBonus + bonusArmor; }
   const through = Math.max(0, damage - absorbed) + unblockable;
-  events.push({ type: 'armor', targetId: target.id, damage, unblockable, rear: !!rear, faces, rolls, bonusArmor, absorbed, through });
+  events.push({ type: 'armor', targetId: target.id, damage, unblockable, rear: !!rear, faces, rolls, bonusArmor, rollBonus, absorbed, through });
   beginDamage(s, rng, events, target, through, sourceId, allowDecision);
 }
 
@@ -145,7 +146,7 @@ export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
     const ams = amsRoll(rng, amsSources(s, m, t, 'srm'));
     const afterDefense = missileDamageAfterDefense(dmg, t.id, 'srm', evade + virt, 0, ams, events);
     const damage = detonationAfterCover(events, t.id, afterDefense, cover);
-    resolveHit(s, rng, events, { sourceId: m.id, target: t, damage, bonusArmor: terrainArmor + (t.cataphractArmor ?? 0), rear: projection(t, m.pos) === 'rear', allowDecision: false });
+    resolveHit(s, rng, events, { sourceId: m.id, target: t, damage, bonusArmor: terrainArmor, rear: projection(t, m.pos) === 'rear', allowDecision: false });
   }
 }
 export { distance, key };

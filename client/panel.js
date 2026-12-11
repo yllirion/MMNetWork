@@ -18,8 +18,9 @@ import { canStart } from './legal.js';
 import { netStatus } from './session.js';
 
 // ---- side panel
-export const chip = (p) => `<span class="chip ${p.usedForArmor ? 'armored' : p.spent ? 'spent' : ''} ${ui.sel.has(p.id) ? 'sel' : ''} ${p.origin === 'converted' ? 'conv' : ''}" data-chip="${p.id}"><img src="${img(p.color + (p.evade ? '_e' : ''))}" alt="${p.color}" title="${p.color}${p.evade ? ' + evade' : ''}">${p.usedForArmor ? mini('icon_armor', 'CATAPHRACT · +1 брони', 'armor-overlay') : ''}</span>`;
+export const chip = (p) => `<span class="chip ${p.usedForArmor ? 'armored' : p.spent ? 'spent' : ''} ${ui.sel.has(p.id) ? 'sel' : ''} ${p.origin === 'converted' ? 'conv' : ''}" data-chip="${p.id}"><img src="${img(p.color + (p.evade ? '_e' : ''))}" alt="${p.color}" title="${p.color}${p.evade ? ' + evade' : ''}">${p.usedForArmor ? mini('icon_armor', 'CATAPHRACT · +1 к броску брони', 'armor-overlay armor-roll-icon') : ''}</span>`;
 export const colorBtn = (c, attrs) => `<button ${attrs}><img src="${img(c)}" alt="${c}" title="${c}"></button>`;
+export const ROLL_ARMOR = mini('icon_armor', 'бонус к броску брони', 'pi armor-roll-icon');
 export const ARMI = mini('icon_armor', 'бонусная броня', 'pi');      // bonus armor icon used in texts instead of «ЕБ»
 export const costIcons = (def, m) => def.payWith ? `<b>(${weaponMoveCost(m, def)} ДД)</b>` : def.pips.map((c) => mini(c, c, 'pi')).join('');
 export const turnButtons = (p) => p.options.map((o) => `<button data-tc="${o}">${TURN_LAB[o]}</button>`).join('');
@@ -53,7 +54,7 @@ export function panel() {
   else if (p && p.type === 'TURN_TARGET') {
     h += `<span class="p${p.player}">Игрок ${p.player}</span>: можно повернуть ${name(p.targetId)} (до ${p.turns} × 60°).<br>` + (ui.lastShot ? '<small>Варианты — в окне выстрела.</small>' : turnButtons(p));
   }
-  else if (p && p.type === 'OS_DECISION') h += `<span class="p${p.player}">Игрок ${p.player}</span>: по ${name(p.targetId)} будет бросок брони (урон ${p.hit.damage}). Активировать <b>Omni Shield</b>: +1 ${ARMI} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?<br><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
+  else if (p && p.type === 'OS_DECISION') h += `<span class="p${p.player}">Игрок ${p.player}</span>: по ${name(p.targetId)} будет бросок брони (урон ${p.hit.damage}). Активировать <b>Omni Shield</b>: +1 ${ROLL_ARMOR} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?<br><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
   else if (p) h += `<span class="p${p.player}">Игрок ${p.player}</span>: ${name(p.targetId)} получает ${p.dice} куб. урона.<br><button data-do="take">Принять урон</button><button data-do="eject">Катапультироваться</button>`;
   else if (!a && ui.chosenMech && canStart(s.mechs[ui.chosenMech])) {
     const hand = pilotsInHand(s, s.turn.player);
@@ -77,7 +78,7 @@ export function panel() {
       const ab = CLASSES[m.cls].abilities, jjLeft = (m.equipment.jumpjets ?? 0) - a.jumpsUsed;
       const kinds = Object.entries(CONVERSIONS).filter(([, c]) => (!c.skill || s.hands[m.owner].some(card => skillCard(card)?.id === c.skill)) && (!c.limit || (ab[c.limit] ?? 0) > (a.conv[c.limit] ?? 0)) && (!c.equipment || (m.equipment[c.equipment] && !a.tcUsed)));
       const convTip = [...ui.sel].some((id) => a.pool.find((x) => x.id === id)?.origin === 'converted') ? 'куб, полученный заменой, менять дальше нельзя' : '(выбери кубы; можно сразу несколько)';
-      h += `<div>Замены: ${kinds.map(([k, c]) => `<button data-conv="${k}" class="${ui.conv === k ? 'on' : ''}" title="${convTip}" ${convUseful(k, c) ? '' : 'disabled'}>${k === 'cataphract' ? '1→' + ARMI : CONV_LABEL[k]}${c.limit ? ' (' + ((ab[c.limit] ?? 0) - (a.conv[c.limit] ?? 0)) + ')' : ''}</button>`).join('')}`;
+      h += `<div>Замены: ${kinds.map(([k, c]) => `<button data-conv="${k}" class="${ui.conv === k ? 'on' : ''}" title="${convTip}" ${convUseful(k, c) ? '' : 'disabled'}>${k === 'cataphract' ? '1→' + ROLL_ARMOR : CONV_LABEL[k]}${c.limit ? ' (' + ((ab[c.limit] ?? 0) - (a.conv[c.limit] ?? 0)) + ')' : ''}</button>`).join('')}`;
       if (ui.conv) h += '<br>в: ' + (CONVERSIONS[ui.conv].to ?? COLORS).map((c) => colorBtn(c, `data-to="${c}" ${ok({ type: 'CONVERT', kind: ui.conv, pipIds: [...ui.sel], to: c }) ? '' : 'disabled'}`)).join('');
       h += `</div><div>Действий движения: <b>${actionsAvailable(m, a)}</b> · move-кубов в запасе ${a.movePips}<br><button data-do="commit" ${moveCommit(m, a).gain ? '' : 'disabled'} title="все полезные кубы move станут действиями движения; лишний куб, не дающий ДД, не тратится">Получить ${moveCommit(m, a).gain} ДД</button>
         ${m.equipment.masc ? `<button data-do="masc" ${!a.masc && firstMove() ? '' : 'disabled'} title="заберёт первый свободный куб move: он даст 2 ДД и 1 тепло; один раз за активацию">+2 ДД за move: MASC (+1🌡)${a.masc ? ' ✔' : ''}</button>` : ''}

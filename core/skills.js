@@ -1,7 +1,7 @@
 // Skill carousel: a shared deck of numbered cards and a cost track.
 // Track position i (0 = top) has cost SKILLS.costs[i]; null = "X" (cannot be bought). The track is shared by both players.
 
-const CATAPHRACT = { id: 'cataphract', image: 'CATAPHRACT.jpg', name: 'CATAPHRACT', text: 'Меняй кубы пилотирования на бонусную броню. Каждый куб даёт +1 брони до начала следующей активации этого меха.' };
+const CATAPHRACT = { id: 'cataphract', image: 'CATAPHRACT.jpg', name: 'CATAPHRACT', text: 'Каждый обменянный куб пилотирования даёт +1 к результату броска брони до начала следующей активации этого меха.' };
 
 const MARK = { id: 'mark', image: 'MARK.jpg', name: 'MARK', text: 'Отметь вражеского меха. Когда он выведен из строя или уничтожен, получи +1 VP и сбрось карту. Новая MARK заменяет предыдущую.' };
 

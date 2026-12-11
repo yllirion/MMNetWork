@@ -23,7 +23,7 @@ export function trackShot(e) {
   } else if (e.type === 'building_hit' && ui.lastShot) { ui.lastShot.open = false; ui.lastShot.building = e;
   } else if (ui.lastShot && e.type === 'armor' && e.targetId === ui.lastShot.targetId && !ui.lastShot.armor) {
     ui.lastShot.open = false;
-    ui.lastShot.armor = { faces: e.faces, rolls: e.rolls, bonus: e.bonusArmor, absorbed: e.absorbed, through: e.through, rear: e.rear, cls: s.mechs[e.targetId].cls };
+    ui.lastShot.armor = { faces: e.faces, rolls: e.rolls, bonus: e.bonusArmor, rollBonus: e.rollBonus, absorbed: e.absorbed, through: e.through, rear: e.rear, cls: s.mechs[e.targetId].cls };
   } else if (ui.lastShot && e.type === 'damage_die' && e.mechId === ui.lastShot.targetId) ui.lastShot.damage.push(e.face);
 }
 export function send(a) {
