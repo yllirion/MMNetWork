@@ -29,6 +29,7 @@ export const SKILL_CARDS = {
   18: { id: 'luxor', name: 'LUXOR', image: 'LUXOR.jpg', text: 'До конца этой активации считай каждую грань энергетического оружейного кубика с 3 огоньками как 2.' },
   19: { id: 'sure_strike', name: 'SURE STRIKE', image: 'SURE STRIKE.jpg', missileVolley: true, text: 'В этом залпе каждая пустая грань ракет становится 1 уроном, остальные дают на 1 урон меньше. Новые грани не дают поворот от LRM.' },
   20: { id: 'sharpshooter', name: 'SHARPSHOOTER', image: 'SHARPSHOOTER.jpg', text: 'До конца активации каждое баллистическое оружие, включая PPC, меняет одну грань промаха на пустую при промахе или одну пустую грань на 1 урон при попадании.' },
+  21: { id: 'r_range', name: 'R RANGE', image: 'R RANGE.jpg', text: 'Выбери +1 или −1 к границам дистанций SRM и LRM до конца активации.' },
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 export const fortressCardInHand = (s, owner) => s.hands[owner].find(card => skillCard(card)?.id === 'fortress');

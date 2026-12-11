@@ -30,6 +30,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-
 #fortress{--card-width:min(138px,24cqw);position:absolute;z-index:6;width:var(--card-width);aspect-ratio:493/753;top:clamp(0px,calc(var(--mech-y) - var(--card-width)*.764),calc(100% - var(--card-width)*1.528));border-radius:6px;box-shadow:0 3px 12px #0008}
 #fortress img{width:100%;height:100%;display:block;border-radius:inherit}
 #fortress button{position:absolute;margin:0;padding:0;width:35%;height:23%;border:0;border-radius:16%;background:transparent;cursor:pointer}
+#fortress button[data-range-shift]{width:33%;height:22%;border-radius:50%}
+#fortress [data-range-shift="+1"]{left:3.5%;top:60.5%}
+#fortress [data-range-shift="-1"]{left:63%;top:75.5%}
 #fortress button:disabled{background:#4449;opacity:1;cursor:default}
 #fortress button:enabled:hover,#fortress button:focus-visible{outline:3px solid var(--acc);outline-offset:-2px}
 #roundrow{max-width:64%}#roundbar{white-space:normal;text-align:center}

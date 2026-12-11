@@ -1,4 +1,5 @@
 // Canvas drawing: hexes, tokens, markers, previews, the roll / shutdown buttons on the token.
+import { WEAPONS } from '../core/data/weapons.js';
 import { CLASSES } from '../core/data/classes.js';
 import { TERRAIN } from '../core/data/terrain.js';
 import { mustShutdown } from '../core/engine.js';
@@ -38,7 +39,8 @@ export function draw() {
   }
   if (act) {                      // reach of the active mech (or of its ghost while a move is previewed): every hex inside the 120° arc within 9, outlined along its outer edge
     const rp = pv ? { pos: pv.h, facing: pv.g, arcCard: act.arcCard } : act;
-    const reach = new Set(Object.values(s.map.cells).filter((c) => distance(rp.pos, c) >= 1 && distance(rp.pos, c) <= 9 && inFiringArc(rp, c)).map(key));
+    const arcReach = s.activation.rangeShift === 1 && act.weapons.some(w => WEAPONS[w.type].sub === 'lrm') ? 10 : 9;
+    const reach = new Set(Object.values(s.map.cells).filter((c) => distance(rp.pos, c) >= 1 && distance(rp.pos, c) <= arcReach && inFiringArc(rp, c)).map(key));
     for (const k of reach) { hexPath(pix(s.map.cells[k])); ctx.fillStyle = pv ? 'rgba(60,140,255,.12)' : 'rgba(240,180,41,.12)'; ctx.fill(); }
     ctx.strokeStyle = pv ? 'rgba(60,140,255,.95)' : 'rgba(240,160,20,.95)'; ctx.lineWidth = 2.5; ctx.beginPath();
     for (const k of reach) { const c = s.map.cells[k], p = pix(c);

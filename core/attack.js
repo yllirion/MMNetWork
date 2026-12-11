@@ -19,12 +19,18 @@ import { getCell, mechAt, rankOf, systemsOn, targetOf } from './state.js';
 // Jump jets used in this activation = radius around the attacker inside which cover is ignored (target and its neighbours never).
 export const jjRadiusOf = (s, atk) => (s.activation && s.activation.mechId === atk.id ? s.activation.jumpsUsed : 0);
 export const bandOf = (d) => (d <= RULES.bands.short[1] ? 'short' : d <= RULES.bands.medium[1] ? 'medium' : 'long');
+export function rangedWeapon(w, shift = 0) {
+  if (!w.sub || !shift) return w;
+  return { ...w, shift, minRange: Math.max(1, w.minRange + shift), maxRange: w.maxRange + shift };
+}
+const weaponBand = (w, dist) => bandOf(dist - (w.shift ?? 0));
 const isLaser = (w) => w.dice.energy && !w.dice.ballistic && !w.adjacentOnly;
 
 // blind tokens shorten the maximum range of the mech's weapons (adjacent-only weapons keep their reach of 1)
 export const blindMax = (atk, w) => (w.maxRange > 1 && atk.blind > 0 ? Math.max(1, w.maxRange - RULES.blindRangePenalty * atk.blind) : w.maxRange);
 // Everything that can forbid the shot. Throws RuleError; returns data used by the resolver.
-export function validateAttack(s, atk, tgt, w) {
+export function validateAttack(s, atk, tgt, weapon) {
+  const w = rangedWeapon(weapon, s.activation?.mechId === atk.id ? s.activation.rangeShift : 0);
   if (tgt.isForest) {
     if (!w.dice.energy && w.effect !== 'overheat') fail('only a weapon that can set the forest on fire (energy dice, flamer) may shoot at a forest hex');
     if (mechAt(s, tgt.pos)) fail('there is a mech in that forest: shoot at the mech');
@@ -41,7 +47,7 @@ export function validateAttack(s, atk, tgt, w) {
     maxRange -= (TERRAIN[getCell(s.map, tgt.pos).terrain].waterLaser ?? 0) * tgt.overheat; // target standing in (deep) water
     maxRange -= laserArmorCut(s, atk, tgt, los);    // forest / rocks / nearer enemy: −1 range per point of armor bonus
   }
-  if (w.sub === 'srm' && bandOf(dist) === 'long' && dist <= w.maxRange) fail('На дальней дистанции SRM наносят 0 урона, выстрел невозможен');
+  if (w.sub === 'srm' && weaponBand(w, dist) === 'long' && dist <= w.maxRange) fail('На дальней дистанции SRM наносят 0 урона, выстрел невозможен');
   if (dist < w.minRange || dist > maxRange) fail(`out of range: ${dist} (allowed ${w.minRange}-${maxRange})`);
   if (isBallisticRange(w)) {                              // evade / virtual evade / cover can push the target beyond the weapon range
     const eff = stretchOf(tgt, w, dist, los.fireHexes + los.fireTarget, los.maxCover).ballisticRange;
@@ -52,7 +58,7 @@ export function validateAttack(s, atk, tgt, w) {
 
 // How far evade / virtual evade / cover push the target away for ballistic-type range, and what they do to missiles.
 export function stretchOf(tgt, w, dist, fireHexes, cover, ignored = 0) {
-  const { evade, virt } = effectiveEvade(tgt, fireHexes, w.sub === 'srm' && dist <= RULES.bands.short[1]);
+  const { evade, virt } = effectiveEvade(tgt, fireHexes, w.sub === 'srm' && weaponBand(w, dist) === 'short');
   const mg = w.special === 'mg';                                    // MG: virtual evade counts twice for range
   const evTotal = Math.max(0, evade + virt * (mg ? 2 : 1) - ignored); // fire correction: each extra die ignores one evade
   return { evade, virt, virtRange: virt * (mg ? 2 : 1), evTotal, cover, ballisticRange: dist + evTotal + cover };
@@ -98,7 +104,7 @@ export function startAttack(rng, act, { s, atk, tgt, shots }) {
   const ams = {};                                                   // AMS answer once per missile type of the volley (not correctable)
   for (const sub of ['lrm', 'srm']) if (shots.some((x) => x.w.sub === sub)) ams[sub] = amsRoll(rng, amsSources(s, atk, tgt, sub));
   act.attack = {
-    attackerId: atk.id, targetId: tgt.id, ams,
+    attackerId: atk.id, targetId: tgt.id, ams, rangeShift: act.rangeShift ?? 0,
     trajectory: {
       from: atk.pos, to: tgt.pos, variants: shots[0].info.los.variants,
       counted: [...new Set(shots.flatMap(shot => [...shot.info.los.counted]))],
@@ -255,12 +261,12 @@ function ballisticMissIndex(roll, band, gauss, ignored) {
 }
 
 function resolveShot(s, atk, tgt, A, act) {
-  const w = WEAPONS[atk.weapons.find((x) => x.id === A.wid).type];
+  const w = rangedWeapon(WEAPONS[atk.weapons.find((x) => x.id === A.wid).type], act.attack?.rangeShift);
   const st = stretchOf(tgt, w, A.dist, A.fireHexes, A.cover ?? 0, A.ignored);
   const { evade, virt, evTotal } = st;
-  const close = A.dist <= RULES.bands.short[1];
+  const close = weaponBand(w, A.dist) === 'short';
 
-  let dmg = 0, unblockable = 0, heat = 0, miss = false, band = bandOf(A.dist), turns = 0, turnPts = 0;
+  let dmg = 0, unblockable = 0, heat = 0, miss = false, band = weaponBand(w, A.dist), turns = 0, turnPts = 0;
   const facesUsed = { ...A.rolls };
   const rolls = {};
   if (A.rolls.energy) {
@@ -318,9 +324,10 @@ function resolveShot(s, atk, tgt, A, act) {
 
 // What the UI shows while a weapon is armed and the cursor is over a target: legality, the line and every modifier.
 // Structured so the client can lay it out: range line, target line, armor bonus parts, extra notes.
-export function shotPreview(s, atk, tgt, w) {
+export function shotPreview(s, atk, tgt, weapon) {
   let info = null, error = null;
-  try { info = validateAttack(s, atk, tgt, w); } catch (e) { if (e instanceof RuleError) error = e.message; else throw e; }
+  const w = rangedWeapon(weapon, s.activation?.mechId === atk.id ? s.activation.rangeShift : 0);
+  try { info = validateAttack(s, atk, tgt, weapon); } catch (e) { if (e instanceof RuleError) error = e.message; else throw e; }
   const los = info?.los ?? attackLine(s, atk, tgt, w);
   const dist = distance(atk.pos, tgt.pos), notes = [], rangeMods = [], reachMods = [];
   const st = stretchOf(tgt, w, dist, los.fireHexes + los.fireTarget, los.maxCover);
@@ -344,13 +351,14 @@ export function shotPreview(s, atk, tgt, w) {
       if (los.fireHexes + los.fireTarget) reachMods.push({ n: los.fireHexes + los.fireTarget, what: `огонь на линии и в гексе цели (${los.fireHexes + los.fireTarget} гекс.)` });
       if (water) reachMods.push({ n: water, what: `вода × overheat цели ${tgt.overheat}` });
     }
-    if (w.dice.missile) notes.push(w.sub === 'srm' && dist <= RULES.bands.short[1] ? `SRM вблизи: игнорируют по одному evade и virtual evade; оставшиеся вычитаются из урона залпа (−${st.evade + st.virt})` : `evade и virtual evade цели (${st.evade + st.virt}) вычитаются из суммарного урона ракет этого типа в залпе`);
+    if (w.dice.missile) notes.push(w.sub === 'srm' && weaponBand(w, dist) === 'short' ? `SRM вблизи: игнорируют по одному evade и virtual evade; оставшиеся вычитаются из урона залпа (−${st.evade + st.virt})` : `evade и virtual evade цели (${st.evade + st.virt}) вычитаются из суммарного урона ракет этого типа в залпе`);
     if (isLaser(w) && los.maxCover) notes.push(`укрытие ${los.maxCover}: лазер ${los.maxCover > rankOf(tgt) ? 'не проходит (выше цели)' : 'не страдает'}`);
     else if (los.maxCover && w.dice.missile) notes.push(`укрытие ${los.maxCover} на линии: −${los.maxCover} к сумме урона ракет залпа`);
   }
   if (w.kind === 'ballistic' && weatherOf(s).ballisticMissesIgnored) notes.push('Идеальная видимость — орудие игнорирует одну метку промаха');
   if (los.weatherFire) notes.push(`погода (${weatherOf(s).name}): атака идёт через огонь (+${los.weatherFire} гекс огня)`);
   if (tgt.isForest) notes.unshift('по лесу: выстрел только поджигает лес — каждый энергетический куб с 2–3 тепла поджигает гекс леса на линии, от стрелка, этот гекс последним');
+  if (w.shift) notes.push(`R RANGE ${w.shift > 0 ? '+1' : '−1'} · ${w.sub.toUpperCase()} от ${w.minRange} гекс.`);
   const plain = notes.filter((n) => !n.startsWith('evade и virtual evade'));       // notes the client prints as text; the rest are shown structurally (JJ line, dice, evade / AMS / fire icons)
   if (jjRadiusOf(s, atk) > 0) notes.push(`JJ: укрытия в радиусе ${jjRadiusOf(s, atk)} от стрелка игнорируются (кроме цели и соседних гексов)`);
   if (w.sub) { const ams = amsSources(s, atk, tgt, w.sub), n = ams.reduce((a, x) => a + x.dice, 0); if (n) notes.push(`AMS цели и союзников: ${n} куб. баллистики снимут урон ракет${w.sub === 'lrm' ? `; класс для поворота +${ams.reduce((a, x) => a + x.devices, 0)}` : ''}`); }
@@ -362,7 +370,7 @@ export function shotPreview(s, atk, tgt, w) {
   const amsSrc = w.sub ? amsSources(s, atk, tgt, w.sub) : [];
   if (atk.blind > 0 && w.maxRange > 1) plain.push(`blind ×${atk.blind}: максимальная дальность ${w.maxRange} → ${blindMax(atk, w)}`);
   const outOfRange = eff > maxRange || dist < w.minRange;
-  const band = outOfRange ? 'out' : bandOf(eff);
+  const band = outOfRange ? 'out' : weaponBand(w, eff);
   const armor = armorBonusOf(s, atk, tgt, los);
   const fire = los.fireHexes + los.fireTarget;
   return { plain, jj: jjRadiusOf(s, atk), evade: st.evade, virt: st.virt, fire, cover: st.cover, pips: w.pips, turnOnHit: w.turnOnHit ?? 0, sub: w.sub ?? null, amsDice: amsSrc.reduce((a, x) => a + x.dice, 0), amsDevices: amsSrc.reduce((a, x) => a + x.devices, 0), building: !!tgt.isBuilding, ok: !error, error, dist, eff, band, maxRange, rangeMods, reachMods, baseMax: blindMax(atk, w), minRange: w.minRange, laserReach: isLaser(w), notes, tcls: tgt.cls, side: projection(tgt, atk.pos), armor, variants: los.variants, counted: [...los.counted] };

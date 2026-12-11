@@ -228,6 +228,7 @@ function buySkill({ s, a, events }) {
   const card = k.track[pos]; k.track[pos] = null; s.hands[m.owner].push(card);
   events.push({ type: 'skill_bought', player: m.owner, mechId: m.id, card, pos, cost, evadeLeft: skillBudget(act) - act.evadeSpent });
   const sc = skillCard(card);
+  if (sc?.id === 'r_range') s.pending = { type: 'R_RANGE', player: m.owner, card, options: ['+1', '-1'] };
   if (sc?.id === 'sharpshooter') act.sharpshooter = true;
   if (sc?.id === 'luxor') {
     act.luxor = true;
@@ -547,6 +548,11 @@ function resolveDecision({ s, rng, a, events }) {
   if (a.player !== p.player) fail('not the deciding player');
   if (!p.options.includes(a.choice)) fail('invalid choice');
   s.pending = null;
+  if (p.type === 'R_RANGE') {
+    s.activation.rangeShift = Number(a.choice);
+    events.push({ type: 'range_shift', mechId: s.activation.mechId, mode: a.choice });
+    return;
+  }
   if (p.type === 'MARK_TARGET') {
     if (s.mark) {
       s.skills.discard.push(s.mark.card);
@@ -608,7 +614,7 @@ export function apply(state, action) {
     const h = HANDLERS[action.type] ?? fail(`unknown action ${action.type}`);
     if (s.winner !== null) fail('game is over');
     if (s.pending && action.type !== 'RESOLVE_DECISION') fail('a decision is pending');
-    if (s.activation?.attack && s.pending?.type !== 'MARK_TARGET' && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL', 'BUY_SKILL', 'REPAIR_FORTRESS'].includes(action.type)) fail('finish the current attack first');
+    if (s.activation?.attack && !s.pending && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL', 'BUY_SKILL', 'REPAIR_FORTRESS'].includes(action.type)) fail('finish the current attack first');
     const actorId = s.activation?.mechId ?? null;
     h({ s, rng, a: action, events });
     awardXp(s, events, actorId);

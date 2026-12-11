@@ -55,6 +55,7 @@ export function logEvent(e) {
     arc_restricted: () => `🃏 ${n(e.mechId)} получает Target Arm Actuator до следующей атаки`,
     arc_restored: () => `🃏 ${n(e.mechId)} сбрасывает Target Arm Actuator · обычная арка восстановлена`,
     cataphract: () => `🃏 CATAPHRACT · ${n(e.mechId)} получает +${e.added} ${mini('icon_armor', 'бонусная броня', 'pi')}`,
+    range_shift: () => `🃏 R RANGE · ${n(e.mechId)} сдвигает дальность ракет на ${e.mode} до конца активации`,
     fortress_repair: () => `🃏 ${cardName(e.card)} · ${n(e.mechId)} снимает ${e.system === 'hit' ? '1 повреждение' : '1 уровень крита (' + SYS_RU[e.system] + ')'}`,
     fresh: () => `🃏 FRESH · ${n(e.mechId)} ${e.removed ? `снимает 1 ${mini(TOK.overheat, 'overheat', 'pi')}` : `получает 1 ${mini(TOK.cooling, 'охлаждение', 'pi')}`}`,
     skill_effect: () => `🃏 ${cardName(e.card)} · ${n(e.mechId)}: ${e.color ? `+ куб пилотирования ${mini(e.color, e.color, "pi")} (как от замены)` : `+${e.virtual} ${mini('tok_virtual_evade', 'virtual evade', 'pi')}`}`,

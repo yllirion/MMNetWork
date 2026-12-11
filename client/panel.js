@@ -45,6 +45,7 @@ export function panel() {
   $('roundbar').innerHTML = `▽ <b>Раунд ${s.round}</b> · класс <b>${className(s.turn.rank)}</b> · ходит <span class="p${s.turn.player}">игрок ${s.turn.player}</span>${netStatus()} ▽`;
   $('side').classList.toggle('locked', !myInput());
   if (s.winner !== null) h += `<b>Игра окончена: ${s.winner ? 'победил игрок ' + s.winner : 'ничья'}</b>`;
+  else if (p?.type === 'R_RANGE') h += `<b>R RANGE</b> · Игрок ${p.player} выбирает +1 или −1 на карте рядом с мехом.`;
   else if (p?.type === 'MARK_TARGET') h += `<b>MARK</b> · Игрок ${p.player} выбирает подсвеченного меха противника.`;
   else if (p && ui.lastShot && p.targetId === ui.lastShot.targetId && ['OS_DECISION', 'DEFENDER_DECISION', 'TC_REROLL', 'TURN_TARGET'].includes(p.type)) h += `<span class="p${p.player}">Игрок ${p.player}</span>: ждём решения — ${{ OS_DECISION: 'Omni Shield', DEFENDER_DECISION: 'принять урон или катапульта', TC_REROLL: 'переброс TC', TURN_TARGET: 'разворот цели' }[p.type]} (в окне выстрела).`;
   else if (p && p.type === 'MINE_CHOICE') h += `<span class="p${p.player}">Игрок ${p.player}</span> (хозяин мины): мина детонирует под ${name(p.targetId)}. Выбери один из двух кубов:<br>${p.faces.map((f, i) => `<button data-mine="${i}" style="display:inline-flex;align-items:center;gap:6px;margin:4px 4px 0 0"><img src="${img(MINE_FACE_IMG[MINE_FACES[f]])}" style="width:38px;height:38px" alt=""> ${MINE_FACE_TXT[MINE_FACES[f]]}</button>`).join('')}`;
@@ -61,6 +62,7 @@ export function panel() {
   else if (!a) h += 'Кликни по подсвеченному меху, чтобы выбрать его для активации.';
   else {
     h += `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${name(m.id)}</b> (скорость ${esc(m.speed)})</span><span>${ui.g.canUndo() ? '<button data-do="undo" style="margin:0 4px 0 0">↶ Отменить</button>' : ''}${a.phase === 'PLAY' && !a.attack ? '<button data-do="end" style="margin:0">✔ Закончить активацию</button>' : ''}</span></div>`;
+    if (a.rangeShift) h += `<small>R RANGE · дальность ракет ${a.rangeShift > 0 ? '+1' : '−1'}</small>`;
     if (a.phase === 'ROLL') h += mustShutdown(m) ? '<br><b>Перегрев:</b> нужно экстренное отключение — красная кнопка на токене меха.' : '<br>Кнопки на токене меха: <span style="color:#2fa84f"><b>зелёная</b></span> — бросок пилотирования, <span style="color:#d63838"><b>красная</b></span> — экстренное отключение.';
     if (a.phase === 'DISCARD') h += `<br>Сбросьте кубов: <b>${a.mustDiscard}</b> (выбери и нажми)<button data-do="discard" ${ui.sel.size === a.mustDiscard ? '' : 'disabled'}>Сбросить</button>`;
     if (a.pool.length) h += '<div>' + a.pool.map(chip).join('') + '</div>';

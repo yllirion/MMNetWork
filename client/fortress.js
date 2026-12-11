@@ -11,12 +11,20 @@ const repairs = [
 
 export function renderFortress() {
   const s = st(), mech = s.mechs[s.activation?.mechId], box = $('fortress');
-  const card = mech && fortressCardInHand(s, mech.owner);
+  const rangeChoice = s.pending?.type === 'R_RANGE';
+  const card = rangeChoice ? s.pending.card : mech && fortressCardInHand(s, mech.owner);
   box.hidden = card == null || mech.status !== 'active' || s.winner !== null;
   if (box.hidden) return;
   const point = pix(mech.pos), x = 100 * point.x / cv.width;
   box.style.left = x < 50 ? `calc(${x}% + 3cqw)` : `calc(${x}% - 3cqw - var(--card-width))`;
   box.style.setProperty('--mech-y', (100 * point.y / cv.height) + '%');
+  box.setAttribute('aria-label', rangeChoice ? 'Выбор дальности R RANGE' : 'Ремонт FORTRESS');
+  if (rangeChoice) {
+    box.innerHTML = `<img src="${skillArt(skillCard(card))}" alt="R RANGE">` + s.pending.options.map(mode =>
+      `<button data-range-shift="${mode}" aria-label="Дальность ракет ${mode}" title="Дальность ракет ${mode}" ${myInput() ? '' : 'disabled'}></button>`
+    ).join('');
+    return;
+  }
   box.innerHTML = `<img src="${skillArt(skillCard(card))}" alt="FORTRESS">` + repairs.map(([system, label, left, top]) => {
     const enabled = myInput() && !s.pending && canRepair(mech, system);
     return `<button data-repair="${system}" title="${label}" aria-label="${label}" style="left:${left}%;top:${top}%" ${enabled ? '' : 'disabled'}></button>`;
