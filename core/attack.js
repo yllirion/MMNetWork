@@ -71,7 +71,7 @@ const isBallisticRange = (w) => !!w.dice.ballistic && w.kind !== 'melee';
 export function terrainArmorOf(s, tgt, los) {
   return (TERRAIN[getCell(s.map, tgt.pos).terrain].armor ?? 0) + (los.armorHexes ?? []).reduce((a, k) => a + (TERRAIN[k].armor ?? 0), 0);
 }
-// Every armor bonus of the target except Omni Shield (a bonus to the armor roll itself) also shortens a laser's maximum range.
+// Armor known while aiming shortens laser reach. Omni Shield is chosen after the volley.
 export const laserArmorCut = (s, atk, tgt, los) => armorBonusOf(s, atk, tgt, los).total;
 // line of fire of an attack; fog and dust storm: every attack counts as going through one more fire hex
 function attackLine(s, atk, tgt, w) {
@@ -84,14 +84,13 @@ export function armorBonusOf(s, atk, tgt, los) {
   if (tgt.isObject) return { total: parts.length, parts };
   const own = TERRAIN[getCell(s.map, tgt.pos).terrain];
   if (own.armor) parts.push({ n: own.armor, terrain: getCell(s.map, tgt.pos).terrain, where: 'target' });
-  for (const k of new Set(los.armorHexes)) parts.push({ n: los.armorHexes.filter((x) => x === k).length * TERRAIN[k].armor, terrain: k, where: 'line' });
+  for (const k of new Set(los.armorHexes ?? [])) parts.push({ n: los.armorHexes.filter((x) => x === k).length * TERRAIN[k].armor, terrain: k, where: 'line' });
   if (nearerEnemyInArc(s, atk, tgt)) parts.push({ n: 1, terrain: null, where: 'nearer' });
   return { total: parts.reduce((a, p) => a + p.n, 0), parts };
 }
 
 // Known protection applies once to the blockable part of the entire volley.
-function volleyProtection(s, atk, tgt, attack, damage, unblockable) {
-  const armor = armorBonusOf(s, atk, tgt, { armorHexes: attack.shots[0].armorHexes ?? [] });
+export function volleyProtection(armor, damage, unblockable) {
   const absorbed = Math.min(damage, armor.total);
   return { armor, absorbed, expected: damage - absorbed + unblockable, unblockable };
 }
@@ -177,7 +176,7 @@ export function finishAttack(s, rng, events, act) {
   if (!tgt.isObject) events.push({ type: 'attack_done', attackerId: atk.id, targetId: tgt.id, flank: projection(tgt, atk.pos) === 'rear' && projection(tgt, act.startPos) === 'front' });
   if (turns > 0 && !tgt.isObject) s.turnQueue = { player: atk.owner, targetId: tgt.id, sourceId: atk.id, turns };   // the attacker chooses AFTER the damage is done
   // forest: the armor it gives is counted first (it still protects against the shot that sets it on fire), then it burns
-  const protection = volleyProtection(s, atk, tgt, A, totalDmg, totalUnb);
+  const protection = volleyProtection(armorBonusOf(s, atk, tgt, A.shots[0]), totalDmg, totalUnb);
   const bonusArmor = protection.armor.total;
   events.push({ type: 'volley_protection', targetId: tgt.id, ...protection });
   discardAttached(s, atk, 'arcCard', events);
@@ -213,8 +212,8 @@ export function finishAttack(s, rng, events, act) {
   if (tgt.status !== 'active') return;
   if (totalDmg > 0 || totalUnb > 0) {
     const rear = projection(tgt, atk.pos) === 'rear';
-    if (totalDmg > 0 && tgt.equipment.os && systemsOn(tgt) && !act.osUsed?.includes(tgt.id)) {      // Omni Shield: the defender decides BEFORE the armor roll
-      s.pending = { type: 'OS_DECISION', player: tgt.owner, targetId: tgt.id, sourceId: atk.id, options: ['use', 'skip'], hit: { damage: totalDmg, unblockable: totalUnb, rear, bonusArmor } };
+    if (totalDmg > bonusArmor && tgt.equipment.os && systemsOn(tgt) && !act.osUsed?.includes(tgt.id)) {      // Omni Shield: the defender decides BEFORE the armor roll
+      s.pending = { type: 'OS_DECISION', player: tgt.owner, targetId: tgt.id, sourceId: atk.id, options: ['use', 'skip'], hit: { damage: totalDmg, unblockable: totalUnb, rear, bonusArmor, armor: protection.armor } };
       events.push({ type: 'decision_required', player: tgt.owner, kind: 'os' });
       return;
     }
@@ -399,7 +398,7 @@ export function volleyBreakdown(s) {
   let dmg = 0, unb = 0; const results = [], events = [];
   for (const shot of A.shots) { const r = resolveShot(c, atk, tgt, shot, c.activation); dmg += r.dmg; unb += r.unblockable; results.push({ ...r, wid: shot.wid }); }
   const cut = missileCuts(A, results, events);
-  return { protection: volleyProtection(c, atk, tgt, A, dmg - cut, unb), dmg: dmg - cut, unb, raw: dmg, turns: volleyTurns(tgt, results), results, events };
+  return { protection: volleyProtection(armorBonusOf(c, atk, tgt, A.shots[0]), dmg - cut, unb), dmg: dmg - cut, unb, raw: dmg, turns: volleyTurns(tgt, results), results, events };
 }
 export function volleyDamage(s) {
   const { dmg, unb, turns, protection } = volleyBreakdown(s);

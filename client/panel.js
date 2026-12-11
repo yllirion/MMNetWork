@@ -54,7 +54,7 @@ export function panel() {
   else if (p && p.type === 'TURN_TARGET') {
     h += `<span class="p${p.player}">Игрок ${p.player}</span>: можно повернуть ${name(p.targetId)} (до ${p.turns} × 60°).<br>` + (ui.lastShot ? '<small>Варианты — в окне выстрела.</small>' : turnButtons(p));
   }
-  else if (p && p.type === 'OS_DECISION') h += `<span class="p${p.player}">Игрок ${p.player}</span>: по ${name(p.targetId)} будет бросок брони (урон ${p.hit.damage}). Активировать <b>Omni Shield</b>: +1 ${ROLL_ARMOR} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?<br><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
+  else if (p && p.type === 'OS_DECISION') h += `<span class="p${p.player}">Игрок ${p.player}</span>: по ${name(p.targetId)} осталось ${Math.max(0, p.hit.damage - p.hit.bonusArmor)} блокируемого урона. Активировать <b>Omni Shield</b>: +1 ${ARMI} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?<br><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
   else if (p) h += `<span class="p${p.player}">Игрок ${p.player}</span>: ${name(p.targetId)} получает ${p.dice} куб. урона.<br><button data-do="take">Принять урон</button><button data-do="eject">Катапультироваться</button>`;
   else if (!a && ui.chosenMech && canStart(s.mechs[ui.chosenMech])) {
     const hand = pilotsInHand(s, s.turn.player);

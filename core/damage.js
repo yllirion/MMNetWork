@@ -28,9 +28,11 @@ export function armorRoll(rng, mech, rear) {
 // Armor step. Returns how many damage dice must be rolled, then opens the defender's decision window
 // (eject BEFORE the damage dice) unless allowDecision is false.
 export function resolveHit(s, rng, events, { sourceId, target, damage, unblockable = 0, rear, bonusArmor = 0, allowDecision = true }) {
-  const rollBonus = damage > 0 ? target.cataphractArmor ?? 0 : 0;
-  let absorbed = 0, rolls = [], faces = [];
-  if (damage > 0) { const r = armorRoll(rng, target, rear); rolls = r.rolls; faces = r.faces; absorbed = r.sum + rollBonus + bonusArmor; }
+  const whiteArmor = Math.min(damage, bonusArmor);
+  const remaining = damage - whiteArmor;
+  const rollBonus = remaining > 0 ? target.cataphractArmor ?? 0 : 0;
+  let absorbed = whiteArmor, rolls = [], faces = [];
+  if (remaining > 0) { const r = armorRoll(rng, target, rear); rolls = r.rolls; faces = r.faces; absorbed += r.sum + rollBonus; }
   const through = Math.max(0, damage - absorbed) + unblockable;
   events.push({ type: 'armor', targetId: target.id, damage, unblockable, rear: !!rear, faces, rolls, bonusArmor, rollBonus, absorbed, through });
   beginDamage(s, rng, events, target, through, sourceId, allowDecision);

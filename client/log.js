@@ -7,7 +7,7 @@ import { WEATHER } from '../core/weather.js';
 import { skillCard } from '../core/skills.js';
 import { name, st } from './ui.js';
 import { targetOf } from '../core/state.js';
-import { ROLL_ARMOR } from './panel.js';
+import { ARMI, ROLL_ARMOR } from './panel.js';
 
 export function log(html) { const d = document.createElement('div'); d.innerHTML = html; $('log').prepend(d); }
 
@@ -86,7 +86,7 @@ export function logEvent(e) {
       return `🌡 ${n(e.mechId)}: остыл на ${e.cooled ?? 0} ${mini(TOK.cooling, 'Жетон охлаждения', 'pi')}${reasons}. За активацию получил ${e.generated} 🌡, поглощено ${absorbed}${capacity}. ${e.coolingSpent ? `Охлаждение сняло ${e.coolingSpent} ${token}. ` : ''}Штраф за перегрев: ${e.tokensAdded} ${token}${overflow}`;
     },
     overheat_token: () => `🌡 ${n(e.mechId)} получает ${mini('tok_overheat', 'overheat', 'pi')}${e.n > 1 ? ' ×' + e.n : ''} (${{ start_in_fire: 'активация в огне', enter_fire: 'вход в огонь', flamer: 'огнемёт', ignis: 'IGNIS', ga: 'GA', os: 'OS', mine: 'мина', fire_appeared: 'под ним загорелся лес' }[e.why] ?? 'вход в огонь'})`,
-    ga_used: () => `⚓ ${n(e.mechId)}: GA, радиус ${e.radius} — ${mini('tok_anchor', 'anchor', 'pi')} получают: ${e.affected.map(n).join(', ')}${e.faces ? `; тепло ${e.faces.map((f) => mini(WIMG.energy(f), 'энергетический куб', 'pi')).join('')} = +${e.heat}` : ''}`, os_used: () => `🛡 ${n(e.mechId)}: Omni Shield — +1 ${ROLL_ARMOR}`,
+    ga_used: () => `⚓ ${n(e.mechId)}: GA, радиус ${e.radius} — ${mini('tok_anchor', 'anchor', 'pi')} получают: ${e.affected.map(n).join(', ')}${e.faces ? `; тепло ${e.faces.map((f) => mini(WIMG.energy(f), 'энергетический куб', 'pi')).join('')} = +${e.heat}` : ''}`, os_used: () => `🛡 ${n(e.mechId)}: Omni Shield — +1 ${ARMI}`,
     blind: () => `${n(e.mechId)} получает ${mini('tok_blind', 'blind', 'pi')}${e.added > 1 ? ' ×' + e.added : ''} (${e.why === 'mine' ? 'мина' : e.why === 'weather' ? 'пылевая буря' : 'детонация'}), всего ${e.n}`, blind_lost: () => `${n(e.mechId)} теряет ${mini('tok_blind', 'blind', 'pi')} (осталось ${e.left})`,
     building_hit: () => `🏢 здание (${e.hex.q},${e.hex.r}): урон ${e.damage}${e.destroyed ? ` → разрушено, теперь ${e.becomes === 'fire' ? 'огонь' : 'камни'}` : `, осталось ${e.left}`}`,
     ram: () => `🐏 ${n(e.attackerId)} таранит ${n(e.targetId)}${e.via === 'jump' ? ' (JJ)' : ''}: урон ${e.damage}${e.extra ? ` (доп. ${e.extra})` : ''}`,

@@ -8,7 +8,7 @@ import { heatCapacity, evadeOf, systemsOn } from '../core/state.js';
 import { $, esc, img, mini } from './dom.js';
 import { CLS_LETTER, CLS_RU, COOLER_RU, SYS_EFFECT, SYS_RU, TOK, wname } from './labels.js';
 import { st, ui } from './ui.js';
-import { ROLL_ARMOR, costIcons } from './panel.js';
+import { ARMI, ROLL_ARMOR, costIcons } from './panel.js';
 
 // ---- mech specification card: the hovered mech, otherwise the one that is activating
 export const items = (rows) => `<ul class="items">${rows.map((r) => `<li class="${r.state ?? ''}" ${r.tip ? `title="${esc(r.tip)}"` : ''}><span class="nm">${r.html}</span></li>`).join('')}</ul>`;
@@ -45,7 +45,7 @@ export function mechCard(m) {
   if (eq.minelayer) gear.push(act1(on && on.minesPlaced >= eq.minelayer, `<b>Миноукладчик</b>${eq.minelayer > 1 ? ' ×' + eq.minelayer : ''} ${costIcons({ pips: ['laser', 'missile'] })}<small>мина на соседний гекс</small>`));
   if (eq.ecm) gear.push(pass('<b>ECM</b><small>+1 virtual evade</small>', 'активно'));
   if (eq.ams) gear.push(pass(`<b>AMS</b>${eq.ams > 1 ? ' ×' + eq.ams : ''}<small>кубы против ракет</small>`, 'активно'));
-  if (eq.os) gear.push(pass(`<b>OS</b><small>+1 ${ROLL_ARMOR}, +1 overheat; раз за вражескую активацию</small>`, 'готов'));
+  if (eq.os) gear.push(pass(`<b>OS</b><small>+1 ${ARMI}, +1 overheat; раз за вражескую активацию</small>`, 'готов'));
   const critIcons = Object.entries(m.crits).filter(([, level]) => level > 0).map(([system, level]) => {
     const label = `${SYS_RU[system]}, крит ${level} из 3`;
     const tip = `${label}. ${SYS_EFFECT[system]}${level >= 3 ? '. Мех выведен из строя' : ''}`;

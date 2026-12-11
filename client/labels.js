@@ -36,6 +36,6 @@ export const TURN_LAB = { none: 'Не поворачивать', 'L:1': '↺ 60�
 export const XP_RU = { last_hit: 'LAST HIT', massive: 'MASSIVE DAMAGE', flanking: 'FLANKING', tank: 'TANK', survivor: 'SURVIVOR' };
 export const CLS_LETTER = { light: 'L', medium: 'M', heavy: 'H', assault: 'A' };
 export const BAND_RU = { short: 'ближняя', medium: 'средняя', long: 'дальняя', out: 'ВНЕ ДАЛЬНОСТИ' };
-export const ARMOR_PART = { cockpit: 'Target Cockpit', target: 'гекс цели', line: 'на линии', nearer: 'Атака не в ближайшего видимого врага' };
+export const ARMOR_PART = { os: 'Omni Shield', bonus: 'Бонус брони', cockpit: 'Target Cockpit', target: 'гекс цели', line: 'на линии', nearer: 'Атака не в ближайшего видимого врага' };
 export const bandTxt = (p) => `<b style="color:${p.band === 'out' ? '#e25555' : 'inherit'}">${BAND_RU[p.band]}</b>`;
 export const CLASS_EN = { light: 'Light', medium: 'Medium', heavy: 'Heavy', assault: 'Assault' };

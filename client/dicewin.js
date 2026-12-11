@@ -94,9 +94,8 @@ export function renderDice() {
   if (!corr && hasArmor) {
     const ar = L.armor, aOpen = isOpen('a', !dmgDice.length);
     const diceArmor = ar.rolls.reduce((sum, roll) => sum + roll, 0);
-    const shield = protection && ar.bonus > protection.armor.total ? ' · Omni Shield +1' : '';
     const cataphract = ar.rollBonus ? ` · CATAPHRACT +${ar.rollBonus} ${ROLL_ARMOR}` : '';
-    const armorResult = `кубики: ${diceArmor}${cataphract}${shield} · прошло ${ar.through}`;
+    const armorResult = `кубики: ${diceArmor}${cataphract} · прошло ${ar.through}`;
     h += foldHead('a', aOpen, `Броня (${ar.rear ? 'тыл' : 'фронт'})`, armorResult)
       + (aOpen ? `<div class="dsub">${armorResult}</div><div class="drow sm">${ar.faces.map((f, k) => `<div class="d"><img class="${ar.rolls[k] < tcls[f].v ? 'dim' : ''}" src="${img(ARMOR_IMG(f))}" alt="" title="${ar.rolls[k]}"></div>`).join('')}</div>` : '');
   }
@@ -104,7 +103,7 @@ export function renderDice() {
   // ---- the decision zone: always the last thing in the window
   h += '<div class="dzone">';
   if (corr) h += `<button data-do="resolve">✔ Завершить выстрел (урон ${expected}${total.unb ? `, из них без брони ${total.unb}` : ''})</button>`;
-  else if (mine && mine.type === 'OS_DECISION') h += `<div class="dsub">Активировать <b>Omni Shield</b>: +1 ${ROLL_ARMOR} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?</div><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
+  else if (mine && mine.type === 'OS_DECISION') h += `<div class="dsub">Активировать <b>Omni Shield</b>: +1 ${ARMI} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?</div><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
   else if (mine && mine.type === 'DEFENDER_DECISION') h += `<div class="dsub">${name(mine.targetId)} получает ${mine.dice} куб. урона</div><button data-do="take">Принять урон</button><button data-do="eject">Катапультироваться</button>`;
   else if (mine && mine.type === 'TC_REROLL') h += '<button data-tc="keep">Оставить как есть</button>';
   else if (mine && mine.type === 'TURN_TARGET') h += `<div class="dsub"><b>Повернуть цель</b> (до ${mine.turns} × 60°)</div>${turnButtons(mine)}`;

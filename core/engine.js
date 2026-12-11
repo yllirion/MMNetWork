@@ -1,4 +1,4 @@
-import { ccSources, correctionsLeft, finishAttack, startAttack, validateAttack } from './attack.js';
+import { ccSources, correctionsLeft, finishAttack, startAttack, validateAttack, volleyProtection } from './attack.js';
 import { CLASSES } from './data/classes.js';
 import { ENERGY_DIE, PILOT_FACES, weaponFace } from './data/dice.js';
 import { TERRAIN } from './data/terrain.js';
@@ -571,6 +571,9 @@ function resolveDecision({ s, rng, a, events }) {
     if (a.choice === 'use') {
       s.activation.osUsed.push(t.id); bonusArmor += 1;
       events.push({ type: 'os_used', mechId: t.id });
+      const parts = h.armor?.parts ?? (h.bonusArmor ? [{ where: 'bonus', n: h.bonusArmor }] : []);
+      const armor = { total: bonusArmor, parts: [...parts, { where: 'os', n: 1 }] };
+      events.push({ type: 'volley_protection', targetId: t.id, ...volleyProtection(armor, h.damage, h.unblockable) });
       events.push({ type: 'overheat_token', mechId: t.id, why: 'os', n: 1 }); addOverheat(s, rng, events, t, 1);
     }
     if (t.status === 'active') resolveHit(s, rng, events, { sourceId: p.sourceId, target: t, damage: h.damage, unblockable: h.unblockable, rear: h.rear, bonusArmor });

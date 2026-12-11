@@ -579,6 +579,26 @@ test('OS: the defender decides before the armor roll (+1 armor, +1 overheat), on
   assert.equal(skip.state.mechs.b1.overheat, 0); assert.equal(skip.events.find((e) => e.type === 'armor').bonusArmor, 0);
 });
 
+test('Omni Shield stacks with the target hex before CATAPHRACT or an armor roll', () => {
+  const s = playWith(duel({ weapons: ['laser_m'] }, { equipment: { os: true } }, {
+    map: { terrain: [{ col: 9, row: 8, type: 'rock' }] },
+  }), apply, 1, 'a1', ['laser']);
+  s.mechs.b1.cataphractArmor = 6;
+  const shot = fire(s, 'w0', ['d0']);
+  assert.ok(shot.ok, shot.error);
+  const spend = apply(shot.state, { type: 'RESOLVE_DECISION', player: 2, choice: 'use' });
+  assert.ok(spend.ok, spend.error);
+  const protection = spend.events.find(e => e.type === 'volley_protection');
+  assert.deepEqual(protection.armor.parts, [{ n: 1, terrain: 'rock', where: 'target' }, { where: 'os', n: 1 }]);
+  assert.equal(protection.absorbed, 2);
+  assert.equal(protection.expected, 0);
+  const armor = spend.events.find(e => e.type === 'armor');
+  assert.deepEqual(armor.faces, []);
+  assert.equal(armor.rollBonus, 0);
+  assert.equal(armor.through, 0);
+  assert.equal(spend.state.rngState, shot.state.rngState);
+});
+
 test('blind: a detonation blinds the neighbours; −2 maximum range per token; one token is lost at the end of the own activation', () => {
   const s = game([mech('a1', 1, 'medium', 6, 8, { weapons: ['ac5'], blind: 0 }), mech('b1', 2, 'light', 8, 8, { facing: 3, armorClass: 0 }), mech('b2', 2, 'light', 9, 8, { facing: 3 })]);
   s.turn = { rank: 2, player: 1 };
