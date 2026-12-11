@@ -228,6 +228,11 @@ function buySkill({ s, a, events }) {
   const card = k.track[pos]; k.track[pos] = null; s.hands[m.owner].push(card);
   events.push({ type: 'skill_bought', player: m.owner, mechId: m.id, card, pos, cost, evadeLeft: skillBudget(act) - act.evadeSpent });
   const sc = skillCard(card);
+  if (sc?.id === 'mark') {
+    const options = Object.values(s.mechs).filter(t => t.owner !== m.owner && t.status === 'active').map(t => t.id);
+    if (!options.length) fail('no enemy mech to mark');
+    s.pending = { type: 'MARK_TARGET', player: m.owner, card, options };
+  }
   if (sc?.id === 'fresh') {
     const removed = m.overheat > 0;
     if (removed) m.overheat--;
@@ -535,6 +540,17 @@ function resolveDecision({ s, rng, a, events }) {
   if (a.player !== p.player) fail('not the deciding player');
   if (!p.options.includes(a.choice)) fail('invalid choice');
   s.pending = null;
+  if (p.type === 'MARK_TARGET') {
+    if (s.mark) {
+      s.skills.discard.push(s.mark.card);
+      events.push({ type: 'attached_discarded', mechId: s.mark.targetId, card: s.mark.card });
+    }
+    const hand = s.hands[p.player];
+    hand.splice(hand.indexOf(p.card), 1);
+    s.mark = { card: p.card, targetId: a.choice };
+    events.push({ type: 'skill_attached', mechId: a.choice, card: p.card });
+    return;
+  }
   const t = s.mechs[p.targetId];
   if (p.type === 'MINE_CHOICE') { applyMineFace(s, rng, events, p, t, a.choice); return; }       // the MINE OWNER picked one of the two dice
   if (p.type === 'OS_DECISION') {          // the defender may raise its Omni Shield before the armor roll: +1 armor, +1 overheat; once per enemy activation
@@ -585,7 +601,7 @@ export function apply(state, action) {
     const h = HANDLERS[action.type] ?? fail(`unknown action ${action.type}`);
     if (s.winner !== null) fail('game is over');
     if (s.pending && action.type !== 'RESOLVE_DECISION') fail('a decision is pending');
-    if (s.activation?.attack && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL', 'BUY_SKILL', 'REPAIR_FORTRESS'].includes(action.type)) fail('finish the current attack first');
+    if (s.activation?.attack && s.pending?.type !== 'MARK_TARGET' && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL', 'BUY_SKILL', 'REPAIR_FORTRESS'].includes(action.type)) fail('finish the current attack first');
     const actorId = s.activation?.mechId ?? null;
     h({ s, rng, a: action, events });
     awardXp(s, events, actorId);

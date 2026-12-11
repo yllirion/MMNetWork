@@ -59,6 +59,13 @@ function casualtyEvent(s, mech, status) {
   const event = { type: status, mechId: mech.id };
   if (mech.status === 'active') {
     event.vp = { player: s.players.find(player => player !== mech.owner), points: rankOf(mech) };
+    if (s.mark?.targetId === mech.id) {
+      mech.markVp = 1;
+      event.vp.points += mech.markVp;
+      event.vp.mark = true;
+      s.skills.discard.push(s.mark.card);
+      delete s.mark;
+    }
   }
   for (const slot of ['arcCard', 'legCard', 'cockpitCard']) discardAttached(s, mech, slot);
   mech.status = status;

@@ -20,7 +20,7 @@ const cardName = (card) => esc(skillCard(card)?.name ?? '№' + card);
 export function logEvent(e) {
   const s = st();
   const n = (id) => { const o = targetOf(s, id)?.owner; return o ? `<span class="p${o}">${name(id)}</span>` : name(id); };   // mech names in the colour of their player
-  const vp = e.vp ? ` · ${pl(e.vp.player)} +${e.vp.points} VP` : '';
+  const vp = e.vp ? ` · ${pl(e.vp.player)} +${e.vp.points} VP${e.vp.mark ? ' (включая +1 за MARK)' : ''}` : '';
   const t = {
     activation_started: () => {
       const pilot = s.pilots?.[e.pilotId];

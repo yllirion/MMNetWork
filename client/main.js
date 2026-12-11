@@ -41,6 +41,10 @@ for (const host of [$('panel'), $('dice')]) host.addEventListener('mouseover', (
   ui.turnPrev = k === 'L' ? { id: p.targetId, facing: (f - +n + 6) % 6 } : k === 'R' ? { id: p.targetId, facing: (f + +n) % 6 } : k === 'flip' ? { id: p.targetId, facing: (f + 3) % 6 } : null; draw();
 });
 for (const host of [$('panel'), $('dice')]) host.addEventListener('mouseout', (e) => { if (e.target.closest('[data-tc]') && ui.turnPrev) { ui.turnPrev = null; draw(); } });
+$('markTargets').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (button && myInput()) send({ type: 'RESOLVE_DECISION', choice: button.value });
+});
 $('fortress').addEventListener('click', onClick);
 $('panel').addEventListener('click', onClick); $('dice').addEventListener('click', onClick);
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.chosenMech) { ui.chosenMech = null; hidePilots(); refresh(); } });

@@ -4,6 +4,8 @@ export const SKILLS = { total: 23, track: 10, costs: [2, 3, 4, 5, 6, 7, 8, 9, 10
 
 const CATAPHRACT = { id: 'cataphract', image: 'CATAPHRACT.jpg', name: 'CATAPHRACT', text: 'Меняй кубы пилотирования на бонусную броню. Каждый куб даёт +1 брони до начала следующей активации этого меха.' };
 
+const MARK = { id: 'mark', image: 'MARK.jpg', name: 'MARK', text: 'Отметь вражеского меха. Когда он выведен из строя или уничтожен, получи +1 VP и сбрось карту. Новая MARK заменяет предыдущую.' };
+
 // Named skill cards; the other card numbers are still blank placeholders.
 // EXTRA B / L / M / R: a "converted" pilot die of that colour (cannot be converted again); EXTRA E: +1 virtual evade.
 export const SKILL_CARDS = {
@@ -21,6 +23,8 @@ export const SKILL_CARDS = {
   12: CATAPHRACT,
   13: CATAPHRACT,
   14: { id: 'fortress', name: 'FORTRESS', image: 'FORTRESS.jpg', text: 'Сними одно повреждение или один уровень крита охлаждения, управления или брони.' },
+  15: MARK,
+  16: MARK,
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 export const fortressCardInHand = (s, owner) => s.hands[owner].find(card => skillCard(card)?.id === 'fortress');

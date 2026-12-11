@@ -7,7 +7,7 @@ export const rankOf = (m) => CLASSES[m.cls].rank;
 export function victoryPoints(s, player) {
   let points = 0;
   for (const mech of Object.values(s.mechs)) {
-    if (mech.owner !== player && (mech.status === 'disabled' || mech.status === 'destroyed')) points += rankOf(mech);
+    if (mech.owner !== player && (mech.status === 'disabled' || mech.status === 'destroyed')) points += rankOf(mech) + (mech.markVp ?? 0);
   }
   return points;
 }
