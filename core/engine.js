@@ -228,6 +228,7 @@ function buySkill({ s, a, events }) {
   const card = k.track[pos]; k.track[pos] = null; s.hands[m.owner].push(card);
   events.push({ type: 'skill_bought', player: m.owner, mechId: m.id, card, pos, cost, evadeLeft: skillBudget(act) - act.evadeSpent });
   const sc = skillCard(card);
+  if (sc?.id === 'sharpshooter') act.sharpshooter = true;
   if (sc?.id === 'luxor') {
     act.luxor = true;
     for (const shot of act.attack?.shots ?? []) {

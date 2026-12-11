@@ -240,6 +240,20 @@ export function missileCuts(A, results, events = null) {
   return cut;
 }
 
+// Identify the die that reaches the miss threshold. Gauss needs matching marks at medium range.
+function ballisticMissIndex(roll, band, gauss, ignored) {
+  if (band === 'short') return -1;
+  const threshold = (gauss ? roll.length : 1) + ignored;
+  let mid = 0, long = 0;
+  return roll.findIndex(i => {
+    const face = BALLISTIC_DIE[i];
+    if (face.missMid) mid++;
+    if (face.missLong) long++;
+    const marks = band === 'long' ? mid + long : gauss ? Math.max(mid, long) : mid;
+    return marks >= threshold;
+  });
+}
+
 function resolveShot(s, atk, tgt, A, act) {
   const w = WEAPONS[atk.weapons.find((x) => x.id === A.wid).type];
   const st = stretchOf(tgt, w, A.dist, A.fireHexes, A.cover ?? 0, A.ignored);
@@ -256,19 +270,24 @@ function resolveShot(s, atk, tgt, A, act) {
     if (!w.noDamage) dmg += w.plasma ? sum : rolls.energy.length;     // plasma cutters: damage equals the heat rolled; the flamer's die is heat only
   }
   if (A.rolls.ballistic) {
-    const faces = A.rolls.ballistic.map((i) => BALLISTIC_DIE[i]);
-    rolls.ballistic = faces;
-    band = w.kind === 'melee' ? 'short' : bandOf(A.dist + evTotal + (A.cover ?? 0)); // cover on the line adds range too; evade stretches the range; melee is always the adjacent hex
-    const mid = faces.filter((f) => f.missMid).length;
-    const long = faces.filter((f) => f.missLong).length;
-    const marked = mid + long;
+    band = w.kind === 'melee' ? 'short' : bandOf(A.dist + evTotal + (A.cover ?? 0));
     const ignored = w.kind === 'ballistic' ? weatherOf(s).ballisticMissesIgnored ?? 0 : 0;
     const gauss = w.special === 'gauss';
-    // Gauss needs all dice marked to miss (with matching marks at medium range).
-    const missThreshold = (gauss ? faces.length : 1) + ignored;
-    if (band === 'medium') miss = (gauss ? Math.max(mid, long) : mid) >= missThreshold;
-    if (band === 'long') miss = marked >= missThreshold;
-    if (gauss && !miss && marked > 0) unblockable = 1;
+    let roll = A.rolls.ballistic;
+    const missIndex = ballisticMissIndex(roll, band, gauss, ignored);
+    miss = missIndex >= 0;
+    if (act.sharpshooter && w.kind !== 'melee') {
+      const index = miss ? missIndex : roll.indexOf(0);
+      if (index >= 0) {
+        roll = [...roll];
+        roll[index] = miss ? 0 : 3; // blank or one damage without a miss mark
+        facesUsed.ballistic = roll;
+        miss = ballisticMissIndex(roll, band, gauss, ignored) >= 0;
+      }
+    }
+    const faces = roll.map(i => BALLISTIC_DIE[i]);
+    rolls.ballistic = faces;
+    if (gauss && !miss && faces.some(f => f.missMid || f.missLong)) unblockable = 1;
     const cap = [1, 2, 3][Math.min(2, tgt.crits.armor)];     // MG deals at most 1/2/3 per die against intact / 1 / 2 armor crits
     dmg += faces.reduce((a, f) => a + (w.special === 'mg' ? Math.min(f.dmg, cap) : f.dmg), 0);
     if (!w.noHeat) heat += 1;
