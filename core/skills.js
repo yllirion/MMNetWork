@@ -1,12 +1,11 @@
 // Skill carousel: a shared deck of numbered cards and a cost track.
 // Track position i (0 = top) has cost SKILLS.costs[i]; null = "X" (cannot be bought). The track is shared by both players.
-export const SKILLS = { total: 23, track: 10, costs: [2, 3, 4, 5, 6, 7, 8, 9, 10, null] };   // ASSUMPTION: costs rise by 1 from 2, the 10th card is X
 
 const CATAPHRACT = { id: 'cataphract', image: 'CATAPHRACT.jpg', name: 'CATAPHRACT', text: 'Меняй кубы пилотирования на бонусную броню. Каждый куб даёт +1 брони до начала следующей активации этого меха.' };
 
 const MARK = { id: 'mark', image: 'MARK.jpg', name: 'MARK', text: 'Отметь вражеского меха. Когда он выведен из строя или уничтожен, получи +1 VP и сбрось карту. Новая MARK заменяет предыдущую.' };
 
-// Named skill cards; the other card numbers are still blank placeholders.
+// Each numbered entry is a physical copy in the skill deck.
 // EXTRA B / L / M / R: a "converted" pilot die of that colour (cannot be converted again); EXTRA E: +1 virtual evade.
 export const SKILL_CARDS = {
   1: { id: 'extra_b', name: 'EXTRA B', pip: 'ballistic', text: 'куб пилотирования ballistic (как полученный заменой)' },
@@ -31,6 +30,7 @@ export const SKILL_CARDS = {
   20: { id: 'sharpshooter', name: 'SHARPSHOOTER', image: 'SHARPSHOOTER.jpg', text: 'До конца активации каждое баллистическое оружие, включая PPC, меняет одну грань промаха на пустую при промахе или одну пустую грань на 1 урон при попадании.' },
   21: { id: 'r_range', name: 'R RANGE', image: 'R RANGE.jpg', text: 'Выбери +1 или −1 к границам дистанций SRM и LRM до конца активации.' },
 };
+export const SKILLS = { total: Object.keys(SKILL_CARDS).length, track: 10, costs: [2, 3, 4, 5, 6, 7, 8, 9, 10, null] };   // ASSUMPTION: costs rise by 1 from 2, the 10th card is X
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 export const fortressCardInHand = (s, owner) => s.hands[owner].find(card => skillCard(card)?.id === 'fortress');
 export function canRepair(mech, system) {
@@ -58,7 +58,7 @@ export function shotSkills(act, target) {
 
 // Start of the battle: shuffle the deck, deal 10 cards to the track.
 export function initSkills(rng) {
-  const deck = shuffle(rng, Array.from({ length: SKILLS.total }, (_, i) => i + 1));
+  const deck = shuffle(rng, Object.keys(SKILL_CARDS).map(Number));
   return { deck, track: deck.splice(0, SKILLS.track), discard: [] };
 }
 

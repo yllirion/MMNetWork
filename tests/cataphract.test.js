@@ -29,7 +29,10 @@ test('CATAPHRACT spends original dice for armor until the next activation of the
   assert.equal(s.mechs.a.cataphractArmor, 2);
   const preview = shotPreview(s, s.mechs.b, s.mechs.a, WEAPONS.ac2);
   assert.equal(preview.armor.total, 2);
-  const events = act('FIRE', { weaponId: 'w0', targetId: 'a', pipIds: ['d0'] });
+  s.holdAttack = true;
+  act('FIRE', { weaponId: 'w0', targetId: 'a', pipIds: ['d0'] });
+  s.activation.attack.shots[0].rolls.ballistic = [3]; // one damage against the bonus armor
+  const events = act('RESOLVE_ATTACK');
   assert.equal(events.find(e => e.type === 'armor').bonusArmor, 2);
   assert.equal(s.mechs.a.cataphractArmor, 2);
   act('END_ACTIVATION');

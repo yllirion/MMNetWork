@@ -12,13 +12,14 @@ import { at, game, mech, playWith } from './helpers.js';
 const base = () => game([mech('a1', 1, 'medium', 6, 8), mech('b1', 2, 'medium', 9, 8, { facing: 3 })]);
 const stars = (s, evs) => { const out = [...evs]; awardXp(s, out, 'a1'); return out.filter((e) => e.type === 'star'); };
 
-test('skills: 23 unique cards, 10 on the track, 13 in the deck', () => {
+test('skills: 21 named cards, 10 on the track, 11 in the deck', () => {
   const s = base();
   assert.equal(s.skills.track.length, 10);
   assert.equal(s.skills.deck.length, SKILLS.total - 10);
-  assert.deepEqual([...s.skills.track, ...s.skills.deck].sort((a, b) => a - b), Array.from({ length: 23 }, (_, i) => i + 1));
+  assert.deepEqual([...s.skills.track, ...s.skills.deck].sort((a, b) => a - b), Array.from({ length: 21 }, (_, i) => i + 1));
   assert.equal([...s.skills.track, ...s.skills.deck].filter(card => skillCard(card)?.id === 'cataphract').length, 3);
   assert.equal([...s.skills.track, ...s.skills.deck].filter(card => skillCard(card)?.id === 'mark').length, 3);
+  assert.ok([...s.skills.track, ...s.skills.deck].every(card => skillCard(card)?.name));
   assert.equal(SKILLS.costs[0], 2); assert.equal(SKILLS.costs[9], null);   // the 10th card is "X"
 });
 
@@ -29,7 +30,7 @@ test('skills: round start discards the topmost card, shifts the track up and dea
   assert.equal(s.skills.track[0], second);          // shifted up
   assert.equal(s.skills.track[9], next);            // dealt at the bottom
   assert.equal(s.skills.track.filter((c) => c == null).length, 0);
-  assert.equal(s.skills.deck.length, 12);
+  assert.equal(s.skills.deck.length, SKILLS.total - SKILLS.track - 1);
 });
 
 test('skills: an empty deck is rebuilt from the discard pile', () => {
