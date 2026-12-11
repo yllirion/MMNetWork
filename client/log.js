@@ -1,6 +1,6 @@
 // The battle log.
 import { CLASSES } from '../core/data/classes.js';
-import { ENERGY_DIE, BALLISTIC_DIE, MISSILE_DIE } from '../core/data/dice.js';
+import { ENERGY_DIE, BALLISTIC_DIE, MISSILE_FACES } from '../core/data/dice.js';
 import { $, esc, img, mini } from './dom.js';
 import { SYS_RU, ARMOR_IMG, COOLER_RU, TNAME, DMG_IMG, FACE, MINE_FACE_IMG, MINE_FACE_TXT, TOK, WIMG, XP_RU, className, wname, wtype } from './labels.js';
 import { WEATHER } from '../core/weather.js';
@@ -12,7 +12,7 @@ import { ARMI } from './panel.js';
 export function log(html) { const d = document.createElement('div'); d.innerHTML = html; $('log').prepend(d); }
 
 export const fmtDie = { energy: (i) => ENERGY_DIE[i] + '🌡', ballistic: (i) => { const f = BALLISTIC_DIE[i]; return f.dmg + (f.missMid ? '**' : f.missLong ? '***' : ''); },
-  missile: (i) => { const f = MISSILE_DIE[i]; return f.dmg + (f.srm ? 'ˢ' : ''); } };
+  missile: (i) => { const f = MISSILE_FACES[i]; return f.dmg + (f.srm ? 'ˢ' : ''); } };
 export const weaponMinis = (rolls) => Object.entries(rolls).flatMap(([k, v]) => v.map((i) => mini(WIMG[k](i), fmtDie[k](i)))).join('');
 // «игрок N» in the colour of that player
 const pl = (p, word = 'игрок') => `<span class="p${p}">${word} ${p}</span>`;

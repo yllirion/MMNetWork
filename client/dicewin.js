@@ -1,7 +1,7 @@
 // The dice / combat window in the middle of the field.
 import { volleyBreakdown, correctionsLeft } from '../core/attack.js';
 import { CLASSES } from '../core/data/classes.js';
-import { MISSILE_DIE, DAMAGE_DIE } from '../core/data/dice.js';
+import { MISSILE_FACES, DAMAGE_DIE } from '../core/data/dice.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { shotSkills, skillCard } from '../core/skills.js';
 import { targetOf, rankOf } from '../core/state.js';
@@ -38,7 +38,7 @@ function placeDice() {
 }
 export const isOpen = (key, auto) => (key in ui.fold ? ui.fold[key] : auto);
 export const foldHead = (key, open, title, sum) => `<div class="fold" data-fold="${key}" title="свернуть / развернуть">${open ? '▾' : '▸'} <b>${title}</b>${open ? '' : ` <span class="fsum">${sum}</span>`}</div>`;
-export const turnPoints = (shots) => shots.reduce((n, x) => n + (x.faces.missile ?? []).filter((i) => MISSILE_DIE[i].dmg === 0 || MISSILE_DIE[i].srm).length, 0);
+export const turnPoints = (shots) => shots.reduce((n, x) => n + (x.faces.missile ?? []).filter((i) => MISSILE_FACES[i].dmg === 0 || MISSILE_FACES[i].srm).length, 0);
 // The unified shot window. One layout for the whole shot, filled from the top as the shot goes on:
 //   header (target + what we are waiting for) → weapons (missile group first, then single weapons) → total line → armor → damage dice → decision zone
 export function renderDice() {
@@ -50,7 +50,7 @@ export function renderDice() {
   let shots, evCuts, amsEv, coverEv, br = null;
   if (corr) {
     br = volleyBreakdown(s); evCuts = br.events.filter((e) => e.type === 'evade_cut'); amsEv = br.events.filter((e) => e.type === 'ams'); coverEv = br.events.find((e) => e.type === 'cover_cut');
-    shots = A.shots.map((sh, si) => { const w = WEAPONS[wtype(m, sh.wid)]; return { si, miss: br.results[si].ev.miss, name: esc(wname(wtype(m, sh.wid))), sub: w.sub ?? null, faces: sh.rolls, dist: sh.dist, left: correctionsLeft(s, a, m, tgt, w) }; });
+    shots = A.shots.map((sh, si) => { const w = WEAPONS[wtype(m, sh.wid)]; return { si, miss: br.results[si].ev.miss, name: esc(wname(wtype(m, sh.wid))), sub: w.sub ?? null, faces: br.results[si].ev.faces, dist: sh.dist, left: correctionsLeft(s, a, m, tgt, w) }; });
   } else { evCuts = L.evCuts ?? []; amsEv = L.ams ?? []; coverEv = L.coverCut; shots = L.shots; }
   const total = corr ? { dmg: br.dmg, unb: br.unb } : (() => { const raw = L.shots.reduce((n, x) => n + (x.miss ? 0 : x.damage), 0), cut = evCuts.reduce((n, x) => n + x.cut, 0) + amsEv.reduce((n, x) => n + x.cut, 0) + (coverEv?.cut ?? 0); return { dmg: Math.max(0, raw - cut), unb: L.shots.reduce((n, x) => n + (x.unblockable ?? 0), 0) }; })();
   const dice = (x) => Object.entries(x.faces).flatMap(([k, v]) => v.map((f, i) => ({ k, f, i })));

@@ -1,4 +1,4 @@
-import { BALLISTIC_DIE, ENERGY_DIE, MISSILE_DIE, weaponFace } from './data/dice.js';
+import { BALLISTIC_DIE, ENERGY_DIE, MISSILE_FACES, sureStrikeFace, weaponFace } from './data/dice.js';
 import { TERRAIN } from './data/terrain.js';
 import { WEAPONS } from './data/weapons.js';
 import { resolveHit } from './damage.js';
@@ -159,13 +159,14 @@ export function correctionsLeft(s, act, atk, tgt, w) {
 // summed damage to the armor step (one armor roll for the whole volley).
 export function finishAttack(s, rng, events, act) {
   const A = act.attack, atk = s.mechs[A.attackerId], tgt = targetOf(s, A.targetId);
-  act.attack = null;
+  const availableSkills = shotSkills(act, tgt);
   let totalDmg = 0, totalUnb = 0, turns = 0; const results = [];
   for (const shot of A.shots) {
     const r = resolveShot(s, atk, tgt, shot, act);
     events.push({ type: 'attack', attackerId: atk.id, targetId: tgt.id, weapon: shot.wid, ...(shot === A.shots[0] && { trajectory: A.trajectory }), ...r.ev });
     totalDmg += r.dmg; totalUnb += r.unblockable; results.push(r);
   }
+  act.attack = null;
   totalDmg -= missileCuts(A, results, events);
   turns = volleyTurns(tgt, results);
   if (!tgt.isObject) events.push({ type: 'attack_done', attackerId: atk.id, targetId: tgt.id, flank: projection(tgt, atk.pos) === 'rear' && projection(tgt, act.startPos) === 'front' });
@@ -179,7 +180,7 @@ export function finishAttack(s, rng, events, act) {
   const fires = igniterDice(A.shots);
   if (fires) forestOnLine(s, lineVariants(atk.pos, tgt.pos), tgt.pos).slice(0, fires).forEach((h) => igniteForest(s, rng, events, h, 'energy'));
   if (results.some(r => !r.ev.miss)) {
-    for (const [pos, card] of shotSkills(act, tgt)) {
+    for (const [pos, card] of availableSkills) {
       if (!A.selectedSkills?.[pos]) continue;
       delete act.readySkills[pos];
       const hand = s.hands[atk.owner];
@@ -246,6 +247,7 @@ function resolveShot(s, atk, tgt, A, act) {
   const close = A.dist <= RULES.bands.short[1];
 
   let dmg = 0, unblockable = 0, heat = 0, miss = false, band = bandOf(A.dist), turns = 0, turnPts = 0;
+  const facesUsed = { ...A.rolls };
   const rolls = {};
   if (A.rolls.energy) {
     rolls.energy = A.rolls.energy.map((i) => ENERGY_DIE[i]);
@@ -272,9 +274,12 @@ function resolveShot(s, atk, tgt, A, act) {
     if (!w.noHeat) heat += 1;
   }
   if (A.rolls.missile) {
-    const faces = A.rolls.missile.map((i) => MISSILE_DIE[i]);
-    rolls.missile = faces;
-    const srmLive = w.sub === 'srm' && close; // "2 SRM damage" faces count only for SRM at close range
+    const srmLive = w.sub === 'srm' && close;
+    if (Object.keys(act.attack?.selectedSkills ?? {}).some(pos => skillCard(act.readySkills?.[pos])?.missileVolley)) {
+      facesUsed.missile = A.rolls.missile.map(face => sureStrikeFace(face, srmLive));
+    }
+    const faces = facesUsed.missile.map(i => MISSILE_FACES[i]);
+    rolls.missile = faces; // "2 SRM damage" faces count only for SRM at close range
     dmg += faces.reduce((a, f) => a + (f.srm && !srmLive ? 0 : f.dmg), 0);
     heat += faces.length;
     if (w.sub === 'lrm') turnPts = faces.filter((f) => f.dmg === 0 || f.srm).length;   // LRM turn points: every "0" and every "2 SRM" face is 1; the whole volley is summed and divided ONCE (see volleyTurns)
@@ -289,7 +294,7 @@ function resolveShot(s, atk, tgt, A, act) {
     target.anchor = (target.anchor ?? 0) + w.anchorOnHit;
   }
   const evFlat = w.dice.missile ? evade + virt : 0;   // evade eats the summed missile damage of the VOLLEY (see missileCuts)
-  return { dmg, unblockable, overheat, cover: w.dice.missile ? A.cover ?? 0 : 0, turns, turnPts, amsDevices: A.amsDevices ?? 0, sub: w.sub ?? null, evFlat, evIgnored: A.ignored ?? 0, ev: { turns, dist: A.dist, band, evade, virtualEvade: virt, ignored: A.ignored, faces: A.rolls, rolls, miss, damage: dmg, unblockable, heat } };
+  return { dmg, unblockable, overheat, cover: w.dice.missile ? A.cover ?? 0 : 0, turns, turnPts, amsDevices: A.amsDevices ?? 0, sub: w.sub ?? null, evFlat, evIgnored: A.ignored ?? 0, ev: { turns, dist: A.dist, band, evade, virtualEvade: virt, ignored: A.ignored, faces: facesUsed, rolls, miss, damage: dmg, unblockable, heat } };
 }
 
 // What the UI shows while a weapon is armed and the cursor is over a target: legality, the line and every modifier.

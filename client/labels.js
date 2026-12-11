@@ -10,7 +10,7 @@ export const SYM = { laser: '⚡', ballistic: '●', missile: '➤', jumpjet: '�
 export const WIMG = { // weapon die face index → image
   energy: (i) => `w_laser_${[1, 1, 1, 1, 2, 3][i]}damage`,
   ballistic: (i) => ['w_ballistic_0damage', 'w_ballistic_1damage_00', 'w_ballistic_1damage_000', 'w_ballistic_1damage', 'w_ballistic_2damage', 'w_ballistic_3damage'][i],
-  missile: (i) => ['w_missile_0damage', 'w_missile_0damage', 'w_missile_2damage_srm', 'w_missile_2damage_srm', 'w_missile_2damage', 'w_missile_3damage'][i],
+  missile: (i) => ['w_missile_0damage', 'w_missile_0damage', 'w_missile_2damage_srm', 'w_missile_2damage_srm', 'w_missile_2damage', 'w_missile_3damage', 'w_missile_1damage'][i],
 };
 export const ARMOR_IMG = (i) => `armor_s${i + 1}`;                               // armor die face order = [0, 0, 1*, 1**, a, b]
 export const DMG_IMG = { hit: 'dmg_hit', crit_control: 'dmg_crit_control', crit_armor: 'dmg_crit_armor', crit_cooling: 'dmg_crit_cooling' };

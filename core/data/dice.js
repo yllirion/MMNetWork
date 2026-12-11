@@ -9,6 +9,14 @@ export function weaponFace(group, face, activation) {
 export const MISSILE_DIE = [
   { dmg: 0 }, { dmg: 0 }, { dmg: 2, srm: true }, { dmg: 2, srm: true }, { dmg: 2 }, { dmg: 3 },
 ];
+// The one-damage face is only obtained by modifying a roll.
+export const MISSILE_FACES = [...MISSILE_DIE, { dmg: 1 }];
+export function sureStrikeFace(face, closeSrm) {
+  const f = MISSILE_DIE[face];
+  const damage = f.srm && !closeSrm ? 0 : f.dmg;
+  const modified = damage === 0 ? 1 : damage - 1;
+  return MISSILE_FACES.findIndex(f => !f.srm && f.dmg === modified);
+}
 export const BALLISTIC_DIE = [
   { dmg: 0 }, { dmg: 1, missMid: true }, { dmg: 1, missLong: true }, { dmg: 1 }, { dmg: 2 }, { dmg: 3 },
 ];

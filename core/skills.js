@@ -27,6 +27,7 @@ export const SKILL_CARDS = {
   16: MARK,
   17: MARK,
   18: { id: 'luxor', name: 'LUXOR', image: 'LUXOR.jpg', text: 'До конца этой активации считай каждую грань энергетического оружейного кубика с 3 огоньками как 2.' },
+  19: { id: 'sure_strike', name: 'SURE STRIKE', image: 'SURE STRIKE.jpg', missileVolley: true, text: 'В этом залпе каждая пустая грань ракет становится 1 уроном, остальные дают на 1 урон меньше. Новые грани не дают поворот от LRM.' },
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 export const fortressCardInHand = (s, owner) => s.hands[owner].find(card => skillCard(card)?.id === 'fortress');
@@ -45,8 +46,12 @@ export function discardAttached(s, mech, slot, events) {
 }
 
 export function shotSkills(act, target) {
-  if (!target || target.isObject || target.status !== 'active') return [];
-  return Object.entries(act.readySkills ?? {}).filter(([, card]) => skillCard(card)?.onHit);
+  if (!target || target.status !== 'active') return [];
+  return Object.entries(act.readySkills ?? {}).filter(([, card]) => {
+    const skill = skillCard(card);
+    if (skill?.missileVolley) return act.attack?.shots.some(shot => shot.rolls.missile?.length);
+    return skill?.onHit && !target.isObject;
+  });
 }
 
 // Start of the battle: shuffle the deck, deal 10 cards to the track.
