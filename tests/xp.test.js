@@ -18,6 +18,7 @@ test('skills: 23 unique cards, 10 on the track, 13 in the deck', () => {
   assert.equal(s.skills.deck.length, SKILLS.total - 10);
   assert.deepEqual([...s.skills.track, ...s.skills.deck].sort((a, b) => a - b), Array.from({ length: 23 }, (_, i) => i + 1));
   assert.equal([...s.skills.track, ...s.skills.deck].filter(card => skillCard(card)?.id === 'cataphract').length, 3);
+  assert.equal([...s.skills.track, ...s.skills.deck].filter(card => skillCard(card)?.id === 'mark').length, 3);
   assert.equal(SKILLS.costs[0], 2); assert.equal(SKILLS.costs[9], null);   // the 10th card is "X"
 });
 

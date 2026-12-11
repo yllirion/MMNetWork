@@ -25,6 +25,7 @@ export const SKILL_CARDS = {
   14: { id: 'fortress', name: 'FORTRESS', image: 'FORTRESS.jpg', text: 'Сними одно повреждение или один уровень крита охлаждения, управления или брони.' },
   15: MARK,
   16: MARK,
+  17: MARK,
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 export const fortressCardInHand = (s, owner) => s.hands[owner].find(card => skillCard(card)?.id === 'fortress');
