@@ -1,6 +1,6 @@
 import { ccSources, correctionsLeft, finishAttack, startAttack, validateAttack } from './attack.js';
 import { CLASSES } from './data/classes.js';
-import { ENERGY_DIE, PILOT_FACES } from './data/dice.js';
+import { ENERGY_DIE, PILOT_FACES, weaponFace } from './data/dice.js';
 import { TERRAIN } from './data/terrain.js';
 import { applyDamageFaces, beginDamage, destroyMech, resolveHit, rollDamageDice } from './damage.js';
 import { RuleError, fail } from './errors.js';
@@ -228,6 +228,12 @@ function buySkill({ s, a, events }) {
   const card = k.track[pos]; k.track[pos] = null; s.hands[m.owner].push(card);
   events.push({ type: 'skill_bought', player: m.owner, mechId: m.id, card, pos, cost, evadeLeft: skillBudget(act) - act.evadeSpent });
   const sc = skillCard(card);
+  if (sc?.id === 'luxor') {
+    act.luxor = true;
+    for (const shot of act.attack?.shots ?? []) {
+      if (shot.rolls.energy) shot.rolls.energy = shot.rolls.energy.map(face => weaponFace('energy', face, act));
+    }
+  }
   if (sc?.id === 'mark') {
     const options = Object.values(s.mechs).filter(t => t.owner !== m.owner && t.status === 'active').map(t => t.id);
     if (!options.length) fail('no enemy mech to mark');
@@ -304,7 +310,7 @@ function useGa({ s, rng, a, events }) {
     target.anchor = (target.anchor ?? 0) + 1;
   }
   act.gaUsed = true;
-  const faces = Array.from({ length: r }, () => rng.int(6)), heat = faces.reduce((a, f) => a + ENERGY_DIE[f], 0);
+  const faces = Array.from({ length: r }, () => weaponFace('energy', rng.int(6), act)), heat = faces.reduce((a, f) => a + ENERGY_DIE[f], 0);
   act.heat.equipment += heat;
   events.push({ type: 'ga_used', mechId: m.id, radius: r, affected: hit, faces, heat });
 }
@@ -523,7 +529,7 @@ function correct({ s, rng, a, events }) {
   if (a.mode === 'reroll') {
     const group = shot.rolls[a.group] ?? fail('no such weapon dice');
     if (!Number.isInteger(a.index) || a.index < 0 || a.index >= group.length) fail('no such die');
-    group[a.index] = rng.int(6);
+    group[a.index] = weaponFace(a.group, rng.int(6), act);
     events.push({ type: 'rerolled', shot: a.shot ?? 0, group: a.group, index: a.index, rolls: shot.rolls });
   } else if (a.mode === 'ignoreEvade') {
     shot.ignored++; events.push({ type: 'ignored_evade', shot: a.shot ?? 0, total: shot.ignored });

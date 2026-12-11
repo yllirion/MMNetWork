@@ -1,4 +1,4 @@
-import { BALLISTIC_DIE, ENERGY_DIE, MISSILE_DIE } from './data/dice.js';
+import { BALLISTIC_DIE, ENERGY_DIE, MISSILE_DIE, weaponFace } from './data/dice.js';
 import { TERRAIN } from './data/terrain.js';
 import { WEAPONS } from './data/weapons.js';
 import { resolveHit } from './damage.js';
@@ -91,7 +91,6 @@ function volleyProtection(s, atk, tgt, attack, damage, unblockable) {
   return { armor, absorbed, expected: damage - absorbed + unblockable, unblockable };
 }
 
-const rollN = (rng, n) => Array.from({ length: n }, () => rng.int(6)); // dice are stored as face indices (serializable)
 
 // Step 1: pay for the weapons and roll their dice. A volley is several weapons against ONE target; every weapon keeps its own
 // dice (`shots`). The result sits in activation.attack so the player can use fire correction before damage is resolved.
@@ -107,7 +106,7 @@ export function startAttack(rng, act, { s, atk, tgt, shots }) {
     },
     shots: shots.map(({ wid, w, info }) => {
       const rolls = {};
-      for (const g of ['energy', 'ballistic', 'missile']) if (w.dice[g]) rolls[g] = rollN(rng, w.dice[g]);
+      for (const g of ['energy', 'ballistic', 'missile']) if (w.dice[g]) rolls[g] = Array.from({ length: w.dice[g] }, () => weaponFace(g, rng.int(6), act));
       return { wid, rolls, amsDevices: ams[w.sub]?.devices ?? 0, ignored: 0, dist: info.dist, fireHexes: info.los.fireHexes + info.los.fireTarget, cover: info.cover, armorHexes: info.armorHexes };
     }),
   };

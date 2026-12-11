@@ -2,6 +2,10 @@ export const PILOT_FACES = ['laser', 'ballistic', 'missile', 'jumpjet', 'move', 
 // Pilot die #i carries the extra "evade" mark on face #i (face === die index).
 
 export const ENERGY_DIE = [1, 1, 1, 1, 2, 3]; // heat per die; every energy die = 1 damage
+// Weapon rolls store face indices so the log and the dice window show the same face that resolves.
+export function weaponFace(group, face, activation) {
+  return activation.luxor && group === 'energy' && ENERGY_DIE[face] === 3 ? ENERGY_DIE.indexOf(2) : face;
+}
 export const MISSILE_DIE = [
   { dmg: 0 }, { dmg: 0 }, { dmg: 2, srm: true }, { dmg: 2, srm: true }, { dmg: 2 }, { dmg: 3 },
 ];

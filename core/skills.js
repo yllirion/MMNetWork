@@ -26,6 +26,7 @@ export const SKILL_CARDS = {
   15: MARK,
   16: MARK,
   17: MARK,
+  18: { id: 'luxor', name: 'LUXOR', image: 'LUXOR.jpg', text: 'До конца этой активации считай каждую грань энергетического оружейного кубика с 3 огоньками как 2.' },
 };
 export const skillCard = (n) => SKILL_CARDS[n] ?? null;
 export const fortressCardInHand = (s, owner) => s.hands[owner].find(card => skillCard(card)?.id === 'fortress');
