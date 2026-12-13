@@ -2,6 +2,9 @@ import { startRound } from '../core/round.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { destroyMech } from '../core/damage.js';
+import { shotPreview } from '../core/attack.js';
+import { WEAPONS } from '../core/data/weapons.js';
+import { targetOf } from '../core/state.js';
 import { apply } from '../core/engine.js';
 import { parseSlots } from '../core/data/slots.js';
 import { CLASSES } from '../core/data/classes.js';
@@ -227,5 +230,68 @@ test('forest and cover 1 protect both a mine and a mech from a light mech explos
     assert.equal(armor.bonusArmor, 1);
     assert.equal(armor.damage, through + 1);
     assert.equal(armor.through, through);
+  }
+});
+
+test('mine terrain armor is shown in aim and absorbs damage once per volley', () => {
+  for (const terrain of ['forest', 'rock']) {
+    const init = game([
+      mech('a', 1, 'medium', 6, 8, { weapons: ['ac2'] }), mech('b', 2, 'medium', 12, 4),
+    ], { mines: [{ owner: 2, pos: at(8, 8) }], map: { terrain: [T(8, 8, terrain)] } });
+    const s = play(init, 'a', ['ballistic']);
+    s.holdAttack = true;
+    const mine = targetOf(s, 'mine:m1');
+    const preview = shotPreview(s, s.mechs.a, mine, WEAPONS.laser_s);
+    assert.deepEqual(preview.armor.parts, [{ where: 'target', terrain, n: 1 }]);
+    assert.equal(preview.maxRange, WEAPONS.laser_s.maxRange - 1);
+    const shot = apply(s, { type: 'FIRE', player: 1, targetMineId: 'm1', weaponId: 'w0', pipIds: ['d0'] });
+    assert.ok(shot.ok, shot.error);
+    for (const [face, through] of [[3, 0], [4, 1]]) {
+      shot.state.activation.attack.shots[0].rolls.ballistic = [face];
+      const result = apply(shot.state, { type: 'RESOLVE_ATTACK', player: 1 });
+      assert.ok(result.ok, result.error);
+      const protection = result.events.find(e => e.type === 'volley_protection');
+      assert.equal(protection.expected, through);
+      assert.equal(Boolean(result.state.mines.m1), through === 0);
+    }
+  }
+});
+
+test('MG against a forest mine: no class evade, but the forest stops every face', () => {
+  const init = game([
+    mech('a', 1, 'medium', 6, 8, { weapons: ['mg'] }), mech('b', 2, 'light', 8, 8),
+  ], { mines: [{ owner: 2, pos: at(8, 8) }], map: { terrain: [T(8, 8, 'forest')] } });
+  // Compare targets on the same hex, then leave just the mine for the attack.
+  const preview = target => shotPreview(init, init.mechs.a, target, WEAPONS.mg);
+  assert.equal(preview(init.mechs.b).eff, 4);
+  init.mechs.b.pos = at(12, 4);
+  const mine = preview(targetOf(init, 'mine:m1'));
+  assert.equal(mine.virt, 0);
+  assert.equal(mine.eff, 2);
+
+  const s = play(init, 'a', ['ballistic']);
+  s.holdAttack = true;
+  const shot = apply(s, { type: 'FIRE', player: 1, targetMineId: 'm1', weaponId: 'w0', pipIds: ['d0'] });
+  assert.ok(shot.ok, shot.error);
+  for (let face = 0; face < 6; face++) {
+    shot.state.activation.attack.shots[0].rolls.ballistic = [face];
+    const result = apply(shot.state, { type: 'RESOLVE_ATTACK', player: 1 });
+    assert.ok(result.ok, result.error);
+    const protection = result.events.find(e => e.type === 'volley_protection');
+    assert.equal(protection.absorbed, face === 0 ? 0 : 1);
+    assert.equal(protection.expected, 0);
+    assert.ok(result.state.mines.m1);
+  }
+});
+
+test('mine movement uses light size for cover entry', () => {
+  for (const [cover, diceNeeded] of [[1, 1], [2, 3], [3, null], [4, null]]) {
+    const s = play(world({}, {
+      mines: [{ owner: 1, pos: at(5, 9) }],
+      map: { terrain: [{ ...T(5, 8, 'plain'), cover }] },
+    }), 'a2', ['laser', 'laser', 'laser']);
+    const move = pipIds => apply(s, { type: 'MOVE_MINE', player: 1, mineId: 'm1', to: at(5, 8), pipIds });
+    assert.equal(move(['d0']).ok, diceNeeded === 1);
+    if (diceNeeded !== 1) assert.equal(move(['d0', 'd1', 'd2']).ok, diceNeeded === 3);
   }
 });

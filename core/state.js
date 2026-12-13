@@ -24,10 +24,11 @@ export const heatCapacity = (m) => m.heatCapacity ?? CLASSES[m.cls].heatCapacity
 // A mech in emergency shutdown (from its EMERGENCY_SHUTDOWN until its next activation) has every piece of equipment off
 // (ECM, AMS, TC, CC, OS…) and a light mech loses its class virtual evade.
 export const systemsOn = (m) => m.status === 'active' && !m.shutdown;
-export const evadeOf = (m) => ({
-  evade: m.evade,
-  virtual: m.virtualEvade + (m.weatherVirtual ?? 0) + (systemsOn(m) ? (CLASSES[m.cls].abilities.innateVirtualEvade ?? 0) + (m.equipment.ecm ? 1 : 0) : 0),   // thunderstorm: +1 for every mech
-});
+export function evadeOf(m) {
+  if (m.isObject) return { evade: 0, virtual: 0 };
+  const passive = systemsOn(m) ? (CLASSES[m.cls].abilities.innateVirtualEvade ?? 0) + (m.equipment.ecm ? 1 : 0) : 0;
+  return { evade: m.evade, virtual: m.virtualEvade + (m.weatherVirtual ?? 0) + passive };
+}
 
 // terrain: [{ col, row, type, cover? }] in offset coordinates (odd-r), 17x17 by default
 export function createMap({ width = 17, height = 17, terrain = [] } = {}) {

@@ -81,11 +81,11 @@ function attackLine(s, atk, tgt, w) {
 }
 export function armorBonusOf(s, atk, tgt, los) {
   const parts = atk.cockpitCard ? [{ n: 1, where: 'cockpit' }] : [];
-  if (tgt.isObject) return { total: parts.length, parts };
+  if (tgt.isObject && !tgt.isMine) return { total: parts.length, parts };
   const own = TERRAIN[getCell(s.map, tgt.pos).terrain];
   if (own.armor) parts.push({ n: own.armor, terrain: getCell(s.map, tgt.pos).terrain, where: 'target' });
   for (const k of new Set(los.armorHexes ?? [])) parts.push({ n: los.armorHexes.filter((x) => x === k).length * TERRAIN[k].armor, terrain: k, where: 'line' });
-  if (nearerEnemyInArc(s, atk, tgt)) parts.push({ n: 1, terrain: null, where: 'nearer' });
+  if (!tgt.isObject && nearerEnemyInArc(s, atk, tgt)) parts.push({ n: 1, terrain: null, where: 'nearer' });
   return { total: parts.reduce((a, p) => a + p.n, 0), parts };
 }
 
@@ -338,7 +338,7 @@ export function shotPreview(s, atk, tgt, weapon) {
   } else {
     if (isLaser(w)) {
       const water = (TERRAIN[getCell(s.map, tgt.pos).terrain].waterLaser ?? 0) * tgt.overheat;
-      const terr = tgt.isObject ? 0 : terrainArmorOf(s, tgt, los), near = !tgt.isObject && nearerEnemyInArc(s, atk, tgt) ? 1 : 0;
+      const terr = tgt.isObject && !tgt.isMine ? 0 : terrainArmorOf(s, tgt, los), near = !tgt.isObject && nearerEnemyInArc(s, atk, tgt) ? 1 : 0;
       const cockpit = atk.cockpitCard ? 1 : 0;
       maxRange = Math.max(0, blindMax(atk, w) - los.fireHexes - los.fireTarget - water - terr - near - cockpit);
       if (cockpit) reachMods.push({ n: 1, what: 'Target Cockpit' });
