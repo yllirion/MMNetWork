@@ -106,7 +106,13 @@ export function renderDice() {
     h += foldHead('a', aOpen, `Броня (${ar.rear ? 'тыл' : 'фронт'})`, armorResult)
       + (aOpen ? `<div class="dsub">${armorResult}</div><div class="drow sm">${ar.faces.map((f, k) => `<div class="d"><img class="${ar.rolls[k] < tcls[f].v ? 'dim' : ''}" src="${img(ARMOR_IMG(f))}" alt="" title="${ar.rolls[k]}"></div>`).join('')}</div>` : '');
   }
-  if (!corr && dmgDice.length) h += `<div class="dsub">Кубы урона${tcFaces ? ' — клик по кубу: переброс TC' : ''}</div><div class="drow sm">${dmgDice.map((f, i) => `<div class="d">${tcFaces ? `<button data-tc="reroll:${i}" style="margin:0;padding:0;border:0;background:none"><img src="${img(DMG_IMG[f])}" alt="" title="${FACE[f]}"></button>` : `<img src="${img(DMG_IMG[f])}" alt="" title="${FACE[f]}">`}</div>`).join('')}</div>`;
+  if (!corr && dmgDice.length) {
+    const row = dmgDice.map((f, i) => {
+      const reroll = tcFaces ? `<button type="button" data-tc="reroll:${i}" title="TC: перебросить этот кубик" aria-label="Перебросить кубик ${i + 1}: ${FACE[f]}" ${myInput() ? '' : 'disabled'}>🔄</button>` : '';
+      return `<div class="d">${reroll}<img src="${img(DMG_IMG[f])}" alt="${FACE[f]}" title="${FACE[f]}"></div>`;
+    });
+    h += `<div class="dsub">Кубы урона${tcFaces ? ' — TC: можно перебросить один кубик' : ''}</div><div class="drow sm">${row.join('')}</div>`;
+  }
   // ---- the decision zone: always the last thing in the window
   h += '<div class="dzone">';
   if (corr) h += `<button data-do="resolve">✔ Завершить выстрел (урон ${expected}${total.unb ? `, из них без брони ${total.unb}` : ''})</button>`;
