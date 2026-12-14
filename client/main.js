@@ -22,16 +22,17 @@ import { applyHintAlpha, renderSettings, showLogWin, showSettings } from './wind
 // ---- network session (hot-seat when there is no server)
 connect({
   joined(m) {                                 // first join and every reconnect: take the whole state and rebuild the log
-    resetUi(); ui.g = mirrorGame(m);
+    resetUi(); ui.g = mirrorGame(m); ui.remoteAim = m.aim;
     m.log.forEach((x, i) => { try { applied(x.type, x.events, Math.max(0, m.undo - (m.log.length - 1 - i)), { replay: true }); } catch (e) { console.warn('log replay', e); } });
     if (!st().activation?.attack && !st().pending) ui.lastShot = null;
     refresh();
   },
-  update(m) { ui.g = mirrorGame(m); applied(m.type, m.events, m.undo); refresh(); },
-  undone(m) { ui.g = mirrorGame(m); undoUi(); refresh(); },
-  reset(m) { resetUi(); ui.g = mirrorGame(m); refresh(); },
+  aim(aim) { ui.remoteAim = aim; info(ui.hover); draw(); },
+  update(m) { ui.remoteAim = null; ui.g = mirrorGame(m); applied(m.type, m.events, m.undo); refresh(); },
+  undone(m) { ui.remoteAim = null; ui.g = mirrorGame(m); undoUi(); refresh(); },
+  reset(m) { ui.remoteAim = null; resetUi(); ui.g = mirrorGame(m); refresh(); },
   presence() { panel(); },
-  status(_, err) { if (err) flash(err); refresh(); },
+  status(_, err) { ui.remoteAim = null; if (err) flash(err); refresh(); },
 }).then((n) => { ui.net = n; if (ui.net) refresh(); });
 
 // ---- panels and windows

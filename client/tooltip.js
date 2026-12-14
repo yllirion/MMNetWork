@@ -10,8 +10,8 @@ import { RULES } from '../core/rules.js';
 import { targetOf, buildingId, hexTargetId, rankOf } from '../core/state.js';
 import { $, esc, mini } from './dom.js';
 import { ARMOR_PART, BAND_RU, CLASS_EN, TNAME, TOK, bandTxt, wname, wtype } from './labels.js';
-import { name, pix, st, ui, who } from './ui.js';
-import { fireAction, ramAction } from './actions.js';
+import { myInput, name, pix, st, ui, who } from './ui.js';
+import { ramAction } from './actions.js';
 import { gaRadiusAt } from './legal.js';
 import { ARMI, ROLL_ARMOR } from './panel.js';
 
@@ -69,14 +69,18 @@ export function weaponBlock(p, n, slots, heat) {
 export function info(c) {
   const s = st(), a = s.activation, hb = ui.hover && (s.map.cells[key(ui.hover)]?.terrain === 'building' || (ui.armed.length && ui.legal.hexTargets.has(key(ui.hover)) && !mineAt(s, ui.hover))) ? targetOf(s, hexTargetId(s, ui.hover)) : null;
   const hmn = ui.hover && !hb && !ui.hoverMechId && mineAt(s, ui.hover) ? targetOf(s, `mine:${mineAt(s, ui.hover).id}`) : null;
-  const hm = (ui.hoverMechId && s.mechs[ui.hoverMechId]) || hb || hmn;
+  const remote = ui.net?.online && s.mechs[a?.mechId]?.owner !== ui.net.seat ? ui.remoteAim : null;
+  const weapons = remote?.weapons ?? ui.armed;
+  const selected = remote ? new Set(remote.dice) : ui.sel;
+  const hm = remote ? targetOf(s, remote.targetId) : (ui.hoverMechId && s.mechs[ui.hoverMechId]) || hb || hmn;
   ui.preview = null; ui.previewPos = hm ? hm.pos : null;
-  if (a && a.phase === 'PLAY' && !a.attack && ui.armed.length && hm && hm.status === 'active' && (hm.isBuilding || hm.isForest || hm.owner !== s.mechs[a.mechId].owner)) {
+  if (a && a.phase === 'PLAY' && !a.attack && !s.pending && s.winner === null && (remote || myInput()) && weapons.length && hm && hm.status === 'active' && (hm.isBuilding || hm.isForest || hm.owner !== s.mechs[a.mechId].owner)) {
     const am = s.mechs[a.mechId];
-    ui.preview = ui.armed.map((wid) => { const w = WEAPONS[wtype(am, wid)]; return { wid, moveCost: weaponMoveCost(am, w), name: wname(wtype(am, wid)), ...shotPreview(s, am, hm, w) }; });
-    const mp = massPlan(am, a, fireAction(am, ui.armed, hm.id).weapons ?? [], ui.sel.size ? [...ui.sel] : null);
+    if (!remote) ui.net?.shareAim({ mechId: am.id, targetId: hm.id, weapons, dice: [...selected] });
+    ui.preview = weapons.map((wid) => { const w = WEAPONS[wtype(am, wid)]; return { wid, moveCost: weaponMoveCost(am, w), name: wname(wtype(am, wid)), ...shotPreview(s, am, hm, w) }; });
+    const mp = massPlan(am, a, weapons.map(weaponId => ({ weaponId })), selected.size ? [...selected] : null);
     const have = {};                                                  // dice per color that the volley can still hand out, spent group by group
-    for (const c of new Set(ui.preview.flatMap((p) => p.pips))) { const m = mp.find((x) => x.color === c); have[c] = m ? m.take : a.pool.filter((q) => !q.spent && q.color === c && (!ui.sel.size || ui.sel.has(q.id))).length; }
+    for (const c of new Set(ui.preview.flatMap((p) => p.pips))) { const m = mp.find((x) => x.color === c); have[c] = m ? m.take : a.pool.filter((q) => !q.spent && q.color === c && (!selected.size || selected.has(q.id))).length; }
     const seen = new Map(); ui.preview.forEach((p) => { const k = p.name; seen.set(k, { p, n: (seen.get(k)?.n ?? 0) + 1 }); });   // identical weapons: one block with ×N
     const blocks = [...seen.values()].map(({ p, n }) => {
       const slots = []; let heat = 0;
@@ -86,6 +90,7 @@ export function info(c) {
     setInfo(aimHeader(hm, ui.preview[0]) + jjLine(ui.preview[0]) + blocks.join(''));
     return;
   }
+  ui.net?.shareAim(null);
   if (a && a.phase === 'PLAY' && ui.gaMode) {
     const am = s.mechs[a.mechId], rr = gaRadiusAt(c);
     if (!rr) { setInfo(c ? `<p><b>GA</b>: радиус не больше ${RULES.gaMaxRadius} — гекс слишком далеко.</p>` : ''); return; }
@@ -101,13 +106,17 @@ export function info(c) {
   }
   setInfo(c ? describeCell(c) : '');
 }
+function hintPoint() {
+  if (ui.remoteAim && ui.preview && st().mechs[st().activation?.mechId]?.owner !== ui.net?.seat) return toStage(pix(ui.previewPos));
+  return ui.infoPt;
+}
 export // the hint is a translucent popup on the map next to the cursor (flips to the other side near the edges)
-function setInfo(html) { const el = $('info'); el.innerHTML = html; el.style.display = html && ui.infoPt ? 'block' : 'none'; placeInfo(); }
+function setInfo(html) { const el = $('info'); el.innerHTML = html; el.style.display = html && hintPoint() ? 'block' : 'none'; placeInfo(); }
 // The popup sits next to the cursor. While aiming it must not cover the line of fire: of the eight places around the cursor
 // (and, if needed, farther ones) the first that keeps clear of the attacker→target segment wins.
 export function placeInfo() {
-  const el = $('info'); if (!ui.infoPt || el.style.display === 'none') return;
-  const W = $('stage').clientWidth, H = $('stage').clientHeight, w = el.offsetWidth, h = el.offsetHeight, gap = 22, cx = ui.infoPt.x, cy = ui.infoPt.y;
+  const el = $('info'), point = hintPoint(); if (!point || el.style.display === 'none') return;
+  const W = $('stage').clientWidth, H = $('stage').clientHeight, w = el.offsetWidth, h = el.offsetHeight, gap = 22, cx = point.x, cy = point.y;
   const clamp = (x, y) => [Math.max(4, Math.min(W - w - 4, x)), Math.max(4, Math.min(H - h - 4, y))];
   const a = st().activation, seg = a && ui.previewPos ? [toStage(pix(st().mechs[a.mechId].pos)), toStage(pix(ui.previewPos))] : null;
   const bd = ui.badgeRect ? (() => { const p0 = toStage(ui.badgeRect), p1 = toStage({ x: ui.badgeRect.x + ui.badgeRect.w, y: ui.badgeRect.y + ui.badgeRect.h }); return { x: p0.x - 6, y: p0.y - 6, w: p1.x - p0.x + 12, h: p1.y - p0.y + 12 }; })() : null;

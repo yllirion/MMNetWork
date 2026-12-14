@@ -110,3 +110,45 @@ test('static files: only client/ and core/ are served', async () => {
     assert.equal((await get('/socket.io/socket.io.js')).status, 200);
   } finally { await srv.close(); }
 });
+
+test('a live aim is scoped to the acting seat and expires with the action or connection', async () => {
+  const srv = await startServer({ port: 0 });
+  const a = await client(srv.port), b = await client(srv.port);
+  try {
+    const joined = await emit(a, 'join', { room: 'aim', token: 'aim-player-a' });
+    await emit(b, 'join', { room: 'aim', token: 'aim-player-b' });
+    const seat = joined.state.turn.player, [actor, viewer] = seat === 1 ? [a, b] : [b, a];
+    const mech = firstMech(joined.state);
+    await emit(actor, 'action', { type: 'ACTIVATE', mechId: mech.id });
+    const room = srv.rooms.get('aim');
+    room.game.state.activation.phase = 'PLAY';
+    const msg = { revision: room.revision, aim: { mechId: mech.id, weapons: [mech.weapons[0].id], dice: [],
+      targetId: Object.values(joined.state.mechs).find(m => m.owner !== seat).id } };
+    const logs = room.log.length;
+    const shown = next(viewer, 'aim');
+    actor.emit('aim', msg);
+    assert.deepEqual(await shown, msg.aim);
+    viewer.emit('aim', { ...msg, aim: null });
+    await emit(viewer, 'action', null); // wait for earlier messages on this connection
+    assert.deepEqual(room.aim, msg.aim);
+    assert.equal(room.log.length, logs);
+
+    const late = await client(srv.port);
+    try {
+      const snapshot = await emit(late, 'join', { room: 'aim', token: 'aim-spectator' });
+      assert.deepEqual(snapshot.aim, msg.aim);
+    } finally { late.close(); }
+    const hidden = next(viewer, 'aim');
+    actor.emit('aim', { ...msg, aim: null });
+    assert.equal(await hidden, null);
+    const again = next(viewer, 'aim');
+    actor.emit('aim', msg);
+    await again;
+    const gone = next(viewer, 'aim');
+    actor.disconnect();
+    assert.equal(await gone, null);
+    await emit(viewer, 'newGame');
+    assert.equal(room.aim, null);
+    assert.ok(room.revision > msg.revision);
+  } finally { a.close(); b.close(); await srv.close(); }
+});

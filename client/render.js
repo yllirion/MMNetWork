@@ -101,7 +101,7 @@ export function draw() {
   if (ui.turnPrev && s.mechs[ui.turnPrev.id]) { const tm = s.mechs[ui.turnPrev.id]; drawGhost(ctx, S, pix(tm.pos), ui.turnPrev.facing, 0.8, tm.owner === 1 ? '#4a90e2' : '#e25555'); }
   if (!act && !s.pending && s.winner === null) for (const m of Object.values(s.mechs)) if (m.status === 'active' && !m.activated && m.owner === s.turn.player && CLASSES[m.cls].rank === s.turn.rank) {
     const p = pix(m.pos); ctx.beginPath(); ctx.arc(p.x, p.y, S * 0.95, 0, 7); ctx.lineWidth = m.id === ui.chosenMech ? 6 : 3; ctx.strokeStyle = m.id === ui.chosenMech ? '#7CFC00' : '#f0b429'; ctx.stroke(); ctx.lineWidth = 1; }
-  const shot = s.activation?.attack ?? ui.lastShot;
+  const shot = s.activation?.attack ?? (ui.preview ? null : ui.lastShot);
   const trajectory = shot?.trajectory ?? (ui.preview && {
     from: act.pos, to: ui.previewPos, variants: ui.preview[0].variants,
     counted: ui.preview.flatMap(p => p.counted), showFire: ui.preview.some(p => !p.laserReach),

@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, dirname, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Server } from 'socket.io';
+import { targetOf } from './core/state.js';
 import { Game } from './core/game.js';
 import { newGameState } from './client/scenario.js';
 
@@ -27,7 +28,7 @@ export const publicState = (s) => ({
 });
 
 function newRoom() {
-  return { game: new Game(newGameState()), log: [], seats: {}, online: {}, touched: Date.now() };   // seats: seat → token, online: seat → socket count
+  return { game: new Game(newGameState()), revision: 0, aim: null, aimSocket: null, log: [], seats: {}, online: {}, touched: Date.now() };   // seats: seat → token, online: seat → socket count
 }
 
 export function startServer({ port = 3000, host = undefined } = {}) {
@@ -47,7 +48,12 @@ export function startServer({ port = 3000, host = undefined } = {}) {
   });
   const io = new Server(http);
 
-  const snapshot = (room) => ({ state: publicState(room.game.state), undo: room.game.history.length, players: SEATS.map((s) => ({ seat: s, taken: !!room.seats[s], online: (room.online[s] ?? 0) > 0 })) });
+  const snapshot = (room) => ({ revision: room.revision, state: publicState(room.game.state), undo: room.game.history.length, players: SEATS.map((s) => ({ seat: s, taken: !!room.seats[s], online: (room.online[s] ?? 0) > 0 })) });
+  function advanceRevision(room) {
+    room.revision++;
+    room.aim = null;
+    room.aimSocket = null;
+  }
   const presence = (id, room) => io.to(id).emit('presence', snapshot(room).players);
 
   io.on('connection', (socket) => {
@@ -68,8 +74,31 @@ export function startServer({ port = 3000, host = undefined } = {}) {
       if (seat) { room.seats[seat] = token; room.online[seat] = (room.online[seat] ?? 0) + 1; }
       room.touched = Date.now();
       socket.join(id);
-      cb({ ok: true, seat, log: room.log, ...snapshot(room) });
+      cb({ ok: true, seat, aim: room.aim, log: room.log, ...snapshot(room) });
       presence(id, room);
+    });
+
+    socket.on('aim', (message) => {
+      if (!room || !seat || message?.revision !== room.revision) return;
+      const s = room.game.state, a = s.activation;
+      const mech = a && s.mechs[a.mechId];
+      if (mech?.owner !== seat || a.phase !== 'PLAY' || a.attack || s.pending || s.winner !== null) return;
+      const aim = message.aim;
+      if (aim === null) {
+        if (room.aimSocket !== socket.id) return;
+        room.aim = null;
+        room.aimSocket = null;
+      } else {
+        if (aim?.mechId !== mech.id || typeof aim.targetId !== 'string' || aim.targetId.length > 100) return;
+        const target = targetOf(s, aim.targetId);
+        if (target?.status !== 'active' || target.id !== aim.targetId || !target.pos || target.owner === seat) return;
+        const validIds = (ids, available) => Array.isArray(ids) && ids.length <= available.length &&
+          new Set(ids).size === ids.length && ids.every(id => available.some(item => item.id === id));
+        if (!validIds(aim.weapons, mech.weapons) || !aim.weapons.length || !validIds(aim.dice, a.pool)) return;
+        room.aim = { mechId: mech.id, targetId: target.id, weapons: aim.weapons, dice: aim.dice };
+        room.aimSocket = socket.id;
+      }
+      socket.to(roomId).emit('aim', room.aim);
     });
 
     socket.on('action', (a, cb) => {
@@ -82,6 +111,7 @@ export function startServer({ port = 3000, host = undefined } = {}) {
       catch (e) { console.error('action failed', a, e); return cb({ ok: false, error: 'bad action' }); }
       if (!r.ok) return cb({ ok: false, error: r.error });
       room.touched = Date.now();
+      advanceRevision(room);
       room.log.push({ type: a.type, by: seat, events: r.events });
       if (room.log.length > LOG_LIMIT) room.log.splice(0, room.log.length - LOG_LIMIT);
       cb({ ok: true });
@@ -94,6 +124,7 @@ export function startServer({ port = 3000, host = undefined } = {}) {
       const s = room?.game.state;
       if (!room || !seat) return cb({ ok: false, error: 'not a player' });
       if (!room.game.canUndo() || s.pending || s.turn.player !== seat) return cb({ ok: false, error: 'nothing to undo' });
+      advanceRevision(room);
       room.game.undo(); room.log.pop(); room.touched = Date.now();
       cb({ ok: true });
       io.to(roomId).emit('undone', { by: seat, ...snapshot(room) });
@@ -102,6 +133,7 @@ export function startServer({ port = 3000, host = undefined } = {}) {
     socket.on('newGame', (cb) => {
       if (typeof cb !== 'function') return;
       if (!room || !seat) return cb({ ok: false, error: 'not a player' });
+      advanceRevision(room);
       room.game = new Game(newGameState()); room.log = []; room.touched = Date.now();
       cb({ ok: true });
       io.to(roomId).emit('reset', { by: seat, ...snapshot(room) });
@@ -109,6 +141,11 @@ export function startServer({ port = 3000, host = undefined } = {}) {
 
     socket.on('disconnect', () => {
       if (!room) return;
+      if (room.aimSocket === socket.id) {
+        room.aim = null;
+        room.aimSocket = null;
+        socket.to(roomId).emit('aim', null);
+      }
       if (seat) room.online[seat] = Math.max(0, (room.online[seat] ?? 1) - 1);
       presence(roomId, room);
     });

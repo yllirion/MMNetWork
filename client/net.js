@@ -28,6 +28,18 @@ export async function connect(handlers) {
 
   const socket = io();
   const net = { room, seat: 0, online: false, players: [], link: location.href };
+  let revision, lastAim = 'null';
+  function syncRevision(message) {
+    revision = message.revision;
+    lastAim = 'null';
+  }
+  net.shareAim = aim => {
+    if (!net.online || !net.seat) return;
+    const key = JSON.stringify(aim);
+    if (key === lastAim) return;
+    lastAim = key;
+    socket.emit('aim', { revision, aim });
+  };
   const ack = (cb) => (r) => cb?.(r ?? { ok: false, error: 'no answer' });
   net.action = (a, cb) => socket.timeout(8000).emit('action', a, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
   net.undo = (cb) => socket.timeout(8000).emit('undo', (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
@@ -37,13 +49,15 @@ export async function connect(handlers) {
     socket.emit('join', { room, token }, (r) => {
       if (!r?.ok) { handlers.status?.(false, r?.error); return; }
       net.seat = r.seat; net.online = true; net.players = r.players;
+      syncRevision(r);
       handlers.joined(r);
     });
   });
   socket.on('disconnect', () => { net.online = false; handlers.status?.(false); });
-  socket.on('update', (m) => { net.players = m.players; handlers.update(m); });
-  socket.on('undone', (m) => { net.players = m.players; handlers.undone(m); });
-  socket.on('reset', (m) => { net.players = m.players; handlers.reset(m); });
+  socket.on('aim', aim => handlers.aim(aim));
+  socket.on('update', (m) => { syncRevision(m); net.players = m.players; handlers.update(m); });
+  socket.on('undone', (m) => { syncRevision(m); net.players = m.players; handlers.undone(m); });
+  socket.on('reset', (m) => { syncRevision(m); net.players = m.players; handlers.reset(m); });
   socket.on('presence', (p) => { net.players = p; handlers.presence?.(p); });
   return net;
 }

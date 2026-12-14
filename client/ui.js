@@ -49,6 +49,7 @@ export const ui = {
   gaMode: false,
   turnPrev: null,
   // shot preview for the armed weapons while the cursor is over an enemy mech
+  remoteAim: null,
   preview: null,
   previewPos: null,
   // last cursor position relative to #stage
