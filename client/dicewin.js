@@ -111,7 +111,7 @@ export function renderDice() {
   h += '<div class="dzone">';
   if (corr) h += `<button data-do="resolve">✔ Завершить выстрел (урон ${expected}${total.unb ? `, из них без брони ${total.unb}` : ''})</button>`;
   else if (mine && mine.type === 'OS_DECISION') h += `<div class="dsub">Активировать <b>Omni Shield</b>: +1 ${ARMI} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?</div><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
-  else if (mine && mine.type === 'DEFENDER_DECISION') h += `<div class="dsub">${targetName} получает ${mine.dice} куб. урона</div><button data-do="take">Принять урон</button><button data-do="eject">Катапультироваться</button>`;
+  else if (mine && mine.type === 'DEFENDER_DECISION') h += `<div class="dsub">${targetName} получает ${mine.dice} куб. урона</div><button data-do="take" aria-label="Принять ${mine.dice} урона">Принять ${mine.dice} <svg width="16" height="16" viewBox="0 0 220 220" fill="currentColor" aria-hidden="true" style="vertical-align:middle"><path d="M110 2 125 70 181 29 149 91 218 95 155 123 205 170 138 148 148 218 110 160 72 218 82 148 15 170 65 123 2 95 71 91 39 29 95 70Z"/></svg></button><button data-do="eject">Катапультироваться</button>`;
   else if (mine && mine.type === 'TC_REROLL') h += '<button data-tc="keep">Оставить как есть</button>';
   else if (mine && mine.type === 'TURN_TARGET') h += `<div class="dsub"><b>Повернуть цель</b> (до ${mine.turns} × 60°)</div>${turnButtons(mine)}`;
   else if (!p) h += '<button data-do="closeres">Закрыть</button>';
