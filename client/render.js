@@ -6,7 +6,7 @@ import { mustShutdown } from '../core/engine.js';
 import { distance, key, neighbor, toPixel, DIRS } from '../core/hex.js';
 import { planStep } from '../core/movement.js';
 import { inFiringArc } from '../core/los.js';
-import { evadeOf } from '../core/state.js';
+import { evadeOf, mechAt } from '../core/state.js';
 import { drawZones, drawGhost, drawPetals, drawBadge, drawBanner } from './moveinput.js';
 import { $, S, ctx, cv, img } from './dom.js';
 import { TOK } from './labels.js';
@@ -86,7 +86,12 @@ export function draw() {
     }
   }
   for (const [, h] of [...ui.legal.mineHexes, ...ui.legal.mineStep]) { const p = pix(h); ctx.beginPath(); ctx.arc(p.x, p.y, S * 0.55, 0, 7); ctx.setLineDash([5, 3]); ctx.lineWidth = 3; ctx.strokeStyle = '#7CFC00'; ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; }
-  for (const m of Object.values(s.mechs)) if (m.status === 'active' || m.status === 'disabled') drawMech(m, act);
+  // Paint the hovered mech last so its badges and counts stay above adjacent tokens.
+  const hoveredMech = ui.ptr && ui.hover && mechAt(s, ui.hover);
+  for (const m of Object.values(s.mechs)) {
+    if (m !== hoveredMech && (m.status === 'active' || m.status === 'disabled')) drawMech(m, act);
+  }
+  if (hoveredMech) drawMech(hoveredMech, act);
   drawRollButtons();
   if (mp && !mp.bad && mp.type !== 'arm') {
     if (pv && key(mp.h) !== key(act.pos)) {            // path + ghost on the destination hex
