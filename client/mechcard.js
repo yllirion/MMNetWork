@@ -19,7 +19,7 @@ export const armorIcon = (n) => [3, 4, 5].includes(n) ? `<img class="armi" src="
 export function pilotLine(m) {
   const p = pilotOf(st(), m);
   if (!p) return st().pilots && m.status === 'active' ? '<div class="pline"><small>пилот не назначен (садится при активации)</small></div>' : '';
-  return `<div class="pline">👤 Пилот <b>${esc(p.name)}</b> · навык <b>${p.skill}</b>${p.status === 'dead' ? ' · <b style="color:#e25555">погиб</b>' : p.status === 'reserve' ? ' · <b>в резерве</b>' : ''}</div>`;
+  return `<div class="pline">👤 Пилот <b>${esc(p.name)} ${'★'.repeat(p.skill)}</b>${p.status === 'dead' ? ' · <b style="color:#e25555">погиб</b>' : p.status === 'reserve' ? ' · <b>в резерве</b>' : ''}</div>`;
 }
 export function mechCard(m) {
   const s = st(), a = s.activation, on = a && a.mechId === m.id ? a : null;          // "used" marks exist only for the mech that is activating
