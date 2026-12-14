@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-
 #markTargets button,#markReticle{position:absolute;box-sizing:border-box;width:5.2%;aspect-ratio:1;border-radius:50%;padding:0;margin:0;transform:translate(-50%,-50%)}
 #markTargets button{pointer-events:auto;background:#ffe56a33;border:3px dashed #ffe56a;box-shadow:0 0 0 1px #412d13;cursor:crosshair}
 #markTargets button:is(:hover,:focus-visible){background:#ffe56a66;border-style:solid}
-#markReticle{z-index:1;pointer-events:none;color:#ffdd73;border:2px solid currentColor;filter:drop-shadow(0 1px 1px #201100);animation:mark-spin 6s linear infinite}
+#markReticle{pointer-events:none;color:#ffdd73;border:2px solid currentColor;filter:drop-shadow(0 1px 1px #201100);animation:mark-spin 6s linear infinite}
 #markReticle::before,#markReticle::after{content:'';position:absolute;inset:18% -13%;background:linear-gradient(to right,currentColor 18%,transparent 18% 82%,currentColor 82%) center / 100% 3px no-repeat}
 #markReticle::after{transform:rotate(90deg)}
 @keyframes mark-spin{to{transform:translate(-50%,-50%) rotate(1turn)}}
@@ -37,14 +37,16 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-
 #fortress button:enabled:hover,#fortress button:focus-visible{outline:3px solid var(--acc);outline-offset:-2px}
 #roundrow{max-width:64%}#roundbar{white-space:normal;text-align:center}
 @container (max-width:660px){#roundrow{top:34px;width:calc(100% - 16px);max-width:none;justify-content:center}}
-#cv{box-sizing:border-box;display:block;width:100%;height:auto;background:var(--box);border:1px solid var(--line);border-radius:8px}
+#terrainLayer,#cv{box-sizing:border-box;display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+#terrainLayer{position:absolute;inset:0;pointer-events:none;background:var(--box);border-color:transparent}
+#cv{position:relative}
 #weatherScene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px;pointer-events:none}
-#stage.weather-active #cv{position:relative;background:transparent;transition:opacity .65s ease}
+#stage.weather-active :is(#terrainLayer,#cv){background:transparent;transition:opacity .65s ease}
 #weatherTitle{display:none;position:absolute;inset:0;z-index:3;pointer-events:none;align-content:center;justify-items:center;gap:.2em;text-align:center;border-radius:8px;background:radial-gradient(ellipse at center,#11192382,transparent 65%);color:#fffaf0;text-shadow:0 2px 8px #141920;font:normal clamp(28px,7cqw,80px)/1.1 "PT Serif",Georgia,serif}
 #weatherRoundNumber{font-size:.46em;letter-spacing:.08em}
 #stage.weather-round #weatherTitle{display:grid}
 #stage.weather-round :is(#weather,#roundrow,#vp){visibility:hidden}
-#stage.weather-intro #cv{opacity:0;pointer-events:none;transition:none}
+#stage.weather-intro :is(#terrainLayer,#cv){opacity:0;pointer-events:none;transition:none}
 #skills{grid-area:2/1;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);gap:6px}
 .slot.real{padding:0;overflow:hidden;min-height:0}.slot .skimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}   /* absolute: the picture never stretches the track */
 .slot{position:relative;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;font-weight:600;background:var(--box)}.slot.can{border-color:var(--acc);cursor:pointer;box-shadow:0 0 0 1px var(--acc)}.slot.ready{border-color:#36a65c;box-shadow:0 0 0 1px #36a65c}.slot:not(.can):not(.empty):not(.ready){opacity:.7}.slot.empty{border-style:dashed;opacity:.45}.slot .cost{position:absolute;top:2px;left:6px;font-size:11px;font-weight:700;opacity:.7;z-index:1}.slot.real .cost{opacity:1;top:auto;bottom:1px;left:1px;padding:0 4px;border-radius:5px;background:var(--box);border:1px solid var(--line)}
@@ -127,7 +129,7 @@ button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0
 <div id="pilotfly"></div>
 <div id="corner" class="box"><button id="btnSet" title="Настройки">⚙</button></div>
 <aside id="skills"></aside>
-<div id="stage"><img id="weatherScene" alt="" hidden><div id="weatherTitle"><span id="weatherRoundNumber"></span><span id="weatherRoundName"></span></div><div id="weather" class="box" title="погода: пока заготовка"><b>☁ Погода</b> <small>ясно · заготовка</small></div><div id="roundrow"><span id="st1"></span><div id="roundbar" class="box"></div><span id="st2"></span></div><div id="vp" class="box" title="Победные очки за выведенных мехов противника"><b>VP</b> · <span class="p1">И1 <b id="vp1">0</b></span> · <span class="p2">И2 <b id="vp2">0</b></span></div><canvas id="cv" width="990" height="850"></canvas><div id="info"></div><div id="dice"></div><div id="markTargets"></div><div id="markReticle" hidden></div><div id="fortress" role="group" aria-label="Ремонт FORTRESS" hidden></div><div id="logwin"><h4>Лог боя <button id="logClose" title="Скрыть">✕</button></h4><div id="log"></div></div><div id="settings"></div></div>
+<div id="stage"><img id="weatherScene" alt="" hidden><div id="weatherTitle"><span id="weatherRoundNumber"></span><span id="weatherRoundName"></span></div><div id="weather" class="box" title="погода: пока заготовка"><b>☁ Погода</b> <small>ясно · заготовка</small></div><div id="roundrow"><span id="st1"></span><div id="roundbar" class="box"></div><span id="st2"></span></div><div id="vp" class="box" title="Победные очки за выведенных мехов противника"><b>VP</b> · <span class="p1">И1 <b id="vp1">0</b></span> · <span class="p2">И2 <b id="vp2">0</b></span></div><canvas id="terrainLayer" width="990" height="850" aria-hidden="true"></canvas><div id="markReticle" aria-hidden="true" hidden></div><canvas id="cv" width="990" height="850"></canvas><div id="info"></div><div id="dice"></div><div id="markTargets"></div><div id="fortress" role="group" aria-label="Ремонт FORTRESS" hidden></div><div id="logwin"><h4>Лог боя <button id="logClose" title="Скрыть">✕</button></h4><div id="log"></div></div><div id="settings"></div></div>
 <aside id="side"><div id="sidein"><div id="panel"></div><div id="mech" class="box"></div></div></aside>
 </div>
 <div id="casualty" hidden>

@@ -8,7 +8,7 @@ import { planStep } from '../core/movement.js';
 import { inFiringArc } from '../core/los.js';
 import { evadeOf } from '../core/state.js';
 import { drawZones, drawGhost, drawPetals, drawBadge, drawBanner } from './moveinput.js';
-import { S, ctx, cv, img } from './dom.js';
+import { $, S, ctx, cv, img } from './dom.js';
 import { TOK } from './labels.js';
 import { myInput, pix, st, ui } from './ui.js';
 import { jumpBudget } from './actions.js';
@@ -26,17 +26,26 @@ export function cimg(name) {                      // canvas image: loads lazily,
 // ---- drawing
 // hexPath draws corner i at angle 60i−30°; the edge between corners i and i+1 faces the neighbour in this direction
 export const hexEdgeDir = (i) => i;
-export function hexPath(c) { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (Math.PI / 180) * (60 * i - 30); ctx[i ? 'lineTo' : 'moveTo'](c.x + S * Math.cos(a), c.y + S * Math.sin(a)); } ctx.closePath(); }
+export function hexPath(c, context = ctx) { context.beginPath(); for (let i = 0; i < 6; i++) { const a = (Math.PI / 180) * (60 * i - 30); context[i ? 'lineTo' : 'moveTo'](c.x + S * Math.cos(a), c.y + S * Math.sin(a)); } context.closePath(); }
 // handle of a movable own mine: a small disc at the upper-right of its token (canvas coordinates)
 export const mineHandle = (mn) => { const p = pix(mn.pos); return { x: p.x + S * 0.56, y: p.y - S * 0.56, r: S * 0.27 }; };
+// Keep terrain below the rotating MARK and all interactive map graphics above it.
+const terrainCtx = $('terrainLayer').getContext('2d');
+function drawTerrain(map) {
+  terrainCtx.clearRect(0, 0, cv.width, cv.height);
+  terrainCtx.textAlign = 'center';
+  terrainCtx.textBaseline = 'middle';
+  for (const c of Object.values(map.cells)) {
+    const p = pix(c); hexPath(p, terrainCtx); terrainCtx.fillStyle = '#' + TERRAIN[c.terrain].color; terrainCtx.fill(); terrainCtx.strokeStyle = 'rgba(0,0,0,.25)'; terrainCtx.stroke();
+    if (c.cover) { terrainCtx.fillStyle = 'rgba(60,60,60,.8)'; terrainCtx.font = '13px sans-serif'; terrainCtx.fillText('▲' + c.cover, p.x, p.y + 14); }
+  }
+}
+
 export function draw() {
   const s = st(); ctx.clearRect(0, 0, cv.width, cv.height); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const act = s.activation && s.mechs[s.activation.mechId];
   const mp = movePreview(), pv = mp && !mp.bad && mp.type !== 'arm' && mp.g !== null && mp.g !== undefined ? mp : null;   // where the mech would stand / look
-  for (const c of Object.values(s.map.cells)) {
-    const p = pix(c); hexPath(p); ctx.fillStyle = '#' + TERRAIN[c.terrain].color; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.stroke();
-    if (c.cover) { ctx.fillStyle = 'rgba(60,60,60,.8)'; ctx.font = '13px sans-serif'; ctx.fillText('▲' + c.cover, p.x, p.y + 14); }
-  }
+  drawTerrain(s.map);
   if (act) {                      // reach of the active mech (or of its ghost while a move is previewed): every hex inside the 120° arc within 9, outlined along its outer edge
     const rp = pv ? { pos: pv.h, facing: pv.g, arcCard: act.arcCard } : act;
     const arcReach = s.activation.rangeShift === 1 && act.weapons.some(w => WEAPONS[w.type].sub === 'lrm') ? 10 : 9;
