@@ -1,7 +1,8 @@
 // Pilot cards over the chosen mech token.
+import { apply } from '../core/engine.js';
 import { pilotsInHand } from '../core/pilots.js';
-import { $, cv, esc } from './dom.js';
-import { ok, pix, st, ui } from './ui.js';
+import { $, cv, esc, img } from './dom.js';
+import { pix, st, ui, who } from './ui.js';
 import { send } from './session.js';
 
 function pilotFace(p, canRoll = true) {
@@ -15,8 +16,11 @@ const POWER_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" s
 // A card in the fly-out: click = the usual activation (pilot in, piloting roll at once); the button under the hovered card =
 // emergency shutdown with this pilot. When the roll is impossible (overheat), the card only offers the shutdown.
 const flyCard = (p, mechId) => {
-  const canRoll = ok({ type: 'ACTIVATE', mechId, pilotId: p.id, then: 'roll' });
+  const preview = apply(st(), { type: 'ACTIVATE', player: who(), mechId, pilotId: p.id, then: 'roll' });
+  const canRoll = preview.ok;
+  const dice = canRoll ? preview.state.activation.pool.length : 0;
   return `<div class="pwrap${canRoll ? '' : ' noroll'}">
+    <span class="pilot-roll-count" title="Кубики пилотирования при активации">${dice} <img src="${img('ams_die')}" alt="куб. пилотирования"></span>
     <button class="pcard p${p.owner}" data-pilot="${p.id}" data-then="roll" ${canRoll ? '' : 'disabled'} title="${esc(p.name)}: навык ${p.skill} — добавляется к evade броска при покупке карт (если выпал хотя бы один evade).${canRoll ? ' Клик — активация: пилот садится, бросок пилотирования.' : ' Перегрев: бросок невозможен — только экстренное отключение.'}">${pilotFace(p, canRoll)}</button>
     <div class="pshutw"><button class="pshut" data-pilot="${p.id}" data-then="shutdown" title="экстренное отключение с этим пилотом">${POWER_SVG}</button></div></div>`;
 };
