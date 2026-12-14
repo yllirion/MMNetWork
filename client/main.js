@@ -23,7 +23,7 @@ import { applyHintAlpha, renderSettings, showLogWin, showSettings } from './wind
 connect({
   joined(m) {                                 // first join and every reconnect: take the whole state and rebuild the log
     resetUi(); ui.g = mirrorGame(m);
-    m.log.forEach((x, i) => { try { applied(x.type, x.events, Math.max(0, m.undo - (m.log.length - 1 - i))); } catch (e) { console.warn('log replay', e); } });
+    m.log.forEach((x, i) => { try { applied(x.type, x.events, Math.max(0, m.undo - (m.log.length - 1 - i)), { replay: true }); } catch (e) { console.warn('log replay', e); } });
     if (!st().activation?.attack && !st().pending) ui.lastShot = null;
     refresh();
   },

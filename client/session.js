@@ -3,6 +3,7 @@ import { WEAPONS } from '../core/data/weapons.js';
 import { $, esc } from './dom.js';
 import { wname, wtype } from './labels.js';
 import { myInput, st, ui, who } from './ui.js';
+import { announceCasualties, clearCasualties } from './casualties.js';
 import { logEvent } from './log.js';
 import { panel } from './panel.js';
 import { refresh } from './refresh.js';
@@ -41,7 +42,7 @@ export function send(a) {
   refresh();
 }
 // an action went through (ours, or — in a network game — anybody's): shot window, log, selection
-export function applied(type, events, undoDepth) {
+export function applied(type, events, undoDepth, { replay = false } = {}) {
   if (type === 'FIRE' || type === 'RAM') { ui.lastShot = null; ui.diceMoved = false; ui.diceAnchor = null; ui.fold = {}; ui.shotSeq++; }
   ui.sel.clear();
   if (type === 'MOVE_STEP' || type === 'JUMP') ui.turnAfter = 0;   // the free turn is chosen anew for every step
@@ -50,13 +51,14 @@ export function applied(type, events, undoDepth) {
   if (ui.lastShot) ui.lastShot.open = false;
   const before = $('log').children.length;
   events.forEach(logEvent);
+  if (!replay) announceCasualties(events, st().mechs);
   if (undoDepth) ui.logMarks.push($('log').children.length - before); else ui.logMarks = [];   // the log follows undo
   if (type === 'FIRE') ui.armed = [];
   if (type === 'RAM') { ui.ramMode = null; ui.ramExtra = 0; }
   if (type === 'JUMP') ui.jumpMode = false;
 }
-export function resetUi() { delete $('stage').dataset.weatherRound; ui.ramMode = null; ui.ramExtra = 0; ui.dicePos = { x: 0, y: 0 }; ui.diceMoved = false; ui.diceAnchor = null; ui.armed = []; ui.logMarks = []; ui.jumpMode = false; ui.lastShot = null; ui.sel.clear(); $('log').innerHTML = ''; }
-export function undoUi() { const k = ui.logMarks.pop() ?? 0; for (let i = 0; i < k; i++) $('log').firstChild?.remove(); ui.armed = []; ui.jumpMode = false; ui.sel.clear(); }
+export function resetUi() { clearCasualties(); delete $('stage').dataset.weatherRound; ui.ramMode = null; ui.ramExtra = 0; ui.dicePos = { x: 0, y: 0 }; ui.diceMoved = false; ui.diceAnchor = null; ui.armed = []; ui.logMarks = []; ui.jumpMode = false; ui.lastShot = null; ui.sel.clear(); $('log').innerHTML = ''; }
+export function undoUi() { clearCasualties(); const k = ui.logMarks.pop() ?? 0; for (let i = 0; i < k; i++) $('log').firstChild?.remove(); ui.armed = []; ui.jumpMode = false; ui.sel.clear(); }
 // network game: `g` becomes a read-only mirror of the server's game
 export const mirrorGame = (m) => ({ state: m.state, history: { length: m.undo }, canUndo() { return this.history.length > 0 && ui.net.online && !this.state.pending && this.state.turn.player === ui.net.seat; } });
 export function netStatus() {

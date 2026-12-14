@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 const { outputFiles } = await build({ entryPoints: ['client/main.js'], bundle: true, format: 'iife', minify: true, write: false });
 const imgs = {};
 for (const file of await readdir('client/img')) {
-  const match = file.match(/^(.*)\.(png|webp|jpg)$/);
+  const match = file.match(/^(.*)\.(png|webp|jpg|gif)$/);
   if (!match) continue;
   const [, name, format] = match;
   const data = await readFile('client/img/' + file);

@@ -110,6 +110,11 @@ small{opacity:.7}.dxs{position:relative;display:inline-block;opacity:.45}.dxs::a
 .pwrap:hover .pshutw,.pwrap.noroll .pshutw{visibility:visible}.pshut:hover{background:#ff4d4d;transform:scale(1.1)}.pcard img{display:block;width:100%;height:auto;aspect-ratio:494/753;object-fit:contain}.pcard .pn{font-weight:700;font-size:12px;overflow-wrap:anywhere}.pcard small{font-size:10px;opacity:.7}
 button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0}
 #side.locked #panel button:not([data-do="undo"]),#side.locked .chip{pointer-events:none;opacity:.45}
+#casualty{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(360px,92vw);padding:16px;text-align:center;color:#fff7ea;background:#211e1b;border:1px solid #eab56f;border-radius:12px;box-shadow:0 8px 36px #0008;overflow-wrap:anywhere}
+#casualtyScene img{display:block;width:min(250px,100%,42vh);height:auto;margin:0 auto 12px;border-radius:6px}
+#casualtyTitle{display:block;padding:0 22px;font:600 clamp(18px,3vw,24px)/1.2 "PT Serif",Georgia,serif}
+#casualtyScore:not(:empty){display:block;margin-top:6px;color:#ffdb9c}
+#casualtyClose{position:absolute;right:4px;top:4px;width:28px;height:28px;padding:0}
 </style>
 </head>
 <body>
@@ -124,6 +129,11 @@ button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0
 <aside id="skills"></aside>
 <div id="stage"><img id="weatherScene" alt="" hidden><div id="weatherTitle"><span id="weatherRoundNumber"></span><span id="weatherRoundName"></span></div><div id="weather" class="box" title="погода: пока заготовка"><b>☁ Погода</b> <small>ясно · заготовка</small></div><div id="roundrow"><span id="st1"></span><div id="roundbar" class="box"></div><span id="st2"></span></div><div id="vp" class="box" title="Победные очки за выведенных мехов противника"><b>VP</b> · <span class="p1">И1 <b id="vp1">0</b></span> · <span class="p2">И2 <b id="vp2">0</b></span></div><canvas id="cv" width="990" height="850"></canvas><div id="info"></div><div id="dice"></div><div id="markTargets"></div><div id="markReticle" hidden></div><div id="fortress" role="group" aria-label="Ремонт FORTRESS" hidden></div><div id="logwin"><h4>Лог боя <button id="logClose" title="Скрыть">✕</button></h4><div id="log"></div></div><div id="settings"></div></div>
 <aside id="side"><div id="sidein"><div id="panel"></div><div id="mech" class="box"></div></div></aside>
+</div>
+<div id="casualty" hidden>
+  <div id="casualtyScene"></div>
+  <div role="status" aria-live="polite" aria-atomic="true"><strong id="casualtyTitle"></strong><span id="casualtyScore"></span></div>
+  <button type="button" id="casualtyClose" aria-label="Закрыть сообщение">✕</button>
 </div>
 <script type="module" src="main.js"></script>
 </body>
