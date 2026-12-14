@@ -32,11 +32,13 @@ test('SHARPSHOOTER makes one automatic replacement per ballistic weapon in an op
     assert.equal(results[i].ev.miss, miss);
     assert.deepEqual(state.activation.attack.shots[i].rolls.ballistic, raw);
   }
+  assert.equal(results[1].ev.missIndex, 1); // the other mark still causes a miss after the replacement
   assert.equal(results[3].dmg, 1); // PPC retains its energy die
   assert.equal(results[4].unblockable, 1);
   state.weather.current = 'perfectVisibility';
   const weatherResult = volleyBreakdown(state).results[1];
   assert.equal(weatherResult.ev.miss, false);
+  assert.equal(weatherResult.ev.missIndex, -1);
   assert.deepEqual(weatherResult.ev.faces.ballistic, [1, 0]);
   const finished = apply(state, { player: 1, type: 'RESOLVE_ATTACK' });
   assert.ok(finished.ok, finished.error);

@@ -77,6 +77,7 @@ test('perfect visibility ignores one relevant miss mark per ballistic weapon', (
   })) };
   const results = () => volleyBreakdown(s).results.map((r) => r.ev.miss);
   assert.deepEqual(results(), [false, false, true, true, false, true]);
+  assert.deepEqual(volleyBreakdown(s).results.map(r => r.ev.missIndex), [-1, -1, 1, 1, -1, 0]);
   s.weather.current = 'normal';
   assert.deepEqual(results(), [true, true, true, true, true, true]);
 });

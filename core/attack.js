@@ -264,7 +264,7 @@ function resolveShot(s, atk, tgt, A, act) {
   const { evade, virt, evTotal } = st;
   const close = weaponBand(w, A.dist) === 'short';
 
-  let dmg = 0, unblockable = 0, heat = 0, miss = false, band = weaponBand(w, A.dist), turns = 0, turnPts = 0;
+  let dmg = 0, unblockable = 0, heat = 0, missIndex = -1, band = weaponBand(w, A.dist), turns = 0, turnPts = 0;
   const facesUsed = { ...A.rolls };
   const rolls = {};
   if (A.rolls.energy) {
@@ -278,20 +278,19 @@ function resolveShot(s, atk, tgt, A, act) {
     const ignored = w.kind === 'ballistic' ? weatherOf(s).ballisticMissesIgnored ?? 0 : 0;
     const gauss = w.special === 'gauss';
     let roll = A.rolls.ballistic;
-    const missIndex = ballisticMissIndex(roll, band, gauss, ignored);
-    miss = missIndex >= 0;
+    missIndex = ballisticMissIndex(roll, band, gauss, ignored);
     if (act.sharpshooter && w.kind !== 'melee') {
-      const index = miss ? missIndex : roll.indexOf(0);
+      const index = missIndex >= 0 ? missIndex : roll.indexOf(0);
       if (index >= 0) {
         roll = [...roll];
-        roll[index] = miss ? 0 : 3; // blank or one damage without a miss mark
+        roll[index] = missIndex >= 0 ? 0 : 3; // blank or one damage without a miss mark
         facesUsed.ballistic = roll;
-        miss = ballisticMissIndex(roll, band, gauss, ignored) >= 0;
+        missIndex = ballisticMissIndex(roll, band, gauss, ignored);
       }
     }
     const faces = roll.map(i => BALLISTIC_DIE[i]);
     rolls.ballistic = faces;
-    if (gauss && !miss && faces.some(f => f.missMid || f.missLong)) unblockable = 1;
+    if (gauss && missIndex < 0 && faces.some(f => f.missMid || f.missLong)) unblockable = 1;
     const cap = [1, 2, 3][Math.min(2, tgt.crits.armor)];     // MG deals at most 1/2/3 per die against intact / 1 / 2 armor crits
     dmg += faces.reduce((a, f) => a + (w.special === 'mg' ? Math.min(f.dmg, cap) : f.dmg), 0);
     if (!w.noHeat) heat += 1;
@@ -309,6 +308,7 @@ function resolveShot(s, atk, tgt, A, act) {
   }
   act.heat.weapons += heat;
 
+  const miss = missIndex >= 0;
   if (miss) { dmg = 0; unblockable = 0; }
   if (w.turnOnHit && !miss) turns = w.turnOnHit;           // AC10 turns the target once, AC20 twice
   const overheat = w.effect === 'overheat' && !miss ? 1 : 0;   // applied by finishAttack (overflow → damage dice)
@@ -317,7 +317,7 @@ function resolveShot(s, atk, tgt, A, act) {
     target.anchor = (target.anchor ?? 0) + w.anchorOnHit;
   }
   const evFlat = w.dice.missile ? evade + virt : 0;   // evade eats the summed missile damage of the VOLLEY (see missileCuts)
-  return { dmg, unblockable, overheat, cover: w.dice.missile ? A.cover ?? 0 : 0, turns, turnPts, amsDevices: A.amsDevices ?? 0, sub: w.sub ?? null, evFlat, evIgnored: A.ignored ?? 0, ev: { turns, dist: A.dist, band, evade, virtualEvade: virt, ignored: A.ignored, faces: facesUsed, rolls, miss, damage: dmg, unblockable, heat } };
+  return { dmg, unblockable, overheat, cover: w.dice.missile ? A.cover ?? 0 : 0, turns, turnPts, amsDevices: A.amsDevices ?? 0, sub: w.sub ?? null, evFlat, evIgnored: A.ignored ?? 0, ev: { turns, dist: A.dist, band, evade, virtualEvade: virt, ignored: A.ignored, faces: facesUsed, rolls, miss, missIndex, damage: dmg, unblockable, heat } };
 }
 
 // What the UI shows while a weapon is armed and the cursor is over a target: legality, the line and every modifier.
