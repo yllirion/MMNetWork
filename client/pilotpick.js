@@ -20,8 +20,8 @@ const flyCard = (p, mechId) => {
   const canRoll = preview.ok;
   const dice = canRoll ? preview.state.activation.pool.length : 0;
   return `<div class="pwrap${canRoll ? '' : ' noroll'}">
-    <span class="pilot-roll-count" title="Кубики пилотирования при активации">${dice} <img src="${img('ams_die')}" alt="куб. пилотирования"></span>
     <button class="pcard p${p.owner}" data-pilot="${p.id}" data-then="roll" ${canRoll ? '' : 'disabled'} title="${esc(p.name)}: навык ${p.skill} — добавляется к evade броска при покупке карт (если выпал хотя бы один evade).${canRoll ? ' Клик — активация: пилот садится, бросок пилотирования.' : ' Перегрев: бросок невозможен — только экстренное отключение.'}">${pilotFace(p, canRoll)}</button>
+    <span class="pilot-roll-count" role="img" aria-label="Кубики пилотирования: ${dice}">${`<img src="${img('ams_die')}" alt="">`.repeat(dice)}</span>
     <div class="pshutw"><button class="pshut" data-pilot="${p.id}" data-then="shutdown" title="экстренное отключение с этим пилотом">${POWER_SVG}</button></div></div>`;
 };
 // the cards are laid over the chosen mech's token (centred on it, kept inside the window)
@@ -33,7 +33,7 @@ export function showPilots() {
   fly.style.display = 'flex';
   const q = pix(m.pos), r = cv.getBoundingClientRect(), x = r.left + q.x * r.width / cv.width, y = r.top + q.y * r.height / cv.height;
   fly.style.left = Math.max(4, Math.min(innerWidth - fly.offsetWidth - 4, x - fly.offsetWidth / 2)) + 'px';
-  fly.style.top = Math.max(4, Math.min(innerHeight - fly.offsetHeight - 4, y - fly.offsetHeight / 2)) + 'px';
+  fly.style.top = Math.max(26, Math.min(innerHeight - fly.offsetHeight - 4, y - fly.offsetHeight / 2)) + 'px';
 }
 export function hidePilots(later) { clearTimeout(ui.flyTimer); if (later) ui.flyTimer = setTimeout(() => { $('pilotfly').style.display = 'none'; }, 250); else $('pilotfly').style.display = 'none'; }
 export function startWith(pilotId, then) { const id = ui.chosenMech; ui.chosenMech = null; hidePilots(); send({ type: 'ACTIVATE', mechId: id, ...(pilotId ? { pilotId } : {}), ...(then ? { then } : {}) }); }
