@@ -34,7 +34,7 @@ export function describeCell(c) {
 export function aimHeader(hm, p) {
   const rear = p.side === 'rear', dice = rear ? 2 : hm.armorClass;
   const src = (x) => {
-    if (x.where === 'cockpit') return `<span title="Карта навыка ${ARMOR_PART.cockpit}">CPT +${x.n}</span>`;
+    if (x.where === 'cockpit') return `<span title="Карта навыка ${ARMOR_PART.cockpit}">CPT</span>`;
     if (x.terrain) return `<span class="sw" style="background:#${TERRAIN[x.terrain].color}" title="${esc(TNAME[x.terrain])}${x.where === 'line' ? ' на линии' : ' в гексе цели'}: +${x.n}"></span>${x.n > 1 ? '×' + x.n : ''}`;
     return mini('icon_nearer', ARMOR_PART.nearer, 'pi');
   };
