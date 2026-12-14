@@ -75,8 +75,11 @@ export function renderDice() {
   const hasArmor = !!(L && L.armor), hasBld = !!(L && L.building), dmgDice = !corr && L ? (p && p.type === 'TC_REROLL' ? p.faces.map((i) => DAMAGE_DIE[i]) : L.damage) : [];
   const tcFaces = !corr && p && p.type === 'TC_REROLL' && p.targetId === tid;
   const mine = !corr && p && p.targetId === tid && ['OS_DECISION', 'DEFENDER_DECISION', 'TC_REROLL', 'TURN_TARGET'].includes(p.type) ? p : null;
-  const status = corr ? 'корректировка' : mine ? { OS_DECISION: `ждём игрока ${p.player}: Omni Shield`, DEFENDER_DECISION: `ждём игрока ${p.player}: принять урон или катапульта`, TC_REROLL: `ждём игрока ${p.player}: переброс TC`, TURN_TARGET: `ждём игрока ${p.player}: разворот цели` }[p.type] : 'завершено';
-  let h = `<div class="shot-layout" style="transform:translate(${ui.dicePos.x}px,${ui.dicePos.y}px)"><div class="dicebox${corr ? '' : ' res'}"><div class="dhead dgrab" title="потяни, чтобы переместить окно">⠿ → ${name(tid)} <span class="dstat">· ${status}</span></div>`;
+  const player = corr ? m.owner : mine?.player;
+  const targetName = tgt?.owner ? `<span class="p${tgt.owner}">${name(tid)}</span>` : name(tid);
+  const status = corr ? 'корректировка' : mine ? { OS_DECISION: 'Omni Shield', DEFENDER_DECISION: 'принять урон или катапультироваться', TC_REROLL: 'переброс TC', TURN_TARGET: 'разворот цели' }[mine.type] : 'завершено';
+  const decision = player ? `<span class="p${player}">Игрок ${player}</span> · ${status}` : status;
+  let h = `<div class="shot-layout" style="transform:translate(${ui.dicePos.x}px,${ui.dicePos.y}px)"><div class="dicebox${corr ? '' : ' res'}" data-player="${player ?? ''}"><div class="dgrab" title="потяни, чтобы переместить окно">⠿ → ${targetName}<div class="dstat">${decision}</div></div>`;
   const skills = corr ? shotSkills(a, tgt) : [];
   const wOpen = isOpen('w', !hasArmor && !hasBld);
   h += (corr ? '' : foldHead('w', wOpen, 'Оружие', wSum)) + (corr || wOpen ? weaponsInner : '');
@@ -104,7 +107,7 @@ export function renderDice() {
   h += '<div class="dzone">';
   if (corr) h += `<button data-do="resolve">✔ Завершить выстрел (урон ${expected}${total.unb ? `, из них без брони ${total.unb}` : ''})</button>`;
   else if (mine && mine.type === 'OS_DECISION') h += `<div class="dsub">Активировать <b>Omni Shield</b>: +1 ${ARMI} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?</div><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
-  else if (mine && mine.type === 'DEFENDER_DECISION') h += `<div class="dsub">${name(mine.targetId)} получает ${mine.dice} куб. урона</div><button data-do="take">Принять урон</button><button data-do="eject">Катапультироваться</button>`;
+  else if (mine && mine.type === 'DEFENDER_DECISION') h += `<div class="dsub">${targetName} получает ${mine.dice} куб. урона</div><button data-do="take">Принять урон</button><button data-do="eject">Катапультироваться</button>`;
   else if (mine && mine.type === 'TC_REROLL') h += '<button data-tc="keep">Оставить как есть</button>';
   else if (mine && mine.type === 'TURN_TARGET') h += `<div class="dsub"><b>Повернуть цель</b> (до ${mine.turns} × 60°)</div>${turnButtons(mine)}`;
   else if (!p) h += '<button data-do="closeres">Закрыть</button>';
