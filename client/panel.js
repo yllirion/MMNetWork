@@ -18,7 +18,17 @@ import { canStart } from './legal.js';
 import { netStatus } from './session.js';
 
 // ---- side panel
-export const chip = (p) => `<span class="chip ${p.usedForArmor ? 'armored' : p.spent ? 'spent' : ''} ${ui.sel.has(p.id) ? 'sel' : ''} ${p.origin === 'converted' ? 'conv' : ''}" data-chip="${p.id}"><img src="${img(p.color + (p.evade ? '_e' : ''))}" alt="${p.color}" title="${p.color}${p.evade ? ' + evade' : ''}">${p.usedForArmor ? mini('icon_armor', 'CATAPHRACT · +1 к броску брони', 'armor-overlay armor-roll-icon') : ''}</span>`;
+export function chip(p, observed) {
+  const face = p.color + (p.evade ? '_e' : '');
+  const state = p.usedForArmor ? 'armored' : p.spent ? 'spent' : '';
+  const interaction = observed ? 'observed' : ui.sel.has(p.id) ? 'sel' : '';
+  let overlay = '';
+  if (p.usedForArmor) {
+    overlay = observed ? '<b class="ctf" title="CATAPHRACT · +1 к броску брони">CTF</b>'
+      : mini('icon_armor', 'CATAPHRACT · +1 к броску брони', 'armor-overlay armor-roll-icon');
+  }
+  return `<span class="chip ${state} ${interaction} ${p.origin === 'converted' ? 'conv' : ''}" ${observed ? '' : `data-chip="${p.id}"`}><img src="${img(face)}" alt="${p.color}" title="${p.color}${p.evade ? ' + evade' : ''}">${overlay}</span>`;
+}
 export const colorBtn = (c, attrs) => `<button ${attrs}><img src="${img(c)}" alt="${c}" title="${c}"></button>`;
 export const ROLL_ARMOR = mini('icon_armor', 'бонус к броску брони', 'pi armor-roll-icon');
 export const ARMI = mini('icon_armor', 'бонусная броня', 'pi');      // bonus armor icon used in texts instead of «ЕБ»
@@ -66,7 +76,10 @@ export function panel() {
     if (a.rangeShift) h += `<small>R RANGE · дальность ракет ${a.rangeShift > 0 ? '+1' : '−1'}</small>`;
     if (a.phase === 'ROLL') h += mustShutdown(m) ? '<br><b>Перегрев:</b> нужно экстренное отключение — красная кнопка на токене меха.' : '<br>Кнопки на токене меха: <span style="color:#2fa84f"><b>зелёная</b></span> — бросок пилотирования, <span style="color:#d63838"><b>красная</b></span> — экстренное отключение.';
     if (a.phase === 'DISCARD') h += `<br>Сбросьте кубов: <b>${a.mustDiscard}</b> (выбери и нажми)<button data-do="discard" ${ui.sel.size === a.mustDiscard ? '' : 'disabled'}>Сбросить</button>`;
-    if (a.pool.length) h += '<div>' + a.pool.map(chip).join('') + '</div>';
+    if (a.pool.length) {
+      const observed = ui.net && ui.net.seat !== m.owner;
+      h += '<div>' + a.pool.map(pip => chip(pip, observed)).join('') + '</div>';
+    }
     if (a.phase === 'PLAY' && a.attack) {      // fire correction window (the dice themselves are in the middle of the field)
       const A = a.attack;
       const per = A.shots.map((sh, i) => { const w = WEAPONS[wtype(m, sh.wid)]; return { i, w, left: correctionsLeft(s, a, m, targetOf(s, A.targetId), w) }; });

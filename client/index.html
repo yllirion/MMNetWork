@@ -87,6 +87,10 @@ button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.4;c
 .armor-roll-icon{filter:url(#armor-roll-blue)}
 .chip.armored{position:relative;cursor:default}.chip.armored img:first-child{opacity:.3}.chip img.armor-overlay{position:absolute;width:52%;height:52%;inset:0;margin:auto;object-fit:contain}
 .chip.spent{opacity:.3}.chip.sel{border-color:var(--acc)}
+.chip.observed{border-color:#2fa84f;cursor:default}
+.chip.observed:is(.spent,.armored){border-color:#d63838;opacity:1}
+.chip.observed.spent img{opacity:.5}
+.chip .ctf{position:absolute;inset:0;display:grid;place-items:center;color:#bd2020;text-shadow:0 0 2px white,0 0 4px white;font-size:15px;line-height:1}
 #log{max-height:230px;overflow:auto;font:12px/1.45 ui-monospace,monospace}#log div{border-bottom:1px solid var(--line);padding:1px 0}
 
 .mc h4{margin:0 0 4px;font-size:14px}.tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--line);border-radius:9px;margin-left:4px;opacity:.85}
@@ -116,7 +120,7 @@ small{opacity:.7}.dxs{position:relative;display:inline-block;opacity:.45}.dxs::a
 .pshut{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #fff;background:#e03a3a;color:#fff;font-size:15px;line-height:1;cursor:pointer;box-shadow:0 2px 6px #0007;display:flex;align-items:center;justify-content:center}
 .pwrap:hover .pshutw,.pwrap.noroll .pshutw{visibility:visible}.pshut:hover{background:#ff4d4d;transform:scale(1.1)}.pcard img{display:block;width:100%;height:auto;aspect-ratio:494/753;object-fit:contain}.pcard .pn{font-weight:700;font-size:12px;overflow-wrap:anywhere}.pcard small{font-size:10px;opacity:.7}
 button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0}
-#side.locked #panel button:not([data-do="undo"]),#side.locked .chip{pointer-events:none;opacity:.45}
+#side.locked #panel button:not([data-do="undo"]),#side.locked [data-chip]{pointer-events:none;opacity:.45}
 #casualty{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(360px,92vw);padding:16px;text-align:center;color:#fff7ea;background:#211e1b;border:1px solid #eab56f;border-radius:12px;box-shadow:0 8px 36px #0008;overflow-wrap:anywhere}
 #casualtyScene img{display:block;width:min(250px,100%,42vh);height:auto;margin:0 auto 12px;border-radius:6px}
 #casualtyTitle{display:block;padding:0 22px;font:600 clamp(18px,3vw,24px)/1.2 "PT Serif",Georgia,serif}
