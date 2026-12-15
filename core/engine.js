@@ -375,7 +375,7 @@ function jump({ s, rng, a, events }) {
   const moved = distance(m.pos, a.to) > 0;
   m.pos = { q: a.to.q, r: a.to.r }; m.facing = mod6(m.facing + turn);
   if (moved && TERRAIN[getCell(s.map, m.pos).terrain].fire) enterFire(s, rng, events, m);
-  if (moved) act.route.push({ ...m.pos });
+  act.route.push({ ...m.pos, jump: true });
   events.push({ type: 'jumped', mechId: m.id, to: m.pos, facing: m.facing, inPlace: !moved, jumps: n, turn });
   if (moved) stepOnMine(s, rng, events, m);                     // only the landing hex: mines flown over stay quiet
 }

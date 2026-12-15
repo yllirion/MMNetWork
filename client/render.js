@@ -41,6 +41,19 @@ function drawTerrain(map) {
   }
 }
 
+const jumpColor = 'rgba(170,60,255,.95)';
+function drawJumpArc(from, to) {
+  ctx.save();
+  ctx.strokeStyle = jumpColor;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.quadraticCurveTo((from.x + to.x) / 2, (from.y + to.y) / 2 - S * 0.9, to.x, to.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function draw() {
   const s = st(); ctx.clearRect(0, 0, cv.width, cv.height); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const act = s.activation && s.mechs[s.activation.mechId];
@@ -63,8 +76,29 @@ export function draw() {
   for (const [, h] of ui.legal.jumps) { hexPath(pix(h)); ctx.fillStyle = 'rgba(60,170,255,.55)'; ctx.fill(); }
   if (act && s.activation.route.length) {            // path walked in this activation + the facing the mech started with
     const r = s.activation.route, a0 = pix(r[0]);
-    if (r.length > 1) { ctx.beginPath(); r.forEach((h, i) => { const q = pix(h); ctx[i ? 'lineTo' : 'moveTo'](q.x, q.y); }); ctx.strokeStyle = 'rgba(240,180,41,.9)'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineWidth = 1;
-      for (const h of r.slice(1)) { const q = pix(h); ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 7); ctx.fillStyle = 'rgba(240,180,41,.95)'; ctx.fill(); } }
+    ctx.save();
+    for (let i = 1; i < r.length; i++) {
+      const from = pix(r[i - 1]), to = pix(r[i]);
+      if (r[i].jump) {
+        if (from.x !== to.x || from.y !== to.y) drawJumpArc(from, to);
+        hexPath(to);
+        ctx.strokeStyle = jumpColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.strokeStyle = 'rgba(240,180,41,.9)';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(to.x, to.y, 3.5, 0, 7);
+        ctx.fillStyle = 'rgba(240,180,41,.95)';
+        ctx.fill();
+      }
+    }
+    ctx.restore();
     const d = toPixel(DIRS[s.activation.startFacing]), L = Math.hypot(d.x, d.y), ux = d.x / L, uy = d.y / L, sz = S * 0.34;
     ctx.beginPath(); ctx.moveTo(a0.x + ux * sz * 1.5, a0.y + uy * sz * 1.5); ctx.lineTo(a0.x - ux * sz * 0.6 - uy * sz, a0.y - uy * sz * 0.6 + ux * sz); ctx.lineTo(a0.x - ux * sz * 0.6 + uy * sz, a0.y - uy * sz * 0.6 - ux * sz); ctx.closePath();
     ctx.fillStyle = '#f0b429'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke();
@@ -95,9 +129,13 @@ export function draw() {
   drawRollButtons();
   if (mp && !mp.bad && mp.type !== 'arm') {
     if (pv && key(mp.h) !== key(act.pos)) {            // path + ghost on the destination hex
-      const A0 = pix(act.pos), T0 = pix(mp.h); ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(A0.x, A0.y);
-      if (mp.type === 'jump') { ctx.strokeStyle = 'rgba(170,60,255,.95)'; ctx.quadraticCurveTo((A0.x + T0.x) / 2, (A0.y + T0.y) / 2 - S * 0.9, T0.x, T0.y); } else { ctx.strokeStyle = 'rgba(30,100,200,.9)'; ctx.lineTo(T0.x, T0.y); }
-      ctx.stroke(); ctx.restore(); drawGhost(ctx, S, T0, pv.g, 0.7, act.owner === 1 ? '#4a90e2' : '#e25555');
+      const from = pix(act.pos), to = pix(mp.h);
+      if (mp.type === 'jump') drawJumpArc(from, to);
+      else {
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(30,100,200,.9)';
+        ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); ctx.restore();
+      }
+      drawGhost(ctx, S, to, pv.g, 0.7, act.owner === 1 ? '#4a90e2' : '#e25555');
     } else if (pv) drawGhost(ctx, S, pix(act.pos), pv.g, 0.55, act.owner === 1 ? '#4a90e2' : '#e25555');   // turn in place: where it will look
     if (ui.inputMode !== 'zones') drawPetals(ctx, S, pix(mp.h), mp, ui.inputMode, ui.ptr);
   }

@@ -115,11 +115,13 @@ test('long jump: N jump dice at once fly over cliffs to a hex up to N away; turn
   const r = apply(s, { type: 'JUMP', player: 1, jumps: 3, pipIds: ['d0', 'd1', 'd2'], to: h3, turn: -3 });
   assert.ok(r.ok, r.error);
   const m = r.state.mechs.a1;
+  assert.deepEqual(r.state.activation.route, [p0, { ...h3, jump: true }]);
   assert.deepEqual(m.pos, h3); assert.equal(m.facing, 3);                                                     // 180° turn
   assert.equal(m.virtualEvade, 3); assert.equal(r.state.activation.heat.jumps, 6); assert.equal(r.state.activation.jumpsUsed, 3);
   assert.equal(apply(s, { type: 'JUMP', player: 1, jumps: 2, pipIds: ['d0', 'd1'], to: neighbor(h1, 1), turn: 3 }).ok, false);   // 2 jumps: at most ±120°
   const two = playWith(game([mech('a1', 1, 'medium', 6, 8, { equipment: { jumpjets: 2 } }), mech('b1', 2, 'medium', 13, 3)]), apply, 1, 'a1', ['jumpjet', 'jumpjet', 'jumpjet']);
   assert.equal(apply(two, { type: 'JUMP', player: 1, jumps: 3, pipIds: ['d0', 'd1', 'd2'], to: p0 }).ok, false); // only 2 jets
   const inPlace = apply(two, { type: 'JUMP', player: 1, jumps: 2, pipIds: ['d0', 'd1'], to: p0, turn: 2 });
+  assert.deepEqual(inPlace.state.activation.route, [p0, { ...p0, jump: true }]);
   assert.ok(inPlace.ok, inPlace.error); assert.equal(inPlace.state.mechs.a1.facing, 2);
 });
