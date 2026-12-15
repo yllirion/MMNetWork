@@ -46,6 +46,7 @@ export function renderDice() {
   if (!corr && !ui.lastShot) { el.innerHTML = ''; return; }
   const L = ui.lastShot, A = corr ? a.attack : null, tid = corr ? A.targetId : L.targetId, m = a && s.mechs[a.mechId];
   const tgt = targetOf(s, tid), tcls = tgt && !tgt.isBuilding ? CLASSES[tgt.cls].armor : null;
+  const canAct = myInput();
   // ---- the shots of the window in one shape
   let shots, evCuts, amsEv, coverEv, br = null;
   if (corr) {
@@ -58,8 +59,13 @@ export function renderDice() {
     const missed = d.k === 'ballistic' && d.i === missIndex;
     return `<img src="${img(WIMG[d.k](d.f))}" ${missed ? 'class="miss-die" alt="Кубик промаха" title="Этот кубик вызвал промах"' : 'alt=""'}>`;
   };
+  const correctionButton = (x, d) => {
+    if (!canAct) return '';
+    if (!x.left) return '<span class="ph"></span>';
+    return `<button data-die="${x.si}:${d.k}:${d.i}" title="Корректировка: переброс этого куба">🔄 ${x.left}</button>`;
+  };
   const shotHtml = (x) => corr
-    ? `<div class="wgrp${x.miss ? ' missed' : ''}"><div class="dhead">${x.name} · дист ${x.dist}</div><div class="drow">${dice(x).map((d) => `<div class="d">${x.left ? `<button data-die="${x.si}:${d.k}:${d.i}" title="Корректировка: переброс этого куба">🔄 ${x.left}</button>` : '<span class="ph"></span>'}${dieImage(d, x.missIndex)}</div>`).join('')}</div></div>`
+    ? `<div class="wgrp${x.miss ? ' missed' : ''}"><div class="dhead">${x.name} · дист ${x.dist}</div><div class="drow">${dice(x).map((d) => `<div class="d">${correctionButton(x, d)}${dieImage(d, x.missIndex)}</div>`).join('')}</div></div>`
     : `<div class="wgrp${x.miss ? ' missed' : ''}"><div class="dhead">${x.name}</div><div class="drow">${dice(x).map((d) => `<div class="d">${dieImage(d, x.missIndex)}</div>`).join('')}</div><div class="dres">${shotResult(x)}${x.turns ? ` · поворот до ${x.turns}×60°` : ''}</div></div>`;
   const rawOf = (x) => (x.miss ? 0 : x.damage);
   const groupHtml = (sub, mem) => {                                    // a missile group: launchers, then the one cut chain of the whole group
@@ -77,14 +83,14 @@ export function renderDice() {
   const wSum = [...groups.map((k) => { const mem = shots.filter((x) => x.sub === k); return `${k.toUpperCase()} ×${mem.length}`; }), ...singles.map((x) => `${x.name}${corr ? '' : x.miss ? ' ✖' : ' ' + x.damage}`)].join(' · ');
   // ---- stage
   const hasArmor = !!(L && L.armor), hasBld = !!(L && L.building), dmgDice = !corr && L ? (p && p.type === 'TC_REROLL' ? p.faces.map((i) => DAMAGE_DIE[i]) : L.damage) : [];
-  const tcFaces = !corr && p && p.type === 'TC_REROLL' && p.targetId === tid;
+  const canRerollDamage = canAct && !corr && p?.type === 'TC_REROLL' && p.targetId === tid;
   const mine = !corr && p && p.targetId === tid && ['OS_DECISION', 'DEFENDER_DECISION', 'TC_REROLL', 'TURN_TARGET'].includes(p.type) ? p : null;
   const player = corr ? m.owner : mine?.player;
   const targetName = tgt?.owner ? `<span class="p${tgt.owner}">${name(tid)}</span>` : name(tid);
   const status = corr ? 'корректировка' : mine ? { OS_DECISION: 'Omni Shield', DEFENDER_DECISION: 'принять урон или катапультироваться', TC_REROLL: 'переброс TC', TURN_TARGET: 'разворот цели' }[mine.type] : 'завершено';
   const decision = player ? `<span class="p${player}">Игрок ${player}</span> · ${status}` : status;
   let h = `<div class="shot-layout" style="transform:translate(${ui.dicePos.x}px,${ui.dicePos.y}px)"><div class="dicebox${corr ? '' : ' res'}" data-player="${player ?? ''}"><div class="dgrab" title="потяни, чтобы переместить окно">⠿ → ${targetName}<div class="dstat">${decision}</div></div>`;
-  const skills = corr ? shotSkills(a, tgt) : [];
+  const skills = corr && canAct ? shotSkills(a, tgt) : [];
   const wOpen = isOpen('w', !hasArmor && !hasBld);
   h += (corr ? '' : foldHead('w', wOpen, 'Оружие', wSum)) + (corr || wOpen ? weaponsInner : '');
   const protection = corr ? br.protection : L.protection;
@@ -108,14 +114,15 @@ export function renderDice() {
   }
   if (!corr && dmgDice.length) {
     const row = dmgDice.map((f, i) => {
-      const reroll = tcFaces ? `<button type="button" data-tc="reroll:${i}" title="TC: перебросить этот кубик" aria-label="Перебросить кубик ${i + 1}: ${FACE[f]}" ${myInput() ? '' : 'disabled'}>🔄</button>` : '';
+      const reroll = canRerollDamage ? `<button type="button" data-tc="reroll:${i}" title="TC: перебросить этот кубик" aria-label="Перебросить кубик ${i + 1}: ${FACE[f]}">🔄</button>` : '';
       return `<div class="d">${reroll}<img src="${img(DMG_IMG[f])}" alt="${FACE[f]}" title="${FACE[f]}"></div>`;
     });
-    h += `<div class="dsub">Кубы урона${tcFaces ? ' — TC: можно перебросить один кубик' : ''}</div><div class="drow sm">${row.join('')}</div>`;
+    h += `<div class="dsub">Кубы урона${canRerollDamage ? ' — TC: можно перебросить один кубик' : ''}</div><div class="drow sm">${row.join('')}</div>`;
   }
   // ---- the decision zone: always the last thing in the window
   h += '<div class="dzone">';
-  if (corr) h += `<button data-do="resolve">✔ Завершить выстрел (урон ${expected}${total.unb ? `, из них без брони ${total.unb}` : ''})</button>`;
+  if (player && !canAct) h += `<div role="status">Ждем решения <span class="p${player}">игрока ${player}</span></div>`;
+  else if (corr) h += `<button data-do="resolve">✔ Завершить выстрел (урон ${expected}${total.unb ? `, из них без брони ${total.unb}` : ''})</button>`;
   else if (mine && mine.type === 'OS_DECISION') h += `<div class="dsub">Активировать <b>Omni Shield</b>: +1 ${ARMI} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?</div><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
   else if (mine && mine.type === 'DEFENDER_DECISION') h += `<div class="dsub">${targetName} получает ${mine.dice} куб. урона</div><button data-do="take" aria-label="Принять ${mine.dice} урона">Принять ${mine.dice} <svg width="16" height="16" viewBox="0 0 220 220" fill="currentColor" aria-hidden="true" style="vertical-align:middle"><path d="M110 2 125 70 181 29 149 91 218 95 155 123 205 170 138 148 148 218 110 160 72 218 82 148 15 170 65 123 2 95 71 91 39 29 95 70Z"/></svg></button><button data-do="eject">Катапультироваться</button>`;
   else if (mine && mine.type === 'TC_REROLL') h += '<button data-tc="keep">Оставить как есть</button>';
@@ -125,7 +132,7 @@ export function renderDice() {
   if (skills.length) {
     const cards = skills.map(([pos, card]) => {
       const sc = skillCard(card), checked = !!A.selectedSkills?.[pos];
-      return `<button type="button" data-shot-skill="${pos}" aria-label="${sc.name}" aria-pressed="${checked}" title="${sc.text}" ${myInput() ? '' : 'disabled'}><img src="${skillArt(sc)}" alt="${sc.name}">${checked ? '<span aria-hidden="true">✔</span>' : ''}</button>`;
+      return `<button type="button" data-shot-skill="${pos}" aria-label="${sc.name}" aria-pressed="${checked}" title="${sc.text}"><img src="${skillArt(sc)}" alt="${sc.name}">${checked ? '<span aria-hidden="true">✔</span>' : ''}</button>`;
     });
     h += `<aside class="shot-skills" style="grid-template-rows:${cards.length > 1 ? `repeat(${cards.length - 1}, 32px) ` : ''}auto" aria-label="Навыки для этой атаки">${cards.join('')}</aside>`;
   }
