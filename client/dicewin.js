@@ -75,10 +75,12 @@ export function renderDice() {
     const raw = corr ? br.results.filter((r) => r.sub === sub).reduce((n, r) => n + r.dmg, 0) : mem.reduce((n, x) => n + rawOf(x), 0);
     const net = Math.max(0, raw - (ev?.cut ?? 0) - (am?.cut ?? 0));
     const pts = sub === 'lrm' ? turnPoints(mem) : 0, rating = sub === 'lrm' && tgt && !tgt.isBuilding ? rankOf(tgt) + (am?.devices ?? A?.ams?.lrm?.devices ?? 0) : 0;
-    return `<div class="wgrp grp"><div class="dhead">${sub.toUpperCase()}</div>${mem.map(shotHtml).join('')}`
-      + `<div class="chain">Σ ${raw}${ev ? ` → ${mini('tok_evade', 'evade', 'pi')} ${ev.tokens}${ev.ignored ? ` (−${ev.ignored} игнор)` : ''}: −${ev.cut}` : ''}${am ? ` → AMS: −${am.cut}` : ''} = <b>${net}</b></div>`
+    const evadeCut = ev ? ` − <span title="Уклонение: ${ev.tokens}, игнорируется: ${ev.ignored ?? 0}">${ev.cut} ${mini(TOK.evade, 'evade', 'pi')}${mini(TOK.virtual, 'virtual evade', 'pi')}</span>` : '';
+    const amsCut = am ? ` − ${am.cut} ${mini('ams_die', 'AMS', 'pi')}` : '';
+    return `<div class="wgrp grp"><div class="dhead">${sub.toUpperCase()}</div>${mem.map(shotHtml).join('')}<hr class="missile-divider">`
       + (am ? amsRow(am, `AMS vs ${sub.toUpperCase()}`) : '')
-      + (sub === 'lrm' && pts ? `<div class="chain">поворот: ${pts} ÷ ${rating} → ${Math.floor(pts / Math.max(1, rating))} × 60°</div>` : '') + '</div>';
+      + (sub === 'lrm' && pts ? `<div class="chain">поворот: ${pts} ÷ ${rating} → ${Math.floor(pts / Math.max(1, rating))} × 60°</div>` : '')
+      + `<div class="chain">Σ ${raw}${evadeCut}${amsCut} = <b>${net}</b></div></div>`;
   };
   const order = ['lrm', 'srm'], groups = order.filter((k) => shots.some((x) => x.sub === k)), singles = shots.filter((x) => !order.includes(x.sub));
   const weaponsInner = `<div class="wcol">${groups.map((k) => groupHtml(k, shots.filter((x) => x.sub === k))).join('')}${coverEv ? `<div class="chain">🧱 укрытие ${coverEv.cover} на линии: ракеты залпа −${coverEv.cut}</div>` : ''}${singles.map(shotHtml).join('')}</div>`;
