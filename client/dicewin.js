@@ -73,14 +73,14 @@ export function renderDice() {
     const raw = corr ? br.results.filter((r) => r.sub === sub).reduce((n, r) => n + r.dmg, 0) : mem.reduce((n, x) => n + rawOf(x), 0);
     const net = Math.max(0, raw - (ev?.cut ?? 0) - (am?.cut ?? 0));
     const pts = sub === 'lrm' ? turnPoints(mem) : 0, rating = sub === 'lrm' && tgt && !tgt.isBuilding ? rankOf(tgt) + (am?.devices ?? A?.ams?.lrm?.devices ?? 0) : 0;
-    return `<div class="wgrp grp"><div class="dhead">${sub.toUpperCase()} ×${mem.length}</div>${mem.map(shotHtml).join('')}`
+    return `<div class="wgrp grp"><div class="dhead">${sub.toUpperCase()}</div>${mem.map(shotHtml).join('')}`
       + `<div class="chain">Σ ${raw}${ev ? ` → ${mini('tok_evade', 'evade', 'pi')} ${ev.tokens}${ev.ignored ? ` (−${ev.ignored} игнор)` : ''}: −${ev.cut}` : ''}${am ? ` → AMS: −${am.cut}` : ''} = <b>${net}</b></div>`
       + (am ? amsRow(am, `AMS vs ${sub.toUpperCase()}`) : '')
       + (sub === 'lrm' && pts ? `<div class="chain">поворот: ${pts} ÷ ${rating} → ${Math.floor(pts / Math.max(1, rating))} × 60°</div>` : '') + '</div>';
   };
   const order = ['lrm', 'srm'], groups = order.filter((k) => shots.some((x) => x.sub === k)), singles = shots.filter((x) => !order.includes(x.sub));
   const weaponsInner = `<div class="wcol">${groups.map((k) => groupHtml(k, shots.filter((x) => x.sub === k))).join('')}${coverEv ? `<div class="chain">🧱 укрытие ${coverEv.cover} на линии: ракеты залпа −${coverEv.cut}</div>` : ''}${singles.map(shotHtml).join('')}</div>`;
-  const wSum = [...groups.map((k) => { const mem = shots.filter((x) => x.sub === k); return `${k.toUpperCase()} ×${mem.length}`; }), ...singles.map((x) => `${x.name}${corr ? '' : x.miss ? ' ✖' : ' ' + x.damage}`)].join(' · ');
+  const wSum = [...groups.map((k) => k.toUpperCase()), ...singles.map((x) => `${x.name}${corr ? '' : x.miss ? ' ✖' : ' ' + x.damage}`)].join(' · ');
   // ---- stage
   const hasArmor = !!(L && L.armor), hasBld = !!(L && L.building), dmgDice = !corr && L ? (p && p.type === 'TC_REROLL' ? p.faces.map((i) => DAMAGE_DIE[i]) : L.damage) : [];
   const canRerollDamage = canAct && !corr && p?.type === 'TC_REROLL' && p.targetId === tid;
