@@ -50,21 +50,21 @@ export const jjLine = (p) => p.jj > 0 ? `<p class="jjl">${mini('jumpjet', 'пр�
 export function weaponBlock(p, n, slots, heat) {
   const dice = slots.map((s) => s.ok ? mini(s.color, 'куб пилотирования', 'pi') : `<span class="dxs">${mini(s.color, 'куба не хватает', 'pi')}</span>`).join('');
   const bad = p.error && !/range/.test(p.error) ? ` <span style="color:#e25555">✖ ${esc(p.error)}</span>` : '';
-  let head = `<b>${esc(p.name)}${n > 1 ? ' ×' + n : ''}</b>${p.ok ? ' <span style="color:#4caf50">✔</span>' : bad} ${dice}${heat ? ` <b>+${heat}🌡</b>` : ''}${p.sub === 'lrm' ? ' <small>(навесом: влияют только первый гекс и гекс перед целью)</small>' : ''}`;
+  let head = `<b>${esc(p.name)}${n > 1 ? ' ×' + n : ''}</b>${p.ok ? ' <span style="color:#4caf50">✔</span>' : bad} ${dice}${heat ? ` <b>+${heat}🌡</b>` : ''}`;
   if (p.moveCost) head += ` <b>${p.moveCost * n} ДД</b>`;
   let body;
   if (p.laserReach) {
     const mods = p.reachMods.map((x) => /огонь/.test(x.what) ? `−${x.n} ${fireSw(x.n)}` : `−${x.n} ${esc(x.what)}`).join(', ');
     body = `Макс. дальность <b style="color:${p.band === 'out' ? '#e25555' : 'inherit'}">${p.maxRange}</b>${p.band === 'out' ? '' : ' (' + BAND_RU[p.band] + ')'}${mods ? ` (${mods})` : ''}`;
   } else if (p.sub) {
+    head += ` Дальность ${p.eff} (${bandTxt(p)})`;
     const ams = p.amsDice ? `AMS: ${p.amsDice} ${mini('ams_die', 'кубы AMS (баллистика)', 'pi')}${p.sub === 'lrm' ? `, класс для поворота +${p.amsDevices}` : ''}` : '';
     const fireTxt = p.fire ? ' ' + fireSw(p.fire) : '';
     if (p.sub === 'srm') {                                          // SRM: only the tokens that actually cut the damage (close range already took 1 off)
       const tok = [p.evade ? `${p.evade}${mini('tok_evade', 'evade', 'pi')}` : '', p.virt ? `${p.virt}${mini('tok_virtual_evade', 'virtual evade', 'pi')}` : ''].filter(Boolean);
-      head += ` Дальность ${p.eff} (${bandTxt(p)})`;
       const deduction = tok.length ? `(${tok.join(' ')}${fireTxt}) вычитаются из урона ракет` : '';
       body = [deduction, ams].filter(Boolean).join(' · ');
-    } else body = `Дальность ${p.eff} (${bandTxt(p)})<br>${p.evade}${mini('tok_evade', 'evade', 'pi')}+${p.virt}${mini('tok_virtual_evade', 'virtual evade', 'pi')}${p.fire ? ' (' + fireSw(p.fire) + ')' : ''} вычитаются из урона ракет${ams ? ` · ${ams}` : ''}`;
+    } else body = `${p.evade}${mini('tok_evade', 'evade', 'pi')}+${p.virt}${mini('tok_virtual_evade', 'virtual evade', 'pi')}${p.fire ? ' (' + fireSw(p.fire) + ')' : ''} вычитаются из урона ракет${ams ? ` · ${ams}` : ''}`;
   } else {
     const mods = p.rangeMods.map((x) => x.what.startsWith('virtual') ? `+${x.n} ${mini('tok_virtual_evade', x.what, 'pi')}${p.fire ? ` (${fireSw(p.fire)})` : ''}` : x.what === 'evade' ? `+${x.n} ${mini('tok_evade', 'evade', 'pi')}` : `+${x.n} ${esc(x.what)}`).join(' ');
     body = `Дальность ${p.eff} (${bandTxt(p)})${mods ? ` (${mods})` : ''}${p.turnOnHit ? ` · при попадании ↻ ${60 * p.turnOnHit}°` : ''}`;
