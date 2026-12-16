@@ -10,6 +10,8 @@ import { ARMOR_IMG, ARMOR_PART, TNAME, DMG_IMG, FACE, TOK, WIMG, wname, wtype } 
 import { myInput, name, pix, st, ui } from './ui.js';
 import { ARMI, ROLL_ARMOR, turnButtons } from './panel.js';
 
+const damageIcon = '<svg width="16" height="16" viewBox="0 0 220 220" fill="currentColor" aria-hidden="true" style="vertical-align:middle"><path d="M110 2 125 70 181 29 149 91 218 95 155 123 205 170 138 148 148 218 110 160 72 218 82 148 15 170 65 123 2 95 71 91 39 29 95 70Z"/></svg>';
+
 export const amsRow = (a, label) => (a && a.dice ? `<div class="drow sm" title="AMS: жёлтые кубы, ** и *** — промахи">${a.dice.map((f) => `<div class="d"><img src="${img(WIMG.ballistic(f))}" alt=""></div>`).join('')}<small>${label}</small></div>` : (a && a.faces ? `<div class="drow sm">${a.faces.map((f) => `<div class="d"><img src="${img(WIMG.ballistic(f))}" alt=""></div>`).join('')}<small>${label}</small></div>` : ''));
 export const shotResult = (x) => (x.miss ? '✖ ПРОМАХ' : `✔ урон ${x.damage}${x.unblockable ? '+' + x.unblockable : ''}`);
 export 
@@ -106,11 +108,11 @@ export function renderDice() {
   if (!corr && hasBld) h += `<div class="dsub">Здание: урон ${L.building.damage} · ${L.building.destroyed ? 'разрушено → ' + (L.building.becomes === 'fire' ? 'огонь' : 'камни') : 'устояло (осталось ' + L.building.left + ')'}</div>`;
   if (!corr && hasArmor) {
     const ar = L.armor, aOpen = isOpen('a', !dmgDice.length);
-    const diceArmor = ar.rolls.reduce((sum, roll) => sum + roll, 0);
-    const cataphract = ar.rollBonus ? ` · CATAPHRACT +${ar.rollBonus} ${ROLL_ARMOR}` : '';
-    const armorResult = `кубики: ${diceArmor}${cataphract} · прошло ${ar.through}`;
+    const blocked = Math.max(0, expected - ar.through);
+    const armorResult = `Заблокировано <b>${blocked}</b> ${damageIcon}`;
+    const cataphract = ar.rollBonus ? `<small>CATAPHRACT +${ar.rollBonus} ${ROLL_ARMOR}</small>` : '';
     h += foldHead('a', aOpen, `Броня (${ar.rear ? 'тыл' : 'фронт'})`, armorResult)
-      + (aOpen ? `<div class="dsub">${armorResult}</div><div class="drow sm">${ar.faces.map((f, k) => `<div class="d"><img class="${ar.rolls[k] < tcls[f].v ? 'dim' : ''}" src="${img(ARMOR_IMG(f))}" alt="" title="${ar.rolls[k]}"></div>`).join('')}</div>` : '');
+      + (aOpen ? `<div class="drow sm">${ar.faces.map((f, k) => `<div class="d"><img class="${ar.rolls[k] < tcls[f].v ? 'dim' : ''}" src="${img(ARMOR_IMG(f))}" alt="" title="${ar.rolls[k]}"></div>`).join('')}${cataphract}</div><div class="dtotal">${armorResult}</div>` : '');
   }
   if (!corr && dmgDice.length) {
     const row = dmgDice.map((f, i) => {
@@ -124,7 +126,7 @@ export function renderDice() {
   if (player && !canAct) h += `<div role="status">Ждем решения <span class="p${player}">игрока ${player}</span></div>`;
   else if (corr) h += `<button data-do="resolve">✔ Завершить выстрел (урон ${expected}${total.unb ? `, из них без брони ${total.unb}` : ''})</button>`;
   else if (mine && mine.type === 'OS_DECISION') h += `<div class="dsub">Активировать <b>Omni Shield</b>: +1 ${ARMI} и +1 ${mini(TOK.overheat, 'overheat', 'pi')}?</div><button data-tc="use">🛡 Активировать OS</button><button data-tc="skip">Не активировать</button>`;
-  else if (mine && mine.type === 'DEFENDER_DECISION') h += `<div class="dsub">${targetName} получает ${mine.dice} куб. урона</div><button data-do="take" aria-label="Принять ${mine.dice} урона">Принять ${mine.dice} <svg width="16" height="16" viewBox="0 0 220 220" fill="currentColor" aria-hidden="true" style="vertical-align:middle"><path d="M110 2 125 70 181 29 149 91 218 95 155 123 205 170 138 148 148 218 110 160 72 218 82 148 15 170 65 123 2 95 71 91 39 29 95 70Z"/></svg></button><button data-do="eject">Катапультироваться</button>`;
+  else if (mine && mine.type === 'DEFENDER_DECISION') h += `<div class="dsub">${targetName} получает ${mine.dice} куб. урона</div><button data-do="take" aria-label="Принять ${mine.dice} урона">Принять ${mine.dice} ${damageIcon}</button><button data-do="eject">Катапультироваться</button>`;
   else if (mine && mine.type === 'TC_REROLL') h += '<button data-tc="keep">Оставить как есть</button>';
   else if (mine && mine.type === 'TURN_TARGET') h += `<div class="dsub"><b>Повернуть цель</b> (до ${mine.turns} × 60°)</div>${turnButtons(mine)}`;
   else if (!p) h += '<button data-do="closeres">Закрыть</button>';
