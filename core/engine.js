@@ -573,7 +573,7 @@ function resolveDecision({ s, rng, a, events }) {
       events.push({ type: 'os_used', mechId: t.id });
       const parts = h.armor?.parts ?? (h.bonusArmor ? [{ where: 'bonus', n: h.bonusArmor }] : []);
       const armor = { total: bonusArmor, parts: [...parts, { where: 'os', n: 1 }] };
-      events.push({ type: 'volley_protection', targetId: t.id, ...volleyProtection(armor, h.damage, h.unblockable) });
+      events.push({ type: 'volley_protection', targetId: t.id, ...volleyProtection(armor, h.damage, h.unblockable, t.cataphractArmor) });
       events.push({ type: 'overheat_token', mechId: t.id, why: 'os', n: 1 }); addOverheat(s, rng, events, t, 1);
     }
     if (t.status === 'active') resolveHit(s, rng, events, { sourceId: p.sourceId, target: t, damage: h.damage, unblockable: h.unblockable, rear: h.rear, bonusArmor });

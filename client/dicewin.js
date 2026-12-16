@@ -104,6 +104,9 @@ export function renderDice() {
     });
     h += `<div class="dsub">${ARMI} Бонусная броня: −${protection.absorbed} урона <small>(${sources.join(', ')})</small></div>`;
   }
+  if (protection?.blueArmor) {
+    h += `<div class="dsub">${ROLL_ARMOR} CATAPHRACT: −${protection.blueAbsorbed} урона</div>`;
+  }
   h += `<div class="dtotal">Ожидаемый урон: <b>${expected}</b>${total.unb ? ` (из них без брони: ${total.unb})` : ''}</div>`;
   if (!corr && hasBld) h += `<div class="dsub">Здание: урон ${L.building.damage} · ${L.building.destroyed ? 'разрушено → ' + (L.building.becomes === 'fire' ? 'огонь' : 'камни') : 'устояло (осталось ' + L.building.left + ')'}</div>`;
   if (!corr && hasArmor) {

@@ -594,7 +594,7 @@ test('Omni Shield stacks with the target hex before CATAPHRACT or an armor roll'
   assert.equal(protection.expected, 0);
   const armor = spend.events.find(e => e.type === 'armor');
   assert.deepEqual(armor.faces, []);
-  assert.equal(armor.rollBonus, 0);
+  assert.equal(armor.blueAbsorbed, 0);
   assert.equal(armor.through, 0);
   assert.equal(spend.state.rngState, shot.state.rngState);
 });

@@ -24,13 +24,13 @@ export function chip(p, observed) {
   const interaction = observed ? 'observed' : ui.sel.has(p.id) ? 'sel' : '';
   let overlay = '';
   if (p.usedForArmor) {
-    overlay = observed ? '<b class="ctf" title="CATAPHRACT · +1 к броску брони">CTF</b>'
-      : mini('icon_armor', 'CATAPHRACT · +1 к броску брони', 'armor-overlay armor-roll-icon');
+    overlay = observed ? '<b class="ctf" title="CATAPHRACT · +1 синяя броня">CTF</b>'
+      : mini('icon_armor', 'CATAPHRACT · +1 синяя броня', 'armor-overlay armor-roll-icon');
   }
   return `<span class="chip ${state} ${interaction} ${p.origin === 'converted' ? 'conv' : ''}" ${observed ? '' : `data-chip="${p.id}"`}><img src="${img(face)}" alt="${p.color}" title="${p.color}${p.evade ? ' + evade' : ''}">${overlay}</span>`;
 }
 export const colorBtn = (c, attrs) => `<button ${attrs}><img src="${img(c)}" alt="${c}" title="${c}"></button>`;
-export const ROLL_ARMOR = mini('icon_armor', 'бонус к броску брони', 'pi armor-roll-icon');
+export const ROLL_ARMOR = mini('icon_armor', 'синяя броня CATAPHRACT', 'pi armor-roll-icon');
 export const ARMI = mini('icon_armor', 'бонусная броня', 'pi');      // bonus armor icon used in texts instead of «ЕБ»
 export const costIcons = (def, m) => def.payWith ? `<b>(${weaponMoveCost(m, def)} ДД)</b>` : def.pips.map((c) => mini(c, c, 'pi')).join('');
 export const turnButtons = (p) => p.options.map((o) => `<button data-tc="${o}">${TURN_LAB[o]}</button>`).join('');

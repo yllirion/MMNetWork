@@ -35,7 +35,7 @@ export function logEvent(e) {
     ignored_evade: () => `◇ игнор evade (всего ${e.total})`, masc: () => `${n(e.mechId)}: MASC — 2 ДД, +1 тепло`, mass_activation: () => `${n(e.mechId)}: массовая активация (${e.color}) — орудий ${e.weapons.length}${e.extraHeat ? `, штраф +${e.extraHeat} тепла` : ''}`, tc_used: () => `TC: смена типа действия атаки`,
     cc_used: () => `CC (${n(e.ccMechId)}): куб заменён для корректировки${e.extraHeat ? ', +1 тепло' : ''}`, tc_reroll: () => `TC: переброс куба урона №${e.index + 1}`,
     armor: () => { const c = CLASSES[s.mechs[e.targetId].cls].armor;
-      const extra = e.rollBonus ? ` · CATAPHRACT +${e.rollBonus} ${ROLL_ARMOR}` : '';
+      const extra = e.blueAbsorbed ? ` · CATAPHRACT поглощает ${e.blueAbsorbed} ${ROLL_ARMOR}` : e.rollBonus ? ` · CATAPHRACT +${e.rollBonus} ${ROLL_ARMOR}` : '';
       return e.faces.length ? `🛡 ${n(e.targetId)} (${e.rear ? 'тыл' : 'фронт'}) ${e.faces.map((f, k) => mini(ARMOR_IMG(f), '', e.rolls[k] < c[f].v ? 'mini dim' : 'mini')).join('')}${extra} поглощено ${e.absorbed}${e.bonusArmor ? ` (в т.ч. бонус ${e.bonusArmor})` : ''}, прошло ${e.through}`
         : `🛡 ${n(e.targetId)}: бонус брони ${e.bonusArmor}${extra}, прошло ${e.through}`; },
     decision_required: () => e.kind === 'os' ? `⚠ ${pl(e.player, 'игрок')}: Omni Shield — активировать до броска брони?` : e.kind === 'turn_target' ? `⚠ ${pl(e.player, 'игрок')}: поворот цели (до ${e.turns} × 60°)` : e.kind === 'tc_reroll' ? `⚠ ${pl(e.player, 'игрок')}: TC — переброс куба урона?` : `⚠ ${pl(e.player, 'игрок')}: катапульта или принять ${e.dice} куб. урона`,

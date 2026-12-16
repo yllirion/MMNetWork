@@ -1,7 +1,7 @@
 import { BALLISTIC_DIE, ENERGY_DIE, MISSILE_FACES, sureStrikeFace, weaponFace } from './data/dice.js';
 import { TERRAIN } from './data/terrain.js';
 import { WEAPONS } from './data/weapons.js';
-import { resolveHit } from './damage.js';
+import { armorBeforeRoll, resolveHit } from './damage.js';
 import { addOverheat } from './heat.js';
 import { discardAttached, shotSkills, skillCard } from './skills.js';
 import { weatherOf } from './weather.js';
@@ -90,9 +90,9 @@ export function armorBonusOf(s, atk, tgt, los) {
 }
 
 // Known protection applies once to the blockable part of the entire volley.
-export function volleyProtection(armor, damage, unblockable) {
-  const absorbed = Math.min(damage, armor.total);
-  return { armor, absorbed, expected: damage - absorbed + unblockable, unblockable };
+export function volleyProtection(armor, damage, unblockable, blueArmor = 0) {
+  const { white, blue, remaining } = armorBeforeRoll(damage, armor.total, blueArmor);
+  return { armor, absorbed: white, blueArmor, blueAbsorbed: blue, expected: remaining + unblockable, unblockable };
 }
 
 
@@ -176,7 +176,7 @@ export function finishAttack(s, rng, events, act) {
   if (!tgt.isObject) events.push({ type: 'attack_done', attackerId: atk.id, targetId: tgt.id, flank: projection(tgt, atk.pos) === 'rear' && projection(tgt, act.startPos) === 'front' });
   if (turns > 0 && !tgt.isObject) s.turnQueue = { player: atk.owner, targetId: tgt.id, sourceId: atk.id, turns };   // the attacker chooses AFTER the damage is done
   // forest: the armor it gives is counted first (it still protects against the shot that sets it on fire), then it burns
-  const protection = volleyProtection(armorBonusOf(s, atk, tgt, A.shots[0]), totalDmg, totalUnb);
+  const protection = volleyProtection(armorBonusOf(s, atk, tgt, A.shots[0]), totalDmg, totalUnb, tgt.cataphractArmor);
   const bonusArmor = protection.armor.total;
   events.push({ type: 'volley_protection', targetId: tgt.id, ...protection });
   discardAttached(s, atk, 'arcCard', events);
@@ -398,7 +398,7 @@ export function volleyBreakdown(s) {
   let dmg = 0, unb = 0; const results = [], events = [];
   for (const shot of A.shots) { const r = resolveShot(c, atk, tgt, shot, c.activation); dmg += r.dmg; unb += r.unblockable; results.push({ ...r, wid: shot.wid }); }
   const cut = missileCuts(A, results, events);
-  return { protection: volleyProtection(armorBonusOf(c, atk, tgt, A.shots[0]), dmg - cut, unb), dmg: dmg - cut, unb, raw: dmg, turns: volleyTurns(tgt, results), results, events };
+  return { protection: volleyProtection(armorBonusOf(c, atk, tgt, A.shots[0]), dmg - cut, unb, tgt.cataphractArmor), dmg: dmg - cut, unb, raw: dmg, turns: volleyTurns(tgt, results), results, events };
 }
 export function volleyDamage(s) {
   const { dmg, unb, turns, protection } = volleyBreakdown(s);

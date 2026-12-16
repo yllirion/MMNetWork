@@ -42,7 +42,7 @@ export function aimHeader(hm, p) {
   if (hm.isBuilding) return `<b>Выстрел</b> → Дист. ${p.dist} · Здание (4 урона одной атакой)${bonus}`;
   if (hm.isForest) return `<b>Выстрел</b> → Дист. ${p.dist} · Лес (только поджечь)${bonus}`;
   if (hm.isMine) return `<b>Выстрел</b> → Дист. ${p.dist} · Мина игрока ${hm.owner} (1 прошедший урон уничтожает)${bonus}`;
-  return `<b>Выстрел</b> → Дист. ${p.dist} · ${rear ? 'Rear' : 'Front'} ${dice} · <span class="p${hm.owner}">${esc(hm.name)}</span>${bonus}${hm.cataphractArmor ? ` · к броску брони +${hm.cataphractArmor} ${ROLL_ARMOR}` : ''}`;
+  return `<b>Выстрел</b> → Дист. ${p.dist} · ${rear ? 'Rear' : 'Front'} ${dice} · <span class="p${hm.owner}">${esc(hm.name)}</span>${bonus}${hm.cataphractArmor ? ` · CATAPHRACT +${hm.cataphractArmor} ${ROLL_ARMOR}` : ''}`;
 }
 export const fireSw = (k) => `<span class="sw" style="background:#${TERRAIN.fire.color}" title="Огонь: ${k} гекс."></span>${k > 1 ? '×' + k : ''}`;
 export const jjLine = (p) => p.jj > 0 ? `<p class="jjl">${mini('jumpjet', 'прыжковые двигатели', 'pi')} <b>JJ:</b> гексы на R${p.jj} игнорируются (кроме цели и соседних с ней гексов)</p>` : '';
