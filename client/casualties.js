@@ -13,16 +13,26 @@ function showNext() {
   if (!event) return;
 
   const { mech, destroyed, vp } = event;
-  const clip = destroyed && mech.cls === 'light' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('casualtyTitle').textContent = `Мех ${mech.name} ${destroyed ? 'уничтожен' : 'выведен из строя'}`;
   $('casualtyScore').textContent = vp ? `Игрок ${vp.player} получает ${vp.points} VP!` : '';
-  if (clip) {
-    const img = new Image();
-    img.alt = '';
-    img.src = globalThis.__IMG?.['light-destroyed.gif'] ?? 'img/light-destroyed.gif';
-    scene.append(img);
-  }
-  timer = setTimeout(showNext, clip ? 4500 : 3000);
+  timer = setTimeout(showNext, 3000);
+  if (!destroyed || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const file = `${mech.cls}-destroyed.gif`;
+  const src = globalThis.__IMG ? globalThis.__IMG[file] : 'img/' + file;
+  if (!src) return;
+  const img = new Image();
+  img.alt = '';
+  img.hidden = true;
+  img.onload = () => {
+    if (!scene.contains(img)) return;
+    img.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(showNext, 4500);
+  };
+  img.onerror = () => img.remove();
+  scene.append(img);
+  img.src = src;
 }
 
 export function announceCasualties(events, mechs) {
