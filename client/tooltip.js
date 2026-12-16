@@ -57,18 +57,19 @@ export function weaponBlock(p, n, slots, heat) {
     const mods = p.reachMods.map((x) => /огонь/.test(x.what) ? `−${x.n} ${fireSw(x.n)}` : `−${x.n} ${esc(x.what)}`).join(', ');
     body = `Макс. дальность <b style="color:${p.band === 'out' ? '#e25555' : 'inherit'}">${p.maxRange}</b>${p.band === 'out' ? '' : ' (' + BAND_RU[p.band] + ')'}${mods ? ` (${mods})` : ''}`;
   } else if (p.sub) {
-    const ams = p.amsDice ? ` · AMS: ${p.amsDice} ${mini('ams_die', 'кубы AMS (баллистика)', 'pi')}${p.sub === 'lrm' ? `, класс для поворота +${p.amsDevices}` : ''}` : '';
+    const ams = p.amsDice ? `AMS: ${p.amsDice} ${mini('ams_die', 'кубы AMS (баллистика)', 'pi')}${p.sub === 'lrm' ? `, класс для поворота +${p.amsDevices}` : ''}` : '';
     const fireTxt = p.fire ? ' ' + fireSw(p.fire) : '';
     if (p.sub === 'srm') {                                          // SRM: only the tokens that actually cut the damage (close range already took 1 off)
       const tok = [p.evade ? `${p.evade}${mini('tok_evade', 'evade', 'pi')}` : '', p.virt ? `${p.virt}${mini('tok_virtual_evade', 'virtual evade', 'pi')}` : ''].filter(Boolean);
-      head += tok.length ? ` (${tok.join(' ')})` : '';
-      body = `Дальность ${p.eff} (${bandTxt(p)})${tok.length ? ` · ${tok.join('+')}${fireTxt} вычитаются из урона ракет` : ''}${ams}`;
-    } else body = `Дальность ${p.eff} (${bandTxt(p)})<br>${p.evade}${mini('tok_evade', 'evade', 'pi')}+${p.virt}${mini('tok_virtual_evade', 'virtual evade', 'pi')}${p.fire ? ' (' + fireSw(p.fire) + ')' : ''} вычитаются из урона ракет${ams}`;
+      head += ` Дальность ${p.eff} (${bandTxt(p)})`;
+      const deduction = tok.length ? `(${tok.join(' ')}${fireTxt}) вычитаются из урона ракет` : '';
+      body = [deduction, ams].filter(Boolean).join(' · ');
+    } else body = `Дальность ${p.eff} (${bandTxt(p)})<br>${p.evade}${mini('tok_evade', 'evade', 'pi')}+${p.virt}${mini('tok_virtual_evade', 'virtual evade', 'pi')}${p.fire ? ' (' + fireSw(p.fire) + ')' : ''} вычитаются из урона ракет${ams ? ` · ${ams}` : ''}`;
   } else {
     const mods = p.rangeMods.map((x) => x.what.startsWith('virtual') ? `+${x.n} ${mini('tok_virtual_evade', x.what, 'pi')}${p.fire ? ` (${fireSw(p.fire)})` : ''}` : x.what === 'evade' ? `+${x.n} ${mini('tok_evade', 'evade', 'pi')}` : `+${x.n} ${esc(x.what)}`).join(' ');
     body = `Дальность ${p.eff} (${bandTxt(p)})${mods ? ` (${mods})` : ''}${p.turnOnHit ? ` · при попадании ↻ ${60 * p.turnOnHit}°` : ''}`;
   }
-  return `<p>${head}<br>${body}${p.plain.length ? '<br><small>' + p.plain.map(esc).join(' · ') + '</small>' : ''}</p>`;
+  return `<p>${head}${body ? '<br>' + body : ''}${p.plain.length ? '<br><small>' + p.plain.map(esc).join(' · ') + '</small>' : ''}</p>`;
 }
 export function info(c) {
   const s = st(), a = s.activation, hb = ui.hover && (s.map.cells[key(ui.hover)]?.terrain === 'building' || (ui.armed.length && ui.legal.hexTargets.has(key(ui.hover)) && !mineAt(s, ui.hover))) ? targetOf(s, hexTargetId(s, ui.hover)) : null;
