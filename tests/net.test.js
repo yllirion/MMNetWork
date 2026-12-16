@@ -88,6 +88,13 @@ test('two players share one room; the server owns turns, dice and undo', async (
     const [rs] = await Promise.all(seen);
     assert.equal(rs.state.activation, null);
     assert.equal(srv.rooms.get('r1').log.length, 0);
+    // The selected map is generated once by the server for the entire room.
+    seen = [next(again, 'reset'), next(other, 'reset')];
+    assert.equal((await emit(other, 'newGame', 'random')).ok, true);
+    const [first, second] = await Promise.all(seen);
+    assert.deepEqual(first.state.map, second.state.map);
+    assert.deepEqual(first.state.map, srv.rooms.get('r1').game.state.map);
+    assert.notDeepEqual(first.state.map, rs.state.map);
     again.disconnect(); d.disconnect();
   } finally {
     a.disconnect(); b.disconnect(); c.disconnect();

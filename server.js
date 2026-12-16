@@ -130,11 +130,20 @@ export function startServer({ port = 3000, host = undefined } = {}) {
       io.to(roomId).emit('undone', { by: seat, ...snapshot(room) });
     });
 
-    socket.on('newGame', (cb) => {
+    socket.on('newGame', (mapMode, cb) => {
+      // Clients predating the map selector send only the acknowledgement callback.
+      if (typeof mapMode === 'function') { cb = mapMode; mapMode = 'standard'; }
       if (typeof cb !== 'function') return;
       if (!room || !seat) return cb({ ok: false, error: 'not a player' });
+      if (mapMode !== 'standard' && mapMode !== 'random') return cb({ ok: false, error: 'unknown map mode' });
+      let game;
+      try { game = new Game(newGameState(undefined, mapMode)); }
+      catch (err) {
+        console.error('New game creation failed', err);
+        return cb({ ok: false, error: 'Не удалось создать карту' });
+      }
       advanceRevision(room);
-      room.game = new Game(newGameState()); room.log = []; room.touched = Date.now();
+      room.game = game; room.log = []; room.touched = Date.now();
       cb({ ok: true });
       io.to(roomId).emit('reset', { by: seat, ...snapshot(room) });
     });

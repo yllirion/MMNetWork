@@ -8,6 +8,7 @@ import { fireSw } from './tooltip.js';
 // ---- corner buttons: settings window, battle log window
 export function renderSettings() {
   $('settings').innerHTML = `<h4>Настройки <button id="setClose" title="Закрыть">✕</button></h4>
+    <label>Карта для новой игры <select id="nextMap"><option value="standard">Стандартная карта</option><option value="random"${ui.nextMap === 'random' ? ' selected' : ''}>Случайная карта</option></select></label><br>
     <button data-do="new">Новая игра</button>${ui.net ? ' <button data-do="link" title="Скопировать ссылку на эту партию для соперника">🔗 Ссылка на партию</button>' : ''}
     <div class="sec">Ввод перемещения на карте</div>
     ${[['zones', 'Зоны'], ['petals', 'Лепестки'], ['both', 'Оба']].map(([k, l]) => `<button data-imode="${k}" class="${ui.inputMode === k ? 'on' : ''}">${l}</button>`).join('')}

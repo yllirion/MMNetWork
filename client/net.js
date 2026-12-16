@@ -43,7 +43,7 @@ export async function connect(handlers) {
   const ack = (cb) => (r) => cb?.(r ?? { ok: false, error: 'no answer' });
   net.action = (a, cb) => socket.timeout(8000).emit('action', a, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
   net.undo = (cb) => socket.timeout(8000).emit('undo', (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
-  net.newGame = (cb) => socket.timeout(8000).emit('newGame', (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
+  net.newGame = (mapMode, cb) => socket.timeout(8000).emit('newGame', mapMode, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
 
   socket.on('connect', () => {                 // also fires after every reconnect: the server sends the whole state again
     socket.emit('join', { room, token }, (r) => {

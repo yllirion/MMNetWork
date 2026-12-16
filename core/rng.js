@@ -8,6 +8,7 @@ export function makeRng(state) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   return {
+    next,
     int: (n) => Math.floor(next() * n), // 0..n-1 ; a die face index is int(6)
     state: () => a >>> 0,
   };

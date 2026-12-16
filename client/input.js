@@ -32,7 +32,16 @@ export function onClick(e) {
   else {
     const d = t.dataset.do;
     if (d === 'closeres') { ui.lastShot = null; refresh(); return; }
-    if (d === 'new') { showSettings(false); if (ui.net) ui.net.newGame((r) => { if (!r.ok) flash(r.error); }); else { ui.g = newGame(); resetUi(); refresh(); } }
+    if (d === 'new') {
+      if (ui.net) ui.net.newGame(ui.nextMap, (r) => { if (!r.ok) flash(r.error); });
+      else {
+        try { ui.g = newGame(ui.nextMap); }
+        catch (err) { console.error(err); flash('Не удалось создать карту'); return; }
+        resetUi();
+        refresh();
+      }
+      showSettings(false);
+    }
     else if (d === 'undo') { if (ui.net) ui.net.undo((r) => { if (!r.ok) flash(r.error); }); else { ui.g.undo(); undoUi(); refresh(); } }
     else if (d === 'link') copyLink();
     else if (d === 'jumpmode') { ui.jumpMode = !ui.jumpMode; ui.armed = []; ui.gaMode = false; refresh(); }

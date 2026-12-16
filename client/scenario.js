@@ -2,6 +2,8 @@
 import { createGame } from '../core/engine.js';
 import { offsetToAxial as ax } from '../core/hex.js';
 import { mechFromBuild } from '../core/data/slots.js';
+import { getMap } from '../core/mapGenerator.js';
+import { makeRng } from '../core/rng.js';
 import { BUILDS } from './builds.js';
 
 // ---- scenario: 4 vs 4 from the test builds, on the 17/16 map
@@ -14,16 +16,38 @@ const TEAMS = [
   { owner: 1, id: 'a', picks: [['Light_Armor5_Speed2plus', 3, 14], ['Medium_Armor4_Speed1plus', 4, 11], ['Heavy_Armor3_Speed2', 4, 5], ['Assault_Armor4_Speed2', 4, 8], ['Light_Armor3_Speed1plus', 2, 11]] },
   { owner: 2, id: 'b', picks: [['Light_Armor1_Speed1plus', 3, 14], ['Medium_Armor3_SpeedX', 4, 11], ['Heavy_Armor5_SpeedX', 4, 5], ['Assault_Armor5_Speed1', 4, 8], ['Medium_Armor5_Speed1plus', 2, 8]] },
 ];
-export const newGameState = (seed = (Math.random() * 1e9) | 0) => {
+const terrainTypes = {
+  FLAT: 'plain', WOOD: 'forest', BOULDERS: 'rock', BUILDING: 'building', CLIFF: 'cliff',
+  SHALLOW_WATER: 'water', DEEP_WATER: 'deepWater', LAVA: 'fire', MUD: 'mud', FACTORY: 'building',
+  DEBRIS: 'rock', WOOD_ON_BOULDER: 'forest', WOOD_ON_DEBRIS: 'forest', DEBRIS_IN_WATER: 'water',
+};
+const coverSizes = { '🅛': 1, '🅜': 2, '🅗': 3, '🅐': 4 };
+
+function randomBoard(seed, spawns) {
+  const { width, height, map } = getMap(makeRng(seed).next);
+  const terrain = [];
+  for (const hex of map) {
+    if (hex.x >= width - (hex.y & 1) || spawns.has(hex.x + ',' + hex.y)) continue;
+    const type = terrainTypes[hex.type?.name] ?? 'plain';
+    const cover = coverSizes[hex.environmentalObj] ?? 0;
+    if (type !== 'plain' || cover) terrain.push(T(hex.x, hex.y, type, cover));
+  }
+  return { width, height, terrain };
+}
+
+export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standard') => {
+  const spawns = new Set();
   const mechs = [];
   for (const t of TEAMS) t.picks.forEach(([file, col, row], i) => {
     const b = BUILDS[file], c = t.owner === 1 ? col : mirror(col, row);
     const { spec, unknown } = mechFromBuild(b, { id: t.id + (i + 1), owner: t.owner, pos: ax(c, row), facing: t.owner === 1 ? 0 : 3 });
     spec.name = `${b.mechClass} ${spec.armorClass}/${spec.speed} · И${t.owner}`;
     if (unknown.length) console.warn('unknown slots', file, unknown);
+    spawns.add(c + ',' + row);
     mechs.push(spec);
   });
-  const init = createGame({ seed, map: { terrain }, mechs });
+  const map = mapMode === 'random' ? randomBoard(seed, spawns) : { terrain };
+  const init = createGame({ seed, map, mechs });
   init.holdAttack = true;                    // the shot window always waits for "finish the shot" (draggable), even with nothing to correct
   return init;
 };

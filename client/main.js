@@ -56,6 +56,7 @@ $('roundbar').addEventListener('click', () => { ui.showLog = !ui.showLog; saveIn
 $('logClose').addEventListener('click', () => { ui.showLog = false; saveInput(); showLogWin(); });
 $('settings').addEventListener('click', (e) => { if (e.target.id === 'setClose') showSettings(false); else onClick(e); });
 $('settings').addEventListener('input', (e) => {
+  if (e.target.id === 'nextMap') ui.nextMap = e.target.value;
   if (e.target.id === 'deadSlider') { ui.dead = +e.target.value / 100; saveInput(); renderSettings(); draw(); }
   if (e.target.id === 'hintSlider') { ui.hintAlpha = +e.target.value; saveInput(); applyHintAlpha(); $('hintVal').textContent = ui.hintAlpha + '%'; }
 });
