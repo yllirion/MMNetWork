@@ -27,17 +27,33 @@ export function cimg(name) {                      // canvas image: loads lazily,
 // ---- drawing
 // hexPath draws corner i at angle 60i−30°; the edge between corners i and i+1 faces the neighbour in this direction
 export const hexEdgeDir = (i) => i;
-export function hexPath(c, context = ctx) { context.beginPath(); for (let i = 0; i < 6; i++) { const a = (Math.PI / 180) * (60 * i - 30); context[i ? 'lineTo' : 'moveTo'](c.x + S * Math.cos(a), c.y + S * Math.sin(a)); } context.closePath(); }
+export function hexPath(c, context = ctx, radius = S) {
+  context.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 180) * (60 * i - 30);
+    context[i ? 'lineTo' : 'moveTo'](c.x + radius * Math.cos(a), c.y + radius * Math.sin(a));
+  }
+  context.closePath();
+}
 // handle of a movable own mine: a small disc at the upper-right of its token (canvas coordinates)
 export const mineHandle = (mn) => { const p = pix(mn.pos); return { x: p.x + S * 0.56, y: p.y - S * 0.56, r: S * 0.27 }; };
 // Keep terrain below the rotating MARK and all interactive map graphics above it.
 const terrainCtx = $('terrainLayer').getContext('2d');
+// Inset strokes keep each marked hex distinct, including shared edges.
+const conquestBorders = [[1, '#BB0066'], [2, 'red'], [3, 'orange'], [4, '#FF33FF'], [6, 'orange']];
 function drawTerrain(map) {
   terrainCtx.clearRect(0, 0, cv.width, cv.height);
   terrainCtx.textAlign = 'center';
   terrainCtx.textBaseline = 'middle';
   for (const c of Object.values(map.cells)) {
     const p = pix(c); hexPath(p, terrainCtx); terrainCtx.fillStyle = '#' + TERRAIN[c.terrain].color; terrainCtx.fill(); terrainCtx.strokeStyle = 'rgba(0,0,0,.25)'; terrainCtx.stroke();
+    if (c.inConquestArea) {
+      for (const [inset, color] of conquestBorders) {
+        hexPath(p, terrainCtx, S - inset);
+        terrainCtx.strokeStyle = color;
+        terrainCtx.stroke();
+      }
+    }
     if (c.cover) { terrainCtx.fillStyle = 'rgba(60,60,60,.8)'; terrainCtx.font = '13px sans-serif'; terrainCtx.fillText('▲' + c.cover, p.x, p.y + 14); }
   }
 }

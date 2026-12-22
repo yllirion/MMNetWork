@@ -341,8 +341,11 @@ export function getMap(random) {
                 // create all hexes
                 const hexes = [];
                 for (let x = 0; x < CONFIG.MAP.WIDTH; x++)
-                    for (let y = 0; y < CONFIG.MAP.HEIGHT; y++)
-                        hexes.push(Controller.createHex(x, y));
+                    for (let y = 0; y < CONFIG.MAP.HEIGHT; y++) {
+                        const hex = Controller.createHex(x, y);
+                        if (CONFIG.MAP.CONQUEST_AREA?.HEXS[x]?.[y]) hex.inConquestArea = true;
+                        hexes.push(hex);
+                    }
 
                 Controller.shuffleArray(hexes); // shuffle hexes
 
@@ -361,8 +364,7 @@ export function getMap(random) {
                 while(!genDone && --iterator > 0) {
                     hexes2 = [];
                     for (const hex of _hexes) {
-                        const isConquest = !!CONFIG.MAP.CONQUEST_AREA && !!CONFIG.MAP.CONQUEST_AREA.HEXS &&
-                                !!CONFIG.MAP.CONQUEST_AREA.HEXS[hex.x] && !!CONFIG.MAP.CONQUEST_AREA.HEXS[hex.x][hex.y],
+                        const isConquest = hex.inConquestArea,
                             isRiver = CONFIG.MAP.RIVER && CONFIG.MAP.RIVER.HEXS && CONFIG.MAP.RIVER.HEXS[hex.x]
                                 && CONFIG.MAP.RIVER.HEXS[hex.x][hex.y],
                             isFormation = CONFIG.MAP.FORMATION && CONFIG.MAP.FORMATION.HEXS && CONFIG.MAP.FORMATION.HEXS[hex.x]
@@ -621,10 +623,6 @@ export function getMap(random) {
                             }
                         }
 
-                        // check conquest area
-                        if (isConquest)
-                            Renderer.setConquestAreaToHex(hex);
-
                         if (!map[hex.y])
                             map[hex.y] = [];
 
@@ -704,8 +702,7 @@ export function getMap(random) {
                 } else {
                     hex.type = CONFIG.HEX.TYPES.FLAT;
                 }
-            },
-            setConquestAreaToHex(hex) { hex.inConquestArea = true; }
+            }
         },
         Controller = {
             setDefaultConfigForm : () => {
@@ -751,17 +748,12 @@ export function getMap(random) {
                     blockingObjectsWeight : {},
                     river1 : {},
                     river2 : {},
-                    conquestSwitcher : [
-                        {checked:false, value:"-1"}, // absent
-                        {checked:false, value:"0"}, // central
-                        {checked:false, value:"1"}, // 3 circles
-                        {checked:false, value:"2"}, // 3 lines
-                    ],
+                    conquestMode: CAP_ZONE.ABSENT,
                     hexWidth : {value:83},
                     hexHeight: {value:90},
                     mapWidth : {value:17},
                     mapHeight : {value:17},
-                    conquestAreaDiameter: {}
+                    conquestAreaDiameter: 5
                 };
 
                 return configForm;
@@ -948,7 +940,8 @@ export function getMap(random) {
                     configForm.river1.value = randomVal < 95 ? 0 : randomVal < 98 ? 1 : 2;
                     randomVal = random() * 100;
                     configForm.river2.value = randomVal < 88 ? 0 : randomVal < 96 ? 1 : 2;
-                    configForm.conquestSwitcher[Math.floor(random() * configForm.conquestSwitcher.length)].checked = true;
+                    const modes = Object.values(CAP_ZONE);
+                    configForm.conquestMode = modes[Math.floor(random() * modes.length)];
                 }
 
                 CONFIG.HEX.WIDTH = parseInt(configForm.hexWidth.value);
@@ -1046,11 +1039,11 @@ export function getMap(random) {
                 }
 
                 // config CONQUEST AREA
-                if (configForm.conquestSwitcher.value == CAP_ZONE.THREE_CIRCLES
-                    || configForm.conquestSwitcher.value == CAP_ZONE.CENTRAL_CIRCLE)
+                if (configForm.conquestMode == CAP_ZONE.THREE_CIRCLES
+                    || configForm.conquestMode == CAP_ZONE.CENTRAL_CIRCLE)
                 {
                     const
-                        CONQUEST_AREA_DIAMETER = parseInt(configForm.conquestAreaDiameter.value),
+                        CONQUEST_AREA_DIAMETER = configForm.conquestAreaDiameter,
                         Y_MIDDLE = Math.floor(CONFIG.MAP.HEIGHT / 2),
                         X_START = Math.ceil((CONFIG.MAP.WIDTH - CONQUEST_AREA_DIAMETER) / 2);
 
@@ -1073,7 +1066,7 @@ export function getMap(random) {
                             CONFIG.MAP.CONQUEST_AREA.HEXS[_x0][y1] = true;
                             CONFIG.MAP.CONQUEST_AREA.HEXS[_x0][y2] = true;
 
-                            if (configForm.conquestSwitcher.value != CAP_ZONE.CENTRAL_CIRCLE) {
+                            if (configForm.conquestMode != CAP_ZONE.CENTRAL_CIRCLE) {
                                 const _x1 = x1 + i;
                                 if (!CONFIG.MAP.CONQUEST_AREA.HEXS[_x1])
                                     CONFIG.MAP.CONQUEST_AREA.HEXS[_x1] = {};
@@ -1092,7 +1085,7 @@ export function getMap(random) {
                         x1 += y3 % 2;
                         x2 += y4 % 2;
                     }
-                } else if (configForm.conquestSwitcher.value == CAP_ZONE.THREE_LINES) {
+                } else if (configForm.conquestMode == CAP_ZONE.THREE_LINES) {
                     const
                         LINE_WIDTH = 6,
                         Y_MIDDLE = Math.floor(CONFIG.MAP.HEIGHT / 2),

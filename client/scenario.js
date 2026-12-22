@@ -27,10 +27,12 @@ function randomBoard(seed, spawns) {
   const { width, height, map } = getMap(makeRng(seed).next);
   const terrain = [];
   for (const hex of map) {
-    if (hex.x >= width - (hex.y & 1) || spawns.has(hex.x + ',' + hex.y)) continue;
-    const type = terrainTypes[hex.type?.name] ?? 'plain';
-    const cover = coverSizes[hex.environmentalObj] ?? 0;
-    if (type !== 'plain' || cover) terrain.push(T(hex.x, hex.y, type, cover));
+    if (hex.x >= width - (hex.y & 1)) continue;
+    const spawn = spawns.has(hex.x + ',' + hex.y);
+    const type = spawn ? 'plain' : terrainTypes[hex.type?.name] ?? 'plain';
+    const cover = spawn ? 0 : coverSizes[hex.environmentalObj] ?? 0;
+    if (type !== 'plain' || cover || hex.inConquestArea)
+      terrain.push({ col: hex.x, row: hex.y, type, cover, inConquestArea: hex.inConquestArea });
   }
   return { width, height, terrain };
 }
