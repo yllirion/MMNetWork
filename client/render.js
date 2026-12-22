@@ -54,6 +54,18 @@ function drawTerrain(map) {
         terrainCtx.stroke();
       }
     }
+    if (c.conquestPoint) {
+      const y = p.y - 18;
+      terrainCtx.beginPath();
+      terrainCtx.arc(p.x, y, 8, 0, Math.PI * 2);
+      terrainCtx.fillStyle = '#642047';
+      terrainCtx.fill();
+      terrainCtx.strokeStyle = '#ffc44e';
+      terrainCtx.stroke();
+      terrainCtx.fillStyle = '#fff';
+      terrainCtx.font = 'bold 9px sans-serif';
+      terrainCtx.fillText('CP', p.x, y);
+    }
     if (c.cover) { terrainCtx.fillStyle = 'rgba(60,60,60,.8)'; terrainCtx.font = '13px sans-serif'; terrainCtx.fillText('▲' + c.cover, p.x, p.y + 14); }
   }
 }

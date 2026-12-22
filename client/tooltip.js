@@ -18,6 +18,7 @@ import { ARMI, ROLL_ARMOR } from './panel.js';
 // ---- hover: hex properties
 export function describeCell(c) {
   const t = TERRAIN[c.terrain], L = [], mn = mineAt(st(), c);
+  if (c.conquestPoint) L.push('CP · точка конквеста');
   if (mn) L.push(`${mini(`mine_p${mn.owner}_${mn.activated ? 'inactive' : 'active'}`, 'мина', 'pi')} <b>Мина игрока ${mn.owner}</b>: ${mn.activated ? 'уже двигалась или поставлена в этом раунде (жетон inactive)' : 'готова к перемещению (жетон active)'}; любой урон уничтожает; детонирует под вражеским мехом${mn.anchor ? `; ⚓ ×${mn.anchor} (+${mn.anchor} ДД за шаг)` : ''}`);
   if (t.moveExtra) L.push(`вход стоит на ${t.moveExtra} действие движения больше`);
   if (t.armor) L.push(`+${t.armor} ${ARMI} меху в этом гексе`);

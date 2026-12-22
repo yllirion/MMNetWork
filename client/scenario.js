@@ -31,8 +31,8 @@ function randomBoard(seed, spawns) {
     const spawn = spawns.has(hex.x + ',' + hex.y);
     const type = spawn ? 'plain' : terrainTypes[hex.type?.name] ?? 'plain';
     const cover = spawn ? 0 : coverSizes[hex.environmentalObj] ?? 0;
-    if (type !== 'plain' || cover || hex.inConquestArea)
-      terrain.push({ col: hex.x, row: hex.y, type, cover, inConquestArea: hex.inConquestArea });
+    if (type !== 'plain' || cover || hex.inConquestArea || hex.conquestPoint)
+      terrain.push({ col: hex.x, row: hex.y, type, cover, inConquestArea: hex.inConquestArea, conquestPoint: hex.conquestPoint });
   }
   return { width, height, terrain };
 }

@@ -1,4 +1,6 @@
 // Headless terrain generation adapted from map_gen_v61.js. One configuration per map.
+import { DIRS, key, offsetToAxial } from './hex.js';
+
 export function getMap(random) {
     let configForm, maxWeight, averageWeight;
     const
@@ -1483,5 +1485,18 @@ export function getMap(random) {
         };
     configForm = Controller.setDefaultConfigForm();
     Controller.applyConfig();
-    return Map.generate();
+    const board = Map.generate();
+    if (configForm.conquestMode === CAP_ZONE.ABSENT || configForm.conquestMode === CAP_ZONE.CENTRAL_CIRCLE) {
+        const center = offsetToAxial(Math.floor(board.width / 2), Math.floor(board.height / 2));
+        const radius = 2 + Math.floor(random() * 4);
+        const points = new Set(DIRS.map(dir => key({
+            q: center.q + radius * dir.q,
+            r: center.r + radius * dir.r
+        })));
+        if (configForm.conquestMode === CAP_ZONE.ABSENT) points.add(key(center));
+        for (const hex of board.map) {
+            if (points.has(key(offsetToAxial(hex.x, hex.y)))) hex.conquestPoint = true;
+        }
+    }
+    return board;
 }

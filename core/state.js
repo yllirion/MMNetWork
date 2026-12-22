@@ -30,7 +30,7 @@ export function evadeOf(m) {
   return { evade: m.evade, virtual: m.virtualEvade + (m.weatherVirtual ?? 0) + passive };
 }
 
-// terrain: [{ col, row, type, cover?, inConquestArea? }] in offset coordinates (odd-r), 17x17 by default
+// terrain: [{ col, row, type, cover?, inConquestArea?, conquestPoint? }] in offset coordinates (odd-r), 17x17 by default
 export function createMap({ width = 17, height = 17, terrain = [] } = {}) {
   const cells = {};
   for (let row = 0; row < height; row++)
@@ -42,6 +42,7 @@ export function createMap({ width = 17, height = 17, terrain = [] } = {}) {
     const c = cells[key(offsetToAxial(t.col, t.row))];
     if (!c) throw new Error(`terrain outside map: ${t.col},${t.row}`);
     if (t.inConquestArea) c.inConquestArea = true;
+    if (t.conquestPoint) c.conquestPoint = true;
     c.terrain = t.type; c.cover = t.cover ?? 0; c.hp = TERRAIN[t.type].hp ?? 0;
   }
   // distance to the nearest off-board hex (1 = border hex)

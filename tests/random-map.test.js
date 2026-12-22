@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGameState } from '../client/scenario.js';
 import { getCell } from '../core/state.js';
+import { DIRS, distance, key, offsetToAxial } from '../core/hex.js';
 
 test('random terrain follows the scenario seed, board outline and deployment', () => {
   const first = newGameState(21, 'random');
@@ -37,4 +38,24 @@ test('random conquest layouts keep their markers on plain, terrain and cover cel
   assert.ok(marked.some(c => c.terrain !== 'plain'));
   assert.ok(marked.some(c => c.cover > 0));
   assert.ok(Object.values(newGameState(3).map.cells).every(c => !c.inConquestArea));
+});
+
+test('conquest points occupy six rays at one radius and the center only on zoneless random boards', () => {
+  const center = offsetToAxial(8, 8);
+  const radii = new Set();
+  for (const seed of [0, 1, 2, 3, 4, 7, 10, 15, 17, 19]) {
+    const cells = Object.values(newGameState(seed, 'random').map.cells);
+    const zoneSize = cells.filter(c => c.inConquestArea).length;
+    const points = cells.filter(c => c.conquestPoint);
+    if (zoneSize > 7) { assert.equal(points.length, 0); continue; }
+    const radius = Math.max(...points.map(c => distance(center, c)));
+    assert.ok(radius >= 2 && radius <= 5);
+    radii.add(radius);
+    const expected = new Set(DIRS.map(d => key({ q: center.q + d.q * radius, r: center.r + d.r * radius })));
+    if (zoneSize === 0) expected.add(key(center));
+    assert.deepEqual(new Set(points.map(key)), expected);
+    assert.ok(points.every(c => !c.inConquestArea));
+  }
+  assert.deepEqual(radii, new Set([2, 3, 4, 5]));
+  assert.ok(Object.values(newGameState(0).map.cells).every(c => !c.conquestPoint));
 });
