@@ -51,7 +51,10 @@ const WEATHER_TIP = {
   storm: 'каждый мех имеет дополнительный virtual evade',
   dust: 'в начале раунда каждый мех получает 2 жетона blind; все атаки считаются идущими через огонь',
 };
-const weatherScenes = { normal: 'normal', fog: 'mist', dust: 'sandstorm', heatstorm: 'SunStrike-Loop' };
+const weatherScenes = {
+  normal: 'normal', fog: 'mist', dust: 'sandstorm', heatstorm: 'SunStrike-Loop',
+  perfectVisibility: 'ideal', storm: 'thunderstorm',
+};
 const weatherSrc = (file) => globalThis.__IMG?.[file] ?? 'img/' + file;
 const stage = $('stage'), scene = $('weatherScene');
 let introTimer, hoverTimer, weatherName, sceneMode;
