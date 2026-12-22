@@ -15,7 +15,7 @@ import { assignPilot, initPilots, pilotFate } from './pilots.js';
 import { initWeather, weatherOf, weatherRoundStart } from './weather.js';
 import { RULES } from './rules.js';
 import { activeMechs, advanceTurn, startRound } from './round.js';
-import { buildingId, createMap, hexTargetId, getCell, makeMech, mechAt, rankOf, targetOf } from './state.js';
+import { buildingId, claimConquest, createMap, hexTargetId, getCell, makeMech, mechAt, rankOf, targetOf } from './state.js';
 import { WEAPONS } from './data/weapons.js';
 
 export { Game } from './game.js';
@@ -83,7 +83,10 @@ function activate({ s, rng, a, events }) {
     fired: [], mass: {}, attack: null, attacked: false, masc: false, mascBonus: 0, tcUsed: false, ccUsed: false, shutdown: false,
     heat: { weapons: 0, jumps: 0, equipment: 0, weather: weatherOf(s).heat ?? 0 }, evadeSpent: 0, pilotSkill: pilot?.skill ?? 0, minesPlaced: 0, mineMoves: {}, gaUsed: false, osUsed: [], xp: { dealt: 0, crits: {}, given: [] },
   };
-  events.push({ type: 'activation_started', mechId: m.id, pilotId: pilot?.id ?? null });
+  const started = { type: 'activation_started', mechId: m.id, pilotId: pilot?.id ?? null };
+  const vp = claimConquest(s, m);
+  if (vp) started.vp = vp;
+  events.push(started);
   if (TERRAIN[getCell(s.map, m.pos).terrain].fire) { events.push({ type: 'overheat_token', mechId: m.id, why: 'start_in_fire' }); addOverheat(s, rng, events, m, 1); }   // logged AFTER the activation itself
 }
 

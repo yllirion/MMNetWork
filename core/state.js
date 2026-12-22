@@ -1,15 +1,42 @@
 import { RULES } from './rules.js';
 import { CLASSES } from './data/classes.js';
 import { TERRAIN } from './data/terrain.js';
-import { key, neighbors, offsetToAxial } from './hex.js';
+import { distance, key, neighbors, offsetToAxial } from './hex.js';
 
 export const rankOf = (m) => CLASSES[m.cls].rank;
 export function victoryPoints(s, player) {
-  let points = 0;
+  let points = s.conquestVp?.[player] ?? 0;
   for (const mech of Object.values(s.mechs)) {
     if (mech.owner !== player && (mech.status === 'disabled' || mech.status === 'destroyed')) points += rankOf(mech) + (mech.markVp ?? 0);
   }
   return points;
+}
+// All marked hexes connected by shared edges belong to one conquest zone.
+function zoneContested(map, start, enemies) {
+  const occupied = new Set(enemies.map(enemy => getCell(map, enemy.pos)));
+  const zone = new Set([start]);
+  for (const cell of zone) {
+    if (occupied.has(cell)) return true;
+    for (const h of neighbors(cell)) {
+      const next = getCell(map, h);
+      if (next?.inConquestArea) zone.add(next);
+    }
+  }
+  return false;
+}
+
+export function claimConquest(s, mech) {
+  const cell = getCell(s.map, mech.pos);
+  if (!cell.conquestPoint && !cell.inConquestArea) return;
+  const enemies = Object.values(s.mechs).filter(other => other.owner !== mech.owner && systemsOn(other));
+  if (enemies.some(other => distance(mech.pos, other.pos) === 1)) return;
+  const point = !!cell.conquestPoint;
+  if (!point && zoneContested(s.map, cell, enemies)) return;
+
+  if (point) delete cell.conquestPoint;
+  s.conquestVp ??= {};
+  s.conquestVp[mech.owner] = (s.conquestVp[mech.owner] ?? 0) + 1;
+  return { player: mech.owner, points: 1, conquest: point ? 'point' : 'zone' };
 }
 export function addBlind(mech, amount, events, why) {
   const before = mech.blind ?? 0;

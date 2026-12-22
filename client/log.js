@@ -25,7 +25,8 @@ export function logEvent(e) {
     activation_started: () => {
       const pilot = s.pilots?.[e.pilotId];
       const detail = pilot ? ` (Пилот ${esc(pilot.name)} ${'★'.repeat(pilot.skill)})` : '';
-      return `▶ ${n(e.mechId)} активируется${detail}`;
+      const conquest = e.vp?.conquest === 'point' ? ' за точку CP' : e.vp?.conquest === 'zone' ? ' за контроль зоны' : '';
+      return `▶ ${n(e.mechId)} активируется${detail}${vp}${conquest}`;
     },
     pilot_fate: () => `👤 пилот ${esc(e.name)}${e.random ? ' (случайный из руки — мех ещё не активировался)' : ''} ${e.fate === 'dead' ? '<b>погиб</b> вместе с мехом' : 'выбыл из боя — <b>в резерве</b>'} (${n(e.mechId)})`,
     pilot_roll: () => `🎲 ${e.dice.map((d) => mini(d.color + (d.evade ? '_e' : ''), d.color)).join('')}${e.mustDiscard ? ` (сбросить ${e.mustDiscard})` : ''}`,
