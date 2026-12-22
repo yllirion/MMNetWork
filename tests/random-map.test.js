@@ -17,11 +17,20 @@ test('random terrain follows the scenario seed, board outline and deployment', (
 });
 
 test('random conquest layouts keep their markers on plain, terrain and cover cells', () => {
-  const layouts = [[0, 0], [1, 17], [4, 19], [3, 43]];
+  // [row, first column, last column], numbered from 1 as on the reference maps.
+  const center = [[8, 8, 9], [9, 8, 10], [10, 8, 9]];
+  const layouts = [
+    [0, []],
+    [1, [[4, 6, 11], [9, 7, 11], [14, 6, 11]]],
+    [4, center],
+    [3, [[1, 8, 10], [2, 8, 9], ...center, [16, 8, 9], [17, 8, 10]]],
+  ];
   const marked = [];
-  for (const [seed, size] of layouts) {
+  for (const [seed, rows] of layouts) {
     const cells = Object.values(newGameState(seed, 'random').map.cells).filter(c => c.inConquestArea);
-    assert.equal(cells.length, size);
+    const expected = rows.flatMap(([row, first, last]) =>
+      Array.from({ length: last - first + 1 }, (_, i) => `${first + i},${row}`));
+    assert.deepEqual(new Set(cells.map(c => `${c.col + 1},${c.row + 1}`)), new Set(expected));
     marked.push(...cells);
   }
   assert.ok(marked.some(c => c.terrain === 'plain' && !c.cover));

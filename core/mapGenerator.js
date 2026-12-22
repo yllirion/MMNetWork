@@ -753,7 +753,7 @@ export function getMap(random) {
                     hexHeight: {value:90},
                     mapWidth : {value:17},
                     mapHeight : {value:17},
-                    conquestAreaDiameter: 5
+                    conquestAreaDiameter: 3
                 };
 
                 return configForm;
