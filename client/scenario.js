@@ -8,7 +8,7 @@ import { BUILDS } from './builds.js';
 
 // ---- scenario: 4 vs 4 from the test builds, on the 17/16 map
 const T = (col, row, type, cover) => ({ col, row, type, cover });
-const terrain = [T(8,8,'building'),T(8,7,'building'),T(7,9,'rock'),T(9,9,'rock'),T(8,4,'cliff'),T(8,5,'cliff'),T(8,11,'cliff'),T(8,12,'cliff'),
+const terrain = [T(8,8,'building'),T(8,7,'factory'),T(7,9,'rock'),T(9,9,'rock'),T(8,4,'cliff'),T(8,5,'cliff'),T(8,11,'cliff'),T(8,12,'cliff'),
   T(6,6,'fire'),T(10,10,'fire'),T(5,8,'mud'),T(11,8,'mud'),T(7,12,'water'),T(9,4,'water'),T(10,12,'deepWater'),T(6,4,'deepWater'),T(6,10,'rock',1),T(10,6,'rock',1),
   T(3,6,'forest'),T(4,6,'forest'),T(3,7,'forest'),T(13,10,'forest'),T(12,10,'forest'),T(12,9,'forest'),T(6,13,'forest'),T(7,13,'forest'),T(10,3,'forest'),T(9,3,'forest')];
 const mirror = (col, row) => (row & 1 ? 15 : 16) - col;               // odd rows are 16 wide
@@ -18,7 +18,7 @@ const TEAMS = [
 ];
 const terrainTypes = {
   FLAT: 'plain', WOOD: 'forest', BOULDERS: 'rock', BUILDING: 'building', CLIFF: 'cliff',
-  SHALLOW_WATER: 'water', DEEP_WATER: 'deepWater', LAVA: 'fire', MUD: 'mud', FACTORY: 'building',
+  SHALLOW_WATER: 'water', DEEP_WATER: 'deepWater', LAVA: 'fire', MUD: 'mud', FACTORY: 'factory',
   DEBRIS: 'rock', WOOD_ON_BOULDER: 'forest', WOOD_ON_DEBRIS: 'forest', DEBRIS_IN_WATER: 'water',
 };
 const coverSizes = { '🅛': 1, '🅜': 2, '🅗': 3, '🅐': 4 };

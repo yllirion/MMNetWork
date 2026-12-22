@@ -273,7 +273,7 @@ export function finishAttack(s, rng, events, act) {
   if (A.shots.some((sh) => WEAPONS[atk.weapons.find((x) => x.id === sh.wid).type].effect === 'overheat') && (!tgt.isObject || tgt.isForest)) igniteForest(s, rng, events, tgt.pos, 'flamer');
   if (tgt.isForest) return;                                        // a forest only burns (above); damage goes nowhere
   if (tgt.isObject) totalDmg = Math.max(0, totalDmg - bonusArmor);
-  if (tgt.isBuilding) { damageBuilding(s, rng, events, tgt, totalDmg + totalUnb); return; }
+  if (tgt.isBuilding) { damageBuilding(s, events, tgt, totalDmg + totalUnb); return; }
   if (tgt.isMine) { if (totalDmg + totalUnb > 0 && s.mines[tgt.mineId]) removeMine(s, events, s.mines[tgt.mineId], 'shot'); return; }   // any damage destroys a mine
   if (tgt.status !== 'active') return;
   if (totalDmg > 0 || totalUnb > 0) {
@@ -440,15 +440,16 @@ export function shotPreview(s, atk, tgt, weapon, variants = volleyPath(s, atk, t
 
 // Buildings have no armor and no decision window. They collapse into rocks or fire once they have taken their HP in damage
 // (by default the damage of ONE attack has to reach it — it does not accumulate, see RULES.buildingDamageAccumulates).
-function damageBuilding(s, rng, events, b, dmg) {
-  const cell = getCell(s.map, b.pos), hp = TERRAIN.building.hp;
+function damageBuilding(s, events, b, dmg) {
+  const cell = getCell(s.map, b.pos), terrain = cell.terrain;
+  const { hp, destroyedTerrain } = TERRAIN[terrain];
   let left = hp, destroyed = false, becomes = null;
   if (dmg > 0) {
     if (RULES.buildingDamageAccumulates) { cell.hp -= dmg; left = Math.max(0, cell.hp); destroyed = cell.hp <= 0; }
     else { destroyed = dmg >= hp; left = destroyed ? 0 : hp - dmg; }
   }
-  if (destroyed) { becomes = rng.int(2) ? 'fire' : 'rock'; cell.terrain = becomes; cell.hp = 0; cell.cover = 0; }
-  events.push({ type: 'building_hit', hex: b.pos, damage: dmg, left, destroyed, becomes });
+  if (destroyed) { becomes = destroyedTerrain; cell.terrain = becomes; cell.hp = 0; cell.cover = 0; }
+  events.push({ type: 'building_hit', terrain, hex: b.pos, damage: dmg, left, destroyed, becomes });
 }
 
 // Turn steps of a volley: AC10/AC20 hits add up; the LRM points ("0" and "2 SRM" faces of ALL LRM shots) are summed and divided by (target class + AMS devices) once.

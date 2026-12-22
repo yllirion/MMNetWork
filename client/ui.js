@@ -65,5 +65,5 @@ try { const sv = JSON.parse(localStorage.getItem('mm.input') ?? 'null'); if (sv)
 export const saveInput = () => { try { localStorage.setItem('mm.input', JSON.stringify({ mode: ui.inputMode, dead: ui.dead, log: ui.showLog, hint: ui.hintAlpha })); } catch (_) {} };
 export const st = () => ui.g.state, actor = () => (st().pending ? st().pending.player : st().turn.player);   // whose input the game is waiting for
 export const who = () => (ui.net ? ui.net.seat : actor()), myInput = () => !ui.net || (ui.net.online && st().winner === null && actor() === ui.net.seat);
-export const name = (id) => esc(targetOf(st(), id)?.name ?? (String(id).startsWith('bld:') ? 'Здание' : id)), pix = (h) => ({ x: OX + S * toPixel(h).x, y: OY + S * toPixel(h).y });
+export const name = (id) => esc(targetOf(st(), id)?.name ?? (String(id).startsWith('bld:') ? 'Здание' : String(id).startsWith('factory:') ? 'Завод' : id)), pix = (h) => ({ x: OX + S * toPixel(h).x, y: OY + S * toPixel(h).y });
 export const ok = (a) => apply(st(), { player: who(), ...a }).ok;

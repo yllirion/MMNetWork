@@ -69,7 +69,7 @@ export function fireAction(m, wids, tid) {
     weapons.push({ weaponId: wid, pipIds: ids });
   }
   if (String(tid).startsWith('mine:')) return { type: 'FIRE', targetMineId: tid.slice(5), weapons, ...(ui.sel.size ? { only: [...ui.sel] } : {}) };
-  if (/^(bld|forest):/.test(String(tid))) { const [q, r] = tid.slice(tid.indexOf(':') + 1).split(',').map(Number); return { type: 'FIRE', targetHex: { q, r }, weapons, ...(ui.sel.size ? { only: [...ui.sel] } : {}) }; }
+  if (/^(bld|factory|forest):/.test(String(tid))) { const [q, r] = tid.slice(tid.indexOf(':') + 1).split(',').map(Number); return { type: 'FIRE', targetHex: { q, r }, weapons, ...(ui.sel.size ? { only: [...ui.sel] } : {}) }; }
   return { type: 'FIRE', targetId: tid, weapons, ...(ui.sel.size ? { only: [...ui.sel] } : {}) };
 }
 // Fire correction costs the weapon's own dice again: one die, or a PAIR for Gauss / PPC (CC may stand in for one die).

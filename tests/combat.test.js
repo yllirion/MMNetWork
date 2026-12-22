@@ -6,7 +6,7 @@ import { missileCuts, volleyTurns, stretchOf, shotPreview, volleyBreakdown } fro
 import { armorRoll } from '../core/damage.js';
 import { makeRng } from '../core/rng.js';
 import { applyDamageFaces } from '../core/damage.js';
-import { makeMech } from '../core/state.js';
+import { getCell, hexTargetId, makeMech, targetOf } from '../core/state.js';
 import { destroyMech } from '../core/damage.js';
 import { at, game, mech, playWith } from './helpers.js';
 
@@ -319,22 +319,35 @@ test('ballistic shot is impossible when evade pushes the effective range past th
   assert.deepEqual(run(2), [false, true]);     // 8 + 2 = 10 > 9; the laser ignores evade
 });
 
-test('buildings can be shot: 4 damage in one attack collapses them into rocks or fire', () => {
-  const mk = () => playWith(game([mech('a1', 1, 'medium', 6, 8, { weapons: ['ac10'] }), mech('b1', 2, 'medium', 14, 8, { facing: 3 })], { map: { terrain: [{ col: 8, row: 8, type: 'building' }] } }), apply, 1, 'a1', ['ballistic']);
-  const hex = at(8, 8);
-  let hit = false;
-  for (let seed = 1; seed < 40 && !hit; seed++) {
-    const s = mk(); s.rngState = seed;
-    const r = apply(s, { type: 'FIRE', player: 1, mechId: 'a1', weaponId: 'w0', targetHex: hex, pipIds: ['d0'] });
-    assert.ok(r.ok, r.error);
-    const ev = [...r.events, ...(r.state.activation.attack ? apply(r.state, { type: 'RESOLVE_ATTACK', player: 1 }).events : [])].find((e) => e.type === 'building_hit');
-    assert.ok(ev);
-    if (ev.destroyed) { hit = true; assert.ok(['fire', 'rock'].includes(ev.becomes)); assert.ok(ev.damage >= 4); }
-    else assert.ok(ev.damage < 4);
-  }
-  assert.ok(hit, 'AC10 should flatten a building for some seed');
-  assert.equal(apply(mk(), { type: 'FIRE', player: 1, mechId: 'a1', weaponId: 'w0', targetHex: at(9, 8), pipIds: ['d0'] }).ok, false); // no building there
-});
+for (const [type, ruins] of [['building', 'rock'], ['factory', 'fire']]) {
+  test(`${type} survives 3 damage and becomes ${ruins} at 4 damage in one volley`, () => {
+    const hex = at(8, 8);
+    const s = playWith(game([
+      mech('a1', 1, 'medium', 6, 8, { weapons: ['ac10'] }),
+      mech('b1', 2, 'medium', 14, 8),
+    ], { map: { terrain: [{ col: 8, row: 8, type, inConquestArea: true }] } }), apply, 1, 'a1', ['ballistic']);
+    const targetId = hexTargetId(s, hex);
+    const shot = { type: 'FIRE', player: 1, mechId: 'a1', weaponId: 'w0', targetHex: hex, pipIds: ['d0'] };
+    assert.equal(apply(s, { ...shot, targetHex: at(9, 8) }).ok, false);
+    for (const [seed, damage] of [[3, 3], [2, 4], [4, 5]]) {
+      s.rngState = seed;
+      let result = apply(s, shot);
+      assert.ok(result.ok, result.error);
+      if (result.state.activation.attack) result = apply(result.state, { type: 'RESOLVE_ATTACK', player: 1 });
+      assert.ok(result.ok, result.error);
+      const hit = result.events.find(e => e.type === 'building_hit');
+      const cell = getCell(result.state.map, hex);
+      assert.equal(hit.terrain, type);
+      assert.equal(hit.damage, damage);
+      assert.equal(hit.destroyed, damage >= 4);
+      assert.equal(hit.becomes, hit.destroyed ? ruins : null);
+      assert.equal(cell.terrain, hit.destroyed ? ruins : type);
+      assert.equal(cell.hp, hit.destroyed ? 0 : 4);
+      assert.equal(!!targetOf(result.state, targetId), !hit.destroyed);
+      assert.ok(cell.inConquestArea);
+    }
+  });
+}
 
 test('deep water: lasers lose 2 range per overheat token of the target (water: 1)', () => {
   const run = (type, oh) => {
@@ -484,7 +497,7 @@ test('FIRE pays by itself: 3 AC5 with 3 ballistic dice → no heat; with 2 dice 
   assert.equal(run(['ballistic']).ok, false);
 });
 
-for (const obstacle of ['cliff', 'building']) {
+for (const obstacle of ['cliff', 'building', 'factory']) {
   test(`JJ: an AC5 can shoot over a nearby ${obstacle} only if the target is beyond its neighbour`, () => {
     for (const targetCol of [7, 8]) {
       const s = playWith(game([

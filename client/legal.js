@@ -2,6 +2,7 @@
 import { key, neighbors, mod6, distance } from '../core/hex.js';
 import { mineAt, mineStepCost } from '../core/mines.js';
 import { jumpPipCost, planStep, actionsAvailable, moveTax } from '../core/movement.js';
+import { TERRAIN } from '../core/data/terrain.js';
 import { RULES } from '../core/rules.js';
 import { buildingId, hexTargetId, mechAt, getCell, rankOf } from '../core/state.js';
 import { pickFacing, centerR, signedTurn } from './moveinput.js';
@@ -20,7 +21,7 @@ export function movePreview() {
   if (ui.gaMode) return null;                                        // GA mode: the cursor picks a radius, not a step
   const m = s.mechs[a.mechId], c = cellAtPt(ui.ptr.x, ui.ptr.y); if (!c) return null;
   const cfg = { mode: ui.inputMode, dead: ui.dead, S }, f = m.facing, hasJJ = (m.equipment.jumpjets ?? 0) > 0;
-  if ((ui.armed.length || ui.ramMode) && (s.map.cells[key(c)]?.terrain === 'building' || Object.values(s.mechs).some((x) => x.id !== m.id && x.status !== 'destroyed' && key(x.pos) === key(c)))) return null;   // aiming at an occupied hex: it is a target, not a step
+  if ((ui.armed.length || ui.ramMode) && (TERRAIN[s.map.cells[key(c)]?.terrain]?.destroyedTerrain || Object.values(s.mechs).some((x) => x.id !== m.id && x.status !== 'destroyed' && key(x.pos) === key(c)))) return null;   // aiming at an occupied hex: it is a target, not a step
   const own = key(c) === key(m.pos), near = own || neighbors(m.pos).some((n) => key(n) === key(c));
   const P = pix(c);
   if (jumpActive()) {
@@ -74,7 +75,7 @@ export function computeLegal() {          // "what can I click?" = dry-run the p
   else for (const n of neighbors(m.pos)) if (ok({ type: 'MOVE_STEP', to: n, turn: 0 })) ui.legal.moves.set(key(n), n);
   if (ui.armed.length) {
     for (const t of Object.values(st().mechs)) if (t.owner !== m.owner && t.status === 'active' && ok(fireAction(m, ui.armed, t.id))) ui.legal.targets.add(t.id);
-    for (const c of Object.values(st().map.cells)) if ((c.terrain === 'building' || (c.terrain === 'forest' && !mechAt(st(), c) && !mineAt(st(), c))) && ok(fireAction(m, ui.armed, hexTargetId(st(), c)))) ui.legal.hexTargets.set(key(c), c);   // buildings and (with igniting weapons) forests can be shot too
+    for (const c of Object.values(st().map.cells)) if ((TERRAIN[c.terrain].destroyedTerrain || (c.terrain === 'forest' && !mechAt(st(), c) && !mineAt(st(), c))) && ok(fireAction(m, ui.armed, hexTargetId(st(), c)))) ui.legal.hexTargets.set(key(c), c);   // buildings and (with igniting weapons) forests can be shot too
   }
   if (ui.armed.length) for (const mn of Object.values(st().mines ?? {})) if (mn.owner !== m.owner && !mechAt(st(), mn.pos) && ok(fireAction(m, ui.armed, `mine:${mn.id}`))) ui.legal.hexTargets.set(key(mn.pos), mn.pos);   // mines can be shot too
   if (ui.ramMode) for (const t of Object.values(st().mechs)) if (t.owner !== m.owner && t.status === 'active' && ok(ramAction(t.id))) ui.legal.rams.add(t.id);

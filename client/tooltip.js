@@ -27,7 +27,7 @@ export function describeCell(c) {
   if (t.burns) L.push('Лес — это огнеопасный гекс');
   if (t.forbidClass) L.push('легкие мехи не могут занимать гекс');
   if (t.blocksMove) L.push('движение невозможно', 'закрывает линию огня');
-  if (t.hp) L.push(`прочность ${t.hp} (при разрушении — камни или огонь)`); else if (t.indestructible) L.push('неразрушимо');
+  if (t.hp) L.push(`прочность ${t.hp} (при разрушении — ${TNAME[t.destroyedTerrain].toLowerCase()})`); else if (t.indestructible) L.push('неразрушимо');
   if (c.cover) L.push(`укрытие/обломки размера ${c.cover}`);
   return `<span class="sw" style="background:#${t.color}"></span><b>${TNAME[c.terrain]}</b> <small>(${c.col},${c.row} · до края ${c.edge})</small>${L.length ? '<ul style="margin:4px 0 0;padding-left:18px">' + L.map((x) => `<li>${x}</li>`).join('') + '</ul>' : '<br><small>особых свойств нет</small>'}`;
 }
@@ -40,7 +40,7 @@ export function aimHeader(hm, p) {
     return mini('icon_nearer', ARMOR_PART.nearer, 'pi');
   };
   const bonus = p.armor.total ? ` · +${p.armor.total}${mini('icon_armor', 'бонус брони', 'pi')} (${p.armor.parts.map(src).join(' ')})` : '';
-  if (hm.isBuilding) return `<b>Выстрел</b> → Дист. ${p.dist} · Здание (4 урона одной атакой)${bonus}`;
+  if (hm.isBuilding) return `<b>Выстрел</b> → Дист. ${p.dist} · ${esc(hm.name)} (4 урона одной атакой)${bonus}`;
   if (hm.isForest) return `<b>Выстрел</b> → Дист. ${p.dist} · Лес (только поджечь)${bonus}`;
   if (hm.isMine) return `<b>Выстрел</b> → Дист. ${p.dist} · Мина игрока ${hm.owner} (1 прошедший урон уничтожает)${bonus}`;
   return `<b>Выстрел</b> → Дист. ${p.dist} · ${rear ? 'Rear' : 'Front'} ${dice} · <span class="p${hm.owner}">${esc(hm.name)}</span>${bonus}${hm.cataphractArmor ? ` · CATAPHRACT +${hm.cataphractArmor} ${ROLL_ARMOR}` : ''}`;
@@ -73,7 +73,7 @@ export function weaponBlock(p, n, slots, heat) {
   return `<p>${head}${body ? '<br>' + body : ''}${p.plain.length ? '<br><small>' + p.plain.map(esc).join(' · ') + '</small>' : ''}</p>`;
 }
 export function info(c) {
-  const s = st(), a = s.activation, hb = ui.hover && (s.map.cells[key(ui.hover)]?.terrain === 'building' || (ui.armed.length && ui.legal.hexTargets.has(key(ui.hover)) && !mineAt(s, ui.hover))) ? targetOf(s, hexTargetId(s, ui.hover)) : null;
+  const s = st(), a = s.activation, hb = ui.hover && (TERRAIN[s.map.cells[key(ui.hover)]?.terrain]?.destroyedTerrain || (ui.armed.length && ui.legal.hexTargets.has(key(ui.hover)) && !mineAt(s, ui.hover))) ? targetOf(s, hexTargetId(s, ui.hover)) : null;
   const hmn = ui.hover && !hb && !ui.hoverMechId && mineAt(s, ui.hover) ? targetOf(s, `mine:${mineAt(s, ui.hover).id}`) : null;
   const remote = ui.net?.online && s.mechs[a?.mechId]?.owner !== ui.net.seat ? ui.remoteAim : null;
   const weapons = remote?.weapons ?? ui.armed;

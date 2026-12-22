@@ -108,7 +108,10 @@ export function makeMech(spec) {
 // Targets: a mech id, or "bld:q,r" for a building hex (a light pseudo-target built on the fly, never stored in s.mechs).
 export const buildingId = (h) => `bld:${h.q},${h.r}`;
 // pseudo-target id of a hex that can be shot at: a building, or a forest
-export const hexTargetId = (s, h) => (getCell(s.map, h)?.terrain === 'forest' ? `forest:${h.q},${h.r}` : buildingId(h));
+export function hexTargetId(s, h) {
+  const type = getCell(s.map, h)?.terrain;
+  return type === 'forest' || type === 'factory' ? `${type}:${h.q},${h.r}` : buildingId(h);
+}
 export function targetOf(s, id) {
   if (s.mechs[id]) return s.mechs[id];
   if (String(id).startsWith('mine:')) {                      // a mine: light pseudo-target, any damage destroys it
@@ -122,9 +125,10 @@ export function targetOf(s, id) {
     return { id, name: 'Лес', isForest: true, isObject: true, pos: { q, r }, owner: 0, status: 'active', cls: 'assault', facing: 0, evade: 0, virtualEvade: 0, overheat: 0, anchor: 0,
       crits: { control: 0, armor: 0, cooling: 0 }, equipment: {}, weapons: [], armorClass: 0 };
   }
-  if (!String(id).startsWith('bld:')) return null;
-  const [q, r] = id.slice(4).split(',').map(Number), cell = getCell(s.map, { q, r });
-  if (!cell || cell.terrain !== 'building') return null;
-  return { id, name: 'Здание', isBuilding: true, isObject: true, pos: { q, r }, owner: 0, status: 'active', cls: 'assault', facing: 0, evade: 0, virtualEvade: 0, overheat: 0, anchor: 0,
+  const [prefix, coords] = String(id).split(':');
+  if (!coords || (prefix !== 'bld' && prefix !== 'factory')) return null;
+  const [q, r] = coords.split(',').map(Number), cell = getCell(s.map, { q, r });
+  if (cell?.terrain !== (prefix === 'factory' ? 'factory' : 'building')) return null;
+  return { id, name: prefix === 'factory' ? 'Завод' : 'Здание', isBuilding: true, isObject: true, pos: { q, r }, owner: 0, status: 'active', cls: 'assault', facing: 0, evade: 0, virtualEvade: 0, overheat: 0, anchor: 0,
     crits: { control: 0, armor: 0, cooling: 0 }, equipment: {}, weapons: [], armorClass: 0 };
 }
