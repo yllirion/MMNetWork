@@ -6,9 +6,9 @@ import { getCell, mechAt, rankOf } from './state.js';
 // Line of fire. Disputed lines resolve in the defender's favour: blocked if EITHER variant is blocked.
 // Indirect fire (LRM, arcing over obstacles): only the first hex after the attacker and the hex right before the target count;
 // everything between is ignored. The shot is impossible if the first hex is a cliff/building or cover higher than the attacker.
-export function checkLine(s, from, to, { indirect = false, rank = 99, jjRadius = 0 } = {}) {
-  let blocked = false, fireHexes = 0, maxCover = 0, armorHexes = [];
-  const variants = lineVariants(from, to), counted = new Set();
+export function checkLine(s, from, to, { indirect = false, rank = 99, jjRadius = 0, variants = lineVariants(from, to) } = {}) {
+  let obstacle = false, blocked = false, fireHexes = 0, maxCover = 0, armorHexes = [];
+  const counted = new Set();
   for (const v of variants) {
     let f = 0, c = 0; const arm = [];
     const mid = v.slice(1, -1);
@@ -16,10 +16,11 @@ export function checkLine(s, from, to, { indirect = false, rank = 99, jjRadius =
       const cell = getCell(s.map, h);
       if (indirect && i !== 0 && i !== mid.length - 1) return;      // ignored hexes
       counted.add(`${h.q},${h.r}`);
-      if (!cell) { blocked = true; return; }
+      if (!cell) { obstacle = blocked = true; return; }
       const t = TERRAIN[cell.terrain];
       const ignored = jjRadius > 0 && distance(from, h) <= jjRadius && distance(h, to) > 1;
-      if ((t.blocksLos && !ignored) || (indirect && i === 0 && cell.cover > rank)) blocked = true;
+      if (t.blocksLos && !ignored) obstacle = blocked = true;
+      if (indirect && i === 0 && cell.cover > rank) blocked = true;
       if (t.fire) f++;
       if (t.armor) arm.push(cell.terrain);          // terrain on the line gives the target armor too
       const occ = mechAt(s, h);                      // a mech on the line is cover of its own size
@@ -29,7 +30,7 @@ export function checkLine(s, from, to, { indirect = false, rank = 99, jjRadius =
     if (arm.length > armorHexes.length) armorHexes = arm;     // disputed line: the variant better for the defender
   }
   const fireTarget = TERRAIN[getCell(s.map, to)?.terrain]?.fire ? 1 : 0;      // the target stands in fire: +1 virtual evade for it (lasers are not affected: only the fire ON the line shortens them)
-  return { blocked, fireHexes, fireTarget, maxCover, armorHexes, variants, counted };
+  return { blocked, obstacle, fireHexes, fireTarget, maxCover, armorHexes, variants, counted };
 }
 
 // A shot from either side boundary hits front armor (defender's advantage).

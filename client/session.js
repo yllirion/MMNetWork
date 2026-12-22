@@ -44,7 +44,7 @@ export function send(a) {
 // an action went through (ours, or — in a network game — anybody's): shot window, log, selection
 export function applied(type, events, undoDepth, { replay = false } = {}) {
   if (type === 'FIRE' || type === 'RAM') { ui.lastShot = null; ui.diceMoved = false; ui.diceAnchor = null; ui.fold = {}; ui.shotSeq++; }
-  ui.sel.clear();
+  if (type !== 'SET_LINE_MODE') ui.sel.clear();
   if (type === 'MOVE_STEP' || type === 'JUMP') ui.turnAfter = 0;   // the free turn is chosen anew for every step
   if (ui.lastShot) ui.lastShot.open = false;
   events.forEach(trackShot);

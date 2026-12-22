@@ -35,7 +35,7 @@ export function onClick(e) {
     if (d === 'new') {
       if (ui.net) ui.net.newGame(ui.nextMap, (r) => { if (!r.ok) flash(r.error); });
       else {
-        try { ui.g = newGame(ui.nextMap); }
+        try { ui.g = newGame(ui.nextMap, st().lineMode); }
         catch (err) { console.error(err); flash('Не удалось создать карту'); return; }
         resetUi();
         refresh();

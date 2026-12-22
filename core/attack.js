@@ -10,7 +10,7 @@ import { forestOnLine, igniteForest, igniterDice } from './forest.js';
 import { effectiveEvade, missileDamageAfterDefense } from './missileDefense.js';
 import { amsRoll, amsSources } from './ams.js';
 import { fail } from './errors.js';
-import { distance, inArc, lineVariants } from './hex.js';
+import { distance, inArc, lineVariants, same, shotPaths } from './hex.js';
 import { checkLine, inFiringArc, nearerEnemyInArc, projection } from './los.js';
 import { RuleError } from './errors.js';
 import { RULES } from './rules.js';
@@ -29,7 +29,7 @@ const isLaser = (w) => w.dice.energy && !w.dice.ballistic && !w.adjacentOnly;
 // blind tokens shorten the maximum range of the mech's weapons (adjacent-only weapons keep their reach of 1)
 export const blindMax = (atk, w) => (w.maxRange > 1 && atk.blind > 0 ? Math.max(1, w.maxRange - RULES.blindRangePenalty * atk.blind) : w.maxRange);
 // Everything that can forbid the shot. Throws RuleError; returns data used by the resolver.
-export function validateAttack(s, atk, tgt, weapon) {
+export function validateAttack(s, atk, tgt, weapon, variants = volleyPath(s, atk, tgt, [weapon])) {
   const w = rangedWeapon(weapon, s.activation?.mechId === atk.id ? s.activation.rangeShift : 0);
   if (tgt.isForest) {
     if (!w.dice.energy && w.effect !== 'overheat') fail('only a weapon that can set the forest on fire (energy dice, flamer) may shoot at a forest hex');
@@ -37,7 +37,11 @@ export function validateAttack(s, atk, tgt, weapon) {
   } else if (tgt.owner === atk.owner) fail('cannot target an ally');
   if (tgt.status !== 'active') fail('target is not active');
   if (!inFiringArc(atk, tgt.pos)) fail('target is outside the front arc');
-  const los = attackLine(s, atk, tgt, w);
+  const los = attackLine(s, atk, tgt, w, variants);
+  return validateLine(s, atk, tgt, w, los);
+}
+
+function validateLine(s, atk, tgt, w, los) {
   if (los.blocked) fail('line of fire is blocked');
   if (isLaser(w) && los.maxCover > rankOf(tgt)) fail('laser cannot fire through cover larger than the target');
   const dist = distance(atk.pos, tgt.pos);
@@ -74,11 +78,70 @@ export function terrainArmorOf(s, tgt, los) {
 // Armor known while aiming shortens laser reach. Omni Shield is chosen after the volley.
 export const laserArmorCut = (s, atk, tgt, los) => armorBonusOf(s, atk, tgt, los).total;
 // line of fire of an attack; fog and dust storm: every attack counts as going through one more fire hex
-function attackLine(s, atk, tgt, w) {
-  const los = checkLine(s, atk.pos, tgt.pos, { indirect: w.sub === 'lrm', rank: rankOf(atk), jjRadius: jjRadiusOf(s, atk) });
+function attackLine(s, atk, tgt, w, variants) {
+  const los = checkLine(s, atk.pos, tgt.pos, { indirect: w.sub === 'lrm', rank: rankOf(atk), jjRadius: jjRadiusOf(s, atk), variants });
   const f = weatherOf(s).fire ?? 0;
   return f ? { ...los, fireHexes: los.fireHexes + f, weatherFire: f } : los;
 }
+// Rank complete paths before rolling. Each component is compared only on a tie
+// in all higher priorities. Every weapon is evaluated along the same candidate.
+export function volleyPath(s, atk, tgt, weapons) {
+  const [first, second] = lineVariants(atk.pos, tgt.pos);
+  if (s.lineMode !== 'priority') return [first, second];
+  // Equivalent cells tie for every priority, so their first representative suffices.
+  // AMS and ignition later see the actual chosen coordinates.
+  for (let i = 1; i < first.length - 1; i++) {
+    if (same(first[i], second[i])) continue;
+    const left = getCell(s.map, first[i]), right = getCell(s.map, second[i]);
+    if (left?.terrain !== right?.terrain || left?.cover !== right?.cover) continue;
+    const leftMech = mechAt(s, first[i]), rightMech = mechAt(s, second[i]);
+    if ((leftMech && rankOf(leftMech)) === (rightMech && rankOf(rightMech))) second[i] = first[i];
+  }
+  if (first.every((h, i) => same(h, second[i]))) return [first];
+
+  const dist = distance(atk.pos, tgt.pos);
+  const shift = s.activation?.mechId === atk.id ? s.activation.rangeShift : 0;
+  const volley = weapons.map(w => rangedWeapon(w, shift));
+  let best, bestScore;
+  for (const path of shotPaths(first, second)) {
+    const variants = [path];
+    let forbidden = 0, shield = 0, missileCover = 0, minor = 0;
+    const groups = new Map();
+    for (const w of volley) {
+      const los = attackLine(s, atk, tgt, w, variants);
+      if (los.obstacle) return variants; // highest priority, first stable match
+      try { validateLine(s, atk, tgt, w, los); }
+      catch (e) { if (!(e instanceof RuleError)) throw e; forbidden = 1; }
+      if (!tgt.isObject || tgt.isMine) shield = Math.max(shield, los.armorHexes.length);
+      const fire = los.fireHexes + los.fireTarget;
+      const st = stretchOf(tgt, w, dist, fire, los.maxCover);
+      if (w.sub) {
+        const group = groups.get(w.sub) ?? { potential: 0, evade: st.evTotal };
+        group.potential += w.dice.missile * maxMissileFace;
+        groups.set(w.sub, group);
+        missileCover = Math.max(missileCover, los.maxCover);
+      } else if (isBallisticRange(w)) {
+        minor = Math.max(minor, st.evTotal + los.maxCover);
+      }
+    }
+    let remaining = 0, missileEvade = 0;
+    for (const { potential, evade } of groups.values()) {
+      remaining += Math.max(0, potential - evade);
+      missileEvade += Math.min(potential, evade);
+    }
+    const cut = Math.min(missileCover, remaining);
+    const score = [forbidden, missileCover >= 2 ? cut : 0, shield,
+      minor + missileEvade + (missileCover === 1 ? cut : 0)];
+    const diff = bestScore ? score.findIndex((n, i) => n !== bestScore[i]) : -1;
+    if (!bestScore || (diff >= 0 && score[diff] > bestScore[diff])) {
+      bestScore = score;
+      best = variants;
+    }
+  }
+  return best;
+}
+const maxMissileFace = Math.max(...MISSILE_FACES.map(f => f.dmg));
+
 export function armorBonusOf(s, atk, tgt, los) {
   const parts = atk.cockpitCard ? [{ n: 1, where: 'cockpit' }] : [];
   if (tgt.isObject && !tgt.isMine) return { total: parts.length, parts };
@@ -100,9 +163,12 @@ export function volleyProtection(armor, damage, unblockable, blueArmor = 0) {
 // dice (`shots`). The result sits in activation.attack so the player can use fire correction before damage is resolved.
 export function startAttack(rng, act, { s, atk, tgt, shots }) {
   const ams = {};                                                   // AMS answer once per missile type of the volley (not correctable)
-  for (const sub of ['lrm', 'srm']) if (shots.some((x) => x.w.sub === sub)) ams[sub] = amsRoll(rng, amsSources(s, atk, tgt, sub));
+  for (const sub of ['lrm', 'srm']) if (shots.some((x) => x.w.sub === sub)) ams[sub] = amsRoll(rng, amsSources(s, atk, tgt, sub, shots[0].info.los.variants));
   act.attack = {
-    attackerId: atk.id, targetId: tgt.id, ams, rangeShift: act.rangeShift ?? 0,
+    attackerId: atk.id, targetId: tgt.id, ams,
+    armorHexes: s.lineMode === 'priority' ? shots.reduce((best, sh) =>
+      sh.info.armorHexes.length > best.length ? sh.info.armorHexes : best, []) : shots[0].info.armorHexes,
+    rangeShift: act.rangeShift ?? 0,
     trajectory: {
       from: atk.pos, to: tgt.pos, variants: shots[0].info.los.variants,
       counted: [...new Set(shots.flatMap(shot => [...shot.info.los.counted]))],
@@ -176,13 +242,13 @@ export function finishAttack(s, rng, events, act) {
   if (!tgt.isObject) events.push({ type: 'attack_done', attackerId: atk.id, targetId: tgt.id, flank: projection(tgt, atk.pos) === 'rear' && projection(tgt, act.startPos) === 'front' });
   if (turns > 0 && !tgt.isObject) s.turnQueue = { player: atk.owner, targetId: tgt.id, sourceId: atk.id, turns };   // the attacker chooses AFTER the damage is done
   // forest: the armor it gives is counted first (it still protects against the shot that sets it on fire), then it burns
-  const protection = volleyProtection(armorBonusOf(s, atk, tgt, A.shots[0]), totalDmg, totalUnb, tgt.cataphractArmor);
+  const protection = volleyProtection(armorBonusOf(s, atk, tgt, A.armorHexes ? A : A.shots[0]), totalDmg, totalUnb, tgt.cataphractArmor);
   const bonusArmor = protection.armor.total;
   events.push({ type: 'volley_protection', targetId: tgt.id, ...protection });
   discardAttached(s, atk, 'arcCard', events);
   discardAttached(s, atk, 'cockpitCard', events);
   const fires = igniterDice(A.shots);
-  if (fires) forestOnLine(s, lineVariants(atk.pos, tgt.pos), tgt.pos).slice(0, fires).forEach((h) => igniteForest(s, rng, events, h, 'energy'));
+  if (fires) forestOnLine(s, A.trajectory?.variants ?? lineVariants(atk.pos, tgt.pos), tgt.pos).slice(0, fires).forEach((h) => igniteForest(s, rng, events, h, 'energy'));
   if (results.some(r => !r.ev.miss)) {
     for (const [pos, card] of availableSkills) {
       if (!A.selectedSkills?.[pos]) continue;
@@ -322,11 +388,11 @@ function resolveShot(s, atk, tgt, A, act) {
 
 // What the UI shows while a weapon is armed and the cursor is over a target: legality, the line and every modifier.
 // Structured so the client can lay it out: range line, target line, armor bonus parts, extra notes.
-export function shotPreview(s, atk, tgt, weapon) {
+export function shotPreview(s, atk, tgt, weapon, variants = volleyPath(s, atk, tgt, [weapon])) {
   let info = null, error = null;
   const w = rangedWeapon(weapon, s.activation?.mechId === atk.id ? s.activation.rangeShift : 0);
-  try { info = validateAttack(s, atk, tgt, weapon); } catch (e) { if (e instanceof RuleError) error = e.message; else throw e; }
-  const los = info?.los ?? attackLine(s, atk, tgt, w);
+  try { info = validateAttack(s, atk, tgt, weapon, variants); } catch (e) { if (e instanceof RuleError) error = e.message; else throw e; }
+  const los = info?.los ?? attackLine(s, atk, tgt, w, variants);
   const dist = distance(atk.pos, tgt.pos), notes = [], rangeMods = [], reachMods = [];
   const st = stretchOf(tgt, w, dist, los.fireHexes + los.fireTarget, los.maxCover);
   let eff = dist, maxRange = info?.maxRange ?? blindMax(atk, w);
@@ -357,13 +423,13 @@ export function shotPreview(s, atk, tgt, weapon) {
   if (w.shift) notes.push(`R RANGE ${w.shift > 0 ? '+1' : '−1'} · ${w.sub.toUpperCase()} от ${w.minRange} гекс.`);
   const plain = notes.filter((n) => !n.startsWith('evade и virtual evade'));       // notes the client prints as text; the rest are shown structurally (JJ line, dice, evade / AMS / fire icons)
   if (jjRadiusOf(s, atk) > 0) notes.push(`JJ: укрытия в радиусе ${jjRadiusOf(s, atk)} от стрелка игнорируются (кроме цели и соседних гексов)`);
-  if (w.sub) { const ams = amsSources(s, atk, tgt, w.sub), n = ams.reduce((a, x) => a + x.dice, 0); if (n) notes.push(`AMS цели и союзников: ${n} куб. баллистики снимут урон ракет${w.sub === 'lrm' ? `; класс для поворота +${ams.reduce((a, x) => a + x.devices, 0)}` : ''}`); }
+  if (w.sub) { const ams = amsSources(s, atk, tgt, w.sub, los.variants), n = ams.reduce((a, x) => a + x.dice, 0); if (n) notes.push(`AMS цели и союзников: ${n} куб. баллистики снимут урон ракет${w.sub === 'lrm' ? `; класс для поворота +${ams.reduce((a, x) => a + x.devices, 0)}` : ''}`); }
   if (atk.blind > 0 && w.maxRange > 1) notes.push(`blind ×${atk.blind}: максимальная дальность ${w.maxRange} → ${blindMax(atk, w)}`);
   if (w.turnOnHit) notes.push(`после урона можно повернуть цель на ${w.turnOnHit} × 60°`);
   if (w.sub === 'lrm') notes.push('навесом: считаются только первый гекс и гекс перед целью');
   if (los.fireHexes && !isLaser(w)) notes.push(`огонь на линии: +${los.fireHexes} virtual evade цели (по 1 за гекс)`);
   if (los.fireTarget && !isLaser(w)) notes.push('цель стоит в огне: +1 virtual evade');
-  const amsSrc = w.sub ? amsSources(s, atk, tgt, w.sub) : [];
+  const amsSrc = w.sub ? amsSources(s, atk, tgt, w.sub, los.variants) : [];
   if (atk.blind > 0 && w.maxRange > 1) plain.push(`blind ×${atk.blind}: максимальная дальность ${w.maxRange} → ${blindMax(atk, w)}`);
   const outOfRange = eff > maxRange || dist < w.minRange;
   const band = outOfRange ? 'out' : weaponBand(w, eff);
@@ -398,7 +464,7 @@ export function volleyBreakdown(s) {
   let dmg = 0, unb = 0; const results = [], events = [];
   for (const shot of A.shots) { const r = resolveShot(c, atk, tgt, shot, c.activation); dmg += r.dmg; unb += r.unblockable; results.push({ ...r, wid: shot.wid }); }
   const cut = missileCuts(A, results, events);
-  return { protection: volleyProtection(armorBonusOf(c, atk, tgt, A.shots[0]), dmg - cut, unb, tgt.cataphractArmor), dmg: dmg - cut, unb, raw: dmg, turns: volleyTurns(tgt, results), results, events };
+  return { protection: volleyProtection(armorBonusOf(c, atk, tgt, A.armorHexes ? A : A.shots[0]), dmg - cut, unb, tgt.cataphractArmor), dmg: dmg - cut, unb, raw: dmg, turns: volleyTurns(tgt, results), results, events };
 }
 export function volleyDamage(s) {
   const { dmg, unb, turns, protection } = volleyBreakdown(s);

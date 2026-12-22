@@ -8,9 +8,9 @@ import { systemsOn } from './state.js';
 // - allied mechs (LRM only) fire each AMS once if they stand next to the target or on/next to the line of fire.
 // The damage of a die that is NOT marked (** / ***: long-range accuracy) is taken off the missile damage.
 // The number of AMS taking part also raises the target's class for the LRM turn check.
-export function amsSources(s, atk, tgt, sub) {
+export function amsSources(s, atk, tgt, sub, variants = lineVariants(atk.pos, tgt.pos)) {
   if (tgt.isObject || !sub) return [];
-  const line = new Set(lineVariants(atk.pos, tgt.pos).flat().map((h) => `${h.q},${h.r}`));
+  const line = new Set(variants.flat().map((h) => `${h.q},${h.r}`));
   const out = [];
   for (const m of Object.values(s.mechs)) {
     const n = m.equipment.ams ?? 0;

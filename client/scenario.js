@@ -35,7 +35,7 @@ function randomBoard(seed, spawns) {
   return { width, height, terrain };
 }
 
-export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standard') => {
+export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standard', lineMode = 'legacy') => {
   const spawns = new Set();
   const mechs = [];
   for (const t of TEAMS) t.picks.forEach(([file, col, row], i) => {
@@ -47,7 +47,7 @@ export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standa
     mechs.push(spec);
   });
   const map = mapMode === 'random' ? randomBoard(seed, spawns) : { terrain };
-  const init = createGame({ seed, map, mechs });
+  const init = createGame({ seed, map, mechs, lineMode });
   init.holdAttack = true;                    // the shot window always waits for "finish the shot" (draggable), even with nothing to correct
   return init;
 };

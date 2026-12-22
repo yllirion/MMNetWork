@@ -1,4 +1,4 @@
-import { ccSources, correctionsLeft, finishAttack, startAttack, validateAttack, volleyProtection } from './attack.js';
+import { ccSources, correctionsLeft, finishAttack, startAttack, volleyPath, validateAttack, volleyProtection } from './attack.js';
 import { CLASSES } from './data/classes.js';
 import { ENERGY_DIE, PILOT_FACES, weaponFace } from './data/dice.js';
 import { TERRAIN } from './data/terrain.js';
@@ -21,8 +21,8 @@ import { WEAPONS } from './data/weapons.js';
 export { Game } from './game.js';
 
 // ---------------------------------------------------------------- setup
-export function createGame({ seed = 1, map = {}, mechs = [], mines = [], pilots = null, weather = 'deck' } = {}) {   // weather: 'deck' or a fixed weather id
-  const s = { seed, rngState: seed >>> 0, map: createMap(map), mechs: {}, mines: {}, nextMine: 1, players: [], round: 1, turn: null, activation: null, pending: null, winner: null };
+export function createGame({ seed = 1, map = {}, mechs = [], mines = [], pilots = null, lineMode = 'legacy', weather = 'deck' } = {}) {   // weather: 'deck' or a fixed weather id
+  const s = { seed, lineMode, rngState: seed >>> 0, map: createMap(map), mechs: {}, mines: {}, nextMine: 1, players: [], round: 1, turn: null, activation: null, pending: null, winner: null };
   for (const spec of mechs) {
     const m = makeMech(spec);
     const why = cannotOccupy(s, m, m.pos);
@@ -493,8 +493,10 @@ function fire({ s, rng, a, events }) {
     if (act.fired.includes(winst.id) || seen.has(winst.id)) fail('weapon already fired this activation');
     seen.add(winst.id);
     const w = WEAPONS[winst.type];
-    shots.push({ wid: winst.id, w, info: validateAttack(s, m, tgt, w), e });
+    shots.push({ wid: winst.id, w, e });
   }
+  const path = volleyPath(s, m, tgt, shots.map(shot => shot.w));
+  for (const shot of shots) shot.info = validateAttack(s, m, tgt, shot.w, path);
   for (const { wid, w, e } of shots) {
     const massed = !w.noMass && w.pips.length === 1 && act.mass[w.pips[0]]?.weapons.includes(wid);
     if (w.payWith === 'move') payLegAction(s, events, act, m, weaponMoveCost(m, w));
@@ -604,7 +606,13 @@ function checkWinner(s, events) {
   const alive = s.players.filter((p) => activeMechs(s).some((m) => m.owner === p));
   if (alive.length <= 1) { s.winner = alive[0] ?? 0; events.push({ type: 'game_over', winner: s.winner }); } // 0 = draw
 }
+function setLineMode({ s, a }) {
+  if (a.player !== s.turn.player) fail('not your turn');
+  if (!['legacy', 'priority'].includes(a.mode)) fail('unknown line mode');
+  s.lineMode = a.mode;
+}
 const HANDLERS = {
+  SET_LINE_MODE: setLineMode,
   ACTIVATE: activateThen, ROLL_PILOT: rollPilot, DISCARD_DICE: discardDice, EMERGENCY_SHUTDOWN: emergencyShutdown,
   CONVERT: convert, COMMIT_MOVE: commitMove, MOVE_STEP: moveStep, TURN: turnInPlace, VIRTUAL_EVADE: virtualEvadeMove,
   USE_GA: useGa, BUY_SKILL: buySkill, REPAIR_FORTRESS: repairWithFortress, SELECT_SHOT_SKILL: selectShotSkill, PLACE_MINE: placeMine, MOVE_MINE: moveMine, JUMP: jump, RAM: ram, USE_MASC: useMasc, MASS_ACTIVATE: massActivate, FIRE: fire, RESOLVE_DECISION: resolveDecision, END_ACTIVATION: endActivation, CORRECT: correct, RESOLVE_ATTACK: resolveAttackAction,

@@ -5,7 +5,7 @@ import { targetOf } from '../core/state.js';
 import { newGameState } from './scenario.js';
 import { OX, OY, S, esc } from './dom.js';
 
-export const newGame = (mapMode) => new Game(newGameState(undefined, mapMode));
+export const newGame = (mapMode, lineMode) => new Game(newGameState(undefined, mapMode, lineMode));
 // every piece of mutable UI state lives here, so the modules share it (ES imports are read-only bindings)
 export const ui = {
   g: newGame(),

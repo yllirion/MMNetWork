@@ -45,6 +45,21 @@ export function line(a, b, nudge = 0) {
 // Both possible lines. "Disputed cases favour the defender" = take the worse one for the attacker.
 export const lineVariants = (a, b) => [line(a, b, 1), line(a, b, -1)];
 
+// Each disputed step branches independently; equal choices keep the first ray's order.
+export function* shotPaths(first, second) {
+  const path = [...first];
+  function* branch(start) {
+    let i = start;
+    while (i < path.length && same(first[i], second[i])) i++;
+    if (i === path.length) { yield [...path]; return; }
+    for (const h of [first[i], second[i]]) {
+      path[i] = h;
+      yield* branch(i + 1);
+    }
+  }
+  yield* branch(0);
+}
+
 export function inArc(from, facing, target, deg = 120, inclusive = true) {
   if (same(from, target)) return false;
   const a = toPixel(from), b = toPixel(target), f = toPixel(DIRS[mod6(facing)]);

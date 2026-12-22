@@ -10,7 +10,7 @@ import { renderMech } from './mechcard.js';
 import { info } from './tooltip.js';
 import { renderMark } from './mark.js';
 import { renderFortress } from './fortress.js';
-import { renderWeather } from './windows.js';
+import { renderWeather, syncLineMode } from './windows.js';
 
 export function refresh() {
   const curAct = st().activation?.mechId ?? null;
@@ -20,5 +20,5 @@ export function refresh() {
   if (ui.gaMode && !(a && a.phase === 'PLAY' && !a.attack && !st().pending && !a.gaUsed)) ui.gaMode = false;
   if (ui.jumpMode && !(a && a.phase === 'PLAY' && !a.attack && !st().pending && jumpBudget())) ui.jumpMode = false;
   if (!(st().pending?.type === 'TURN_TARGET')) ui.turnPrev = null;
-  computeLegal(); info(ui.hover); panel(); renderMech(); renderDice(); renderFortress(); renderMark(); renderWeather(); draw();
+  syncLineMode(); computeLegal(); info(ui.hover); panel(); renderMech(); renderDice(); renderFortress(); renderMark(); renderWeather(); draw();
 }

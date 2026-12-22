@@ -1,5 +1,5 @@
 // The hint popup on the map: hex properties, shot / ram / GA previews.
-import { shotPreview } from '../core/attack.js';
+import { shotPreview, volleyPath } from '../core/attack.js';
 import { TERRAIN } from '../core/data/terrain.js';
 import { WEAPONS } from '../core/data/weapons.js';
 import { gaTargets, massPlan, ramDamage, apply } from '../core/engine.js';
@@ -82,7 +82,8 @@ export function info(c) {
   if (a && a.phase === 'PLAY' && !a.attack && !s.pending && s.winner === null && (remote || myInput()) && weapons.length && hm && hm.status === 'active' && (hm.isBuilding || hm.isForest || hm.owner !== s.mechs[a.mechId].owner)) {
     const am = s.mechs[a.mechId];
     if (!remote) ui.net?.shareAim({ mechId: am.id, targetId: hm.id, weapons, dice: [...selected] });
-    ui.preview = weapons.map((wid) => { const w = WEAPONS[wtype(am, wid)]; return { wid, moveCost: weaponMoveCost(am, w), name: wname(wtype(am, wid)), ...shotPreview(s, am, hm, w) }; });
+    const path = volleyPath(s, am, hm, weapons.map(wid => WEAPONS[wtype(am, wid)]));
+    ui.preview = weapons.map((wid) => { const w = WEAPONS[wtype(am, wid)]; return { wid, moveCost: weaponMoveCost(am, w), name: wname(wtype(am, wid)), ...shotPreview(s, am, hm, w, path) }; });
     const mp = massPlan(am, a, weapons.map(weaponId => ({ weaponId })), selected.size ? [...selected] : null);
     const have = {};                                                  // dice per color that the volley can still hand out, spent group by group
     for (const c of new Set(ui.preview.flatMap((p) => p.pips))) { const m = mp.find((x) => x.color === c); have[c] = m ? m.take : a.pool.filter((q) => !q.spent && q.color === c && (!selected.size || selected.has(q.id))).length; }
@@ -92,7 +93,9 @@ export function info(c) {
       for (let i = 0; i < n; i++) for (const c of p.pips) { const ok = have[c] > 0; if (ok) have[c]--; slots.push({ color: c, ok }); if (!ok && mp.some((x) => x.color === c)) heat++; }
       return weaponBlock(p, n, slots, heat);
     });
-    setInfo(aimHeader(hm, ui.preview[0]) + jjLine(ui.preview[0]) + blocks.join(''));
+    const protection = s.lineMode === 'priority' ? ui.preview.reduce((best, p) =>
+      p.armor.total > best.armor.total ? p : best) : ui.preview[0];
+    setInfo(aimHeader(hm, protection) + jjLine(ui.preview[0]) + blocks.join(''));
     return;
   }
   ui.net?.shareAim(null);

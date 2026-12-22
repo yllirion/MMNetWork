@@ -1,6 +1,6 @@
 // Settings and battle log windows.
 import { $, cv, esc, mini, OX, OY, S } from './dom.js';
-import { st, ui } from './ui.js';
+import { myInput, st, ui } from './ui.js';
 import { fromPixel, key } from '../core/hex.js';
 import { WEATHER } from '../core/weather.js';
 import { fireSw } from './tooltip.js';
@@ -10,6 +10,7 @@ export function renderSettings() {
   $('settings').innerHTML = `<h4>Настройки <button id="setClose" title="Закрыть">✕</button></h4>
     <label>Карта для новой игры <select id="nextMap"><option value="standard">Стандартная карта</option><option value="random"${ui.nextMap === 'random' ? ' selected' : ''}>Случайная карта</option></select></label><br>
     <button data-do="new">Новая игра</button>${ui.net ? ' <button data-do="link" title="Скопировать ссылку на эту партию для соперника">🔗 Ссылка на партию</button>' : ''}
+    <div class="sec"><label>Линия огня <select id="lineMode"><option value="legacy">Старый алгоритм</option><option value="priority">Новый алгоритм</option></select></label></div>
     <div class="sec">Ввод перемещения на карте</div>
     ${[['zones', 'Зоны'], ['petals', 'Лепестки'], ['both', 'Оба']].map(([k, l]) => `<button data-imode="${k}" class="${ui.inputMode === k ? 'on' : ''}">${l}</button>`).join('')}
     ${ui.inputMode === 'petals' ? '' : `<br><small>мёртвая зона в центре ${Math.round(ui.dead * 100)}%</small> <input type="range" id="deadSlider" min="0" max="60" step="5" value="${Math.round(ui.dead * 100)}" style="width:110px;vertical-align:middle">`}
@@ -19,6 +20,14 @@ export function renderSettings() {
     <small>Клик по соседнему гексу — шаг; положение курсора в гексе выбирает бесплатный поворот (центр — без поворота). Клик по краю своего меха — поворот на месте, по центру — режим прыжка; зажатая ПКМ — прыжок (отпусти над гексом).</small>
     <div class="sec">Клавиши</div>
     <small>W — вперёд · Q/E — вперёд + поворот · S — назад · A/D — поворот на месте · Space — режим прыжка · Z — отмена</small>`;
+  syncLineMode();
+}
+export function syncLineMode() {
+  const select = $('lineMode');
+  if (!select) return;
+  const s = st();
+  select.value = s.lineMode ?? 'legacy';
+  select.disabled = !myInput() || !!s.activation?.attack || !!s.pending || s.winner !== null;
 }
 // the hint popup background follows the slider (a CSS variable, so no re-render is needed)
 export const applyHintAlpha = () => document.documentElement.style.setProperty('--hint-alpha', ui.hintAlpha + '%');

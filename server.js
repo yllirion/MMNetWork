@@ -137,7 +137,7 @@ export function startServer({ port = 3000, host = undefined } = {}) {
       if (!room || !seat) return cb({ ok: false, error: 'not a player' });
       if (mapMode !== 'standard' && mapMode !== 'random') return cb({ ok: false, error: 'unknown map mode' });
       let game;
-      try { game = new Game(newGameState(undefined, mapMode)); }
+      try { game = new Game(newGameState(undefined, mapMode, room.game.state.lineMode)); }
       catch (err) {
         console.error('New game creation failed', err);
         return cb({ ok: false, error: 'Не удалось создать карту' });
