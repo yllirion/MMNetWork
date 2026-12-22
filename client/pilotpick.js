@@ -21,7 +21,7 @@ const flyCard = (p, mechId) => {
   const dice = canRoll ? preview.state.activation.pool.length : 0;
   return `<div class="pwrap${canRoll ? '' : ' noroll'}">
     <button class="pcard p${p.owner}" data-pilot="${p.id}" data-then="roll" ${canRoll ? '' : 'disabled'} title="${esc(p.name)}: навык ${p.skill} — добавляется к evade броска при покупке карт (если выпал хотя бы один evade).${canRoll ? ' Клик — активация: пилот садится, бросок пилотирования.' : ' Перегрев: бросок невозможен — только экстренное отключение.'}">${pilotFace(p, canRoll)}</button>
-    <span class="pilot-roll-count" role="img" aria-label="Кубики пилотирования: ${dice}">${`<img src="${img('ams_die')}" alt="">`.repeat(dice)}</span>
+    <span class="pilot-roll-count" role="img" aria-label="Кубики пилотирования: ${dice}">${`<img src="${img('pilot_dice_icon')}" alt="">`.repeat(dice)}</span>
     <div class="pshutw"><button class="pshut" data-pilot="${p.id}" data-then="shutdown" title="экстренное отключение с этим пилотом">${POWER_SVG}</button></div></div>`;
 };
 // the cards are laid over the chosen mech's token (centred on it, kept inside the window)
