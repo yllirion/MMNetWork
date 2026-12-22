@@ -1,7 +1,7 @@
 // The battle log.
 import { CLASSES } from '../core/data/classes.js';
 import { ENERGY_DIE, BALLISTIC_DIE, MISSILE_FACES } from '../core/data/dice.js';
-import { $, esc, img, mini } from './dom.js';
+import { $, esc, img, mini, vpIcon } from './dom.js';
 import { SYS_RU, ARMOR_IMG, COOLER_RU, TNAME, DMG_IMG, FACE, MINE_FACE_IMG, MINE_FACE_TXT, TOK, WIMG, XP_RU, className, wname, wtype } from './labels.js';
 import { WEATHER } from '../core/weather.js';
 import { skillCard } from '../core/skills.js';
@@ -20,7 +20,7 @@ const cardName = (card) => esc(skillCard(card)?.name ?? '№' + card);
 export function logEvent(e) {
   const s = st();
   const n = (id) => { const o = targetOf(s, id)?.owner; return o ? `<span class="p${o}">${name(id)}</span>` : name(id); };   // mech names in the colour of their player
-  const vp = e.vp ? ` · ${pl(e.vp.player)} +${e.vp.points} VP${e.vp.mark ? ' (включая +1 за MARK)' : ''}` : '';
+  const vp = e.vp ? ` · ${pl(e.vp.player)} +${e.vp.points} VP ${vpIcon(e.vp.player)}${e.vp.mark ? ' (включая +1 за MARK)' : ''}` : '';
   const t = {
     activation_started: () => {
       const pilot = s.pilots?.[e.pilotId];

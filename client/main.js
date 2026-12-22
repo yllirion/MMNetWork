@@ -5,7 +5,7 @@ import { mineStepCost, mineAt } from '../core/mines.js';
 import { pilotsInHand } from '../core/pilots.js';
 import { buildingId, hexTargetId } from '../core/state.js';
 import { connect } from './net.js';
-import { $, cv } from './dom.js';
+import { $, cv, vpIcon } from './dom.js';
 import { myInput, pix, saveInput, st, ui, who } from './ui.js';
 import { fireAction, minePipsMove, minePipsPlace, ramAction } from './actions.js';
 import { canStart, doMove, gaRadiusAt, movePreview } from './legal.js';
@@ -18,6 +18,8 @@ import { hidePilots, showPilots, startWith } from './pilotpick.js';
 import { refresh } from './refresh.js';
 import { KEYS, canvasPt, cellAt, mechIn, onClick } from './input.js';
 import { applyHintAlpha, renderSettings, showLogWin, showSettings } from './windows.js';
+
+for (const player of [1, 2]) $('vp' + player).insertAdjacentHTML('afterend', ' ' + vpIcon(player));
 
 // ---- network session (hot-seat when there is no server)
 connect({

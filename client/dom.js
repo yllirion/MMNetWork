@@ -9,3 +9,4 @@ export const OX = (cv.width - 17 * SQ3 * S) / 2 + (SQ3 * S) / 2, OY = (cv.height
 export const img = (n) => globalThis.__IMG?.[n] ?? `img/${n}.png`;
 export const skillArt = (card) => card.image ? (globalThis.__IMG?.[card.image] ?? 'img/' + card.image) : img('skill_' + card.id);
 export const mini = (name, title = '', cls = '') => `<img class="${cls || 'mini'}" src="${img(name)}" alt="" title="${esc(title)}">`;
+export const vpIcon = player => mini('vp_p' + player, 'Жетон VP игрока ' + player, 'pi');
