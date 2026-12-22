@@ -13,7 +13,7 @@ import { ARMI, ROLL_ARMOR, turnButtons } from './panel.js';
 const damageIcon = '<svg width="16" height="16" viewBox="0 0 220 220" fill="currentColor" aria-hidden="true" style="vertical-align:middle"><path d="M110 2 125 70 181 29 149 91 218 95 155 123 205 170 138 148 148 218 110 160 72 218 82 148 15 170 65 123 2 95 71 91 39 29 95 70Z"/></svg>';
 
 export const amsRow = (a, label) => (a && a.dice ? `<div class="drow sm" title="AMS: жёлтые кубы, ** и *** — промахи">${a.dice.map((f) => `<div class="d"><img src="${img(WIMG.ballistic(f))}" alt=""></div>`).join('')}<small>${label}</small></div>` : (a && a.faces ? `<div class="drow sm">${a.faces.map((f) => `<div class="d"><img src="${img(WIMG.ballistic(f))}" alt=""></div>`).join('')}<small>${label}</small></div>` : ''));
-export const shotResult = (x) => (x.miss ? '✖ ПРОМАХ' : `✔ урон ${x.damage}${x.unblockable ? '+' + x.unblockable : ''}`);
+export const shotResult = (x) => (x.miss ? '✖ ПРОМАХ' : `<span title="Урон${x.unblockable ? ' + урон без брони' : ''}">${x.damage}${x.unblockable ? '+' + x.unblockable : ''} ${damageIcon}</span>`);
 export 
 // ---- the dice window in the middle of the field
 //  while the player can correct a shot: weapon dice with a 🔄 button (and the number of corrections left) over each die;
@@ -53,7 +53,7 @@ export function renderDice() {
   let shots, evCuts, amsEv, coverEv, br = null;
   if (corr) {
     br = volleyBreakdown(s); evCuts = br.events.filter((e) => e.type === 'evade_cut'); amsEv = br.events.filter((e) => e.type === 'ams'); coverEv = br.events.find((e) => e.type === 'cover_cut');
-    shots = A.shots.map((sh, si) => { const w = WEAPONS[wtype(m, sh.wid)]; return { si, miss: br.results[si].ev.miss, missIndex: br.results[si].ev.missIndex, name: esc(wname(wtype(m, sh.wid))), sub: w.sub ?? null, faces: br.results[si].ev.faces, dist: sh.dist, left: correctionsLeft(s, a, m, tgt, w) }; });
+    shots = A.shots.map((sh, si) => { const w = WEAPONS[wtype(m, sh.wid)]; return { si, ...br.results[si].ev, name: esc(wname(wtype(m, sh.wid))), sub: w.sub ?? null, left: correctionsLeft(s, a, m, tgt, w) }; });
   } else { evCuts = L.evCuts ?? []; amsEv = L.ams ?? []; coverEv = L.coverCut; shots = L.shots; }
   const total = corr ? { dmg: br.dmg, unb: br.unb } : (() => { const raw = L.shots.reduce((n, x) => n + (x.miss ? 0 : x.damage), 0), cut = evCuts.reduce((n, x) => n + x.cut, 0) + amsEv.reduce((n, x) => n + x.cut, 0) + (coverEv?.cut ?? 0); return { dmg: Math.max(0, raw - cut), unb: L.shots.reduce((n, x) => n + (x.unblockable ?? 0), 0) }; })();
   const dice = (x) => Object.entries(x.faces).flatMap(([k, v]) => v.map((f, i) => ({ k, f, i })));
@@ -66,9 +66,11 @@ export function renderDice() {
     if (!x.left) return '<span class="ph"></span>';
     return `<button data-die="${x.si}:${d.k}:${d.i}" title="Корректировка: переброс этого куба">🔄 ${x.left}</button>`;
   };
-  const shotHtml = (x) => corr
-    ? `<div class="wgrp${x.miss ? ' missed' : ''}"><div class="dhead">${x.name} · дист ${x.dist}</div><div class="drow">${dice(x).map((d) => `<div class="d">${correctionButton(x, d)}${dieImage(d, x.missIndex)}</div>`).join('')}</div></div>`
-    : `<div class="wgrp${x.miss ? ' missed' : ''}"><div class="dhead">${x.name}</div><div class="drow">${dice(x).map((d) => `<div class="d">${dieImage(d, x.missIndex)}</div>`).join('')}</div><div class="dres">${shotResult(x)}${x.turns ? ` · поворот до ${x.turns}×60°` : ''}</div></div>`;
+  const shotHtml = (x) => {
+    const roll = dice(x).map((d) => `<div class="d">${corr ? correctionButton(x, d) : ''}${dieImage(d, x.missIndex)}</div>`).join('');
+    const turn = !corr && x.turns ? `<div class="dsub">поворот до ${x.turns}×60°</div>` : '';
+    return `<div class="wgrp${x.miss ? ' missed' : ''}"><div class="dhead">${x.name}${corr ? ' · дист ' + x.dist : ''}</div><div class="weapon-roll"><div class="drow">${roll}</div><div class="dres">${shotResult(x)}</div></div>${turn}</div>`;
+  };
   const rawOf = (x) => (x.miss ? 0 : x.damage);
   const groupHtml = (sub, mem) => {                                    // a missile group: launchers, then the one cut chain of the whole group
     const ev = evCuts.find((e) => e.sub === sub), am = amsEv.find((e) => e.sub === sub);
@@ -124,7 +126,7 @@ export function renderDice() {
       const reroll = canRerollDamage ? `<button type="button" data-tc="reroll:${i}" title="TC: перебросить этот кубик" aria-label="Перебросить кубик ${i + 1}: ${FACE[f]}">🔄</button>` : '';
       return `<div class="d">${reroll}<img src="${img(DMG_IMG[f])}" alt="${FACE[f]}" title="${FACE[f]}"></div>`;
     });
-    h += `<div class="dsub">Кубы урона${canRerollDamage ? ' — TC: можно перебросить один кубик' : ''}</div><div class="drow sm">${row.join('')}</div>`;
+    h += `<div class="dsub">${canRerollDamage ? 'TC: переброс 1 урона' : 'Кубы урона'}</div><div class="drow sm">${row.join('')}</div>`;
   }
   // ---- the decision zone: always the last thing in the window
   h += '<div class="dzone">';
