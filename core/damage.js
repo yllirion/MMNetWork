@@ -117,9 +117,12 @@ function rollDetonation(rng, events, source, targetId) {
   return damage;
 }
 
-function detonationAfterCover(events, targetId, damage, cover, terrainArmor = 0) {
+function detonationAfterCover(events, targetId, damage, cover, terrainArmor = 0, mine) {
   const cut = Math.min(damage, cover + terrainArmor);
-  if (cut) events.push({ type: 'detonation_cover', targetId, cover, terrainArmor, cut });
+  if (mine && terrainArmor && cut === damage) {
+    const coverAbsorbed = Math.min(cover, damage);
+    events.push({ type: 'mine_survived', owner: mine.owner, targetId, bonusArmor: terrainArmor, absorbed: cut - coverAbsorbed, coverAbsorbed });
+  } else if (cut) events.push({ type: 'detonation_cover', targetId, cover, terrainArmor, cut });
   return damage - cut;
 }
 
@@ -141,7 +144,7 @@ export function destroyMech(s, rng, events, m, { detonate = true } = {}) {
     if (mine) {
       const id = mineTargetId(mine.id);
       const rolled = rollDetonation(rng, events, m, id);
-      if (detonationAfterCover(events, id, rolled, cover, terrainArmor) > 0) removeMine(s, events, mine, 'explosion');
+      if (detonationAfterCover(events, id, rolled, cover, terrainArmor, mine) > 0) removeMine(s, events, mine, 'explosion');
     }
     const t = mechAt(s, n);
     if (!t || t.status !== 'active') continue;

@@ -226,6 +226,8 @@ test('forest and cover 1 protect both a mine and a mech from a light mech explos
     const events = [];
     destroyMech(s, { int: n => face % n }, events, s.mechs.source);
     assert.equal(Object.keys(s.mines).length, through ? 0 : 1);
+    const survived = events.filter(e => e.type === 'mine_survived');
+    assert.deepEqual(survived, through ? [] : [{ type: 'mine_survived', owner: 2, targetId: 'mine:m1', bonusArmor: 1, absorbed: 1, coverAbsorbed: 1 }]);
     const armor = events.find(e => e.type === 'armor' && e.targetId === 'target');
     assert.equal(armor.bonusArmor, 1);
     assert.equal(armor.damage, through + 1);
@@ -252,6 +254,9 @@ test('mine terrain armor is shown in aim and absorbs damage once per volley', ()
       assert.ok(result.ok, result.error);
       const protection = result.events.find(e => e.type === 'volley_protection');
       assert.equal(protection.expected, through);
+      assert.deepEqual(result.events.filter(e => e.type === 'mine_survived'), through ? [] : [
+        { type: 'mine_survived', owner: 2, targetId: mine.id, bonusArmor: 1, absorbed: 1 },
+      ]);
       assert.equal(Boolean(result.state.mines.m1), through === 0);
     }
   }
@@ -279,6 +284,7 @@ test('MG against a forest mine: no class evade, but the forest stops every face'
     assert.ok(result.ok, result.error);
     const protection = result.events.find(e => e.type === 'volley_protection');
     assert.equal(protection.absorbed, face === 0 ? 0 : 1);
+    assert.equal(result.events.find(e => e.type === 'mine_survived').absorbed, protection.absorbed);
     assert.equal(protection.expected, 0);
     assert.ok(result.state.mines.m1);
   }

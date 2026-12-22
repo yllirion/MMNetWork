@@ -274,7 +274,13 @@ export function finishAttack(s, rng, events, act) {
   if (tgt.isForest) return;                                        // a forest only burns (above); damage goes nowhere
   if (tgt.isObject) totalDmg = Math.max(0, totalDmg - bonusArmor);
   if (tgt.isBuilding) { damageBuilding(s, events, tgt, totalDmg + totalUnb); return; }
-  if (tgt.isMine) { if (totalDmg + totalUnb > 0 && s.mines[tgt.mineId]) removeMine(s, events, s.mines[tgt.mineId], 'shot'); return; }   // any damage destroys a mine
+  if (tgt.isMine) {
+    const mine = s.mines[tgt.mineId];
+    if (!mine) return; // the shot may already have burned down its forest
+    if (totalDmg + totalUnb > 0) removeMine(s, events, mine, 'shot');
+    else if (bonusArmor) events.push({ type: 'mine_survived', owner: mine.owner, targetId: tgt.id, bonusArmor, absorbed: protection.absorbed });
+    return;
+  }
   if (tgt.status !== 'active') return;
   if (totalDmg > 0 || totalUnb > 0) {
     const rear = projection(tgt, atk.pos) === 'rear';
