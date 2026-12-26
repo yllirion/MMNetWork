@@ -22,12 +22,21 @@ export async function connect(handlers) {
 
   let room = q.get('room');
   if (!room) { room = rnd(6); q.set('room', room); history.replaceState(null, '', `${location.pathname}?${q}`); }
-  // sessionStorage: a reload keeps the seat, a second tab is a second player (handy for testing alone)
-  let token = null;
-  try { token = sessionStorage.getItem('mm.token'); if (!token) sessionStorage.setItem('mm.token', (token = rnd(24))); } catch (_) { token = rnd(24); }
+  // A personal return link carries the seat token in its fragment. Ordinary room links stay shareable.
+  const url = new URL(location.href);
+  const returned = new URLSearchParams(url.hash.slice(1)).get('seat');
+  url.hash = '';
+  const link = url.href;
+  let token = /^[A-Za-z0-9_-]{8,64}$/.test(returned ?? '') ? returned : null;
+  const key = 'mm.seat.' + room;
+  try {
+    token ??= sessionStorage.getItem(key) ?? rnd(24);
+    sessionStorage.setItem(key, token);
+    if (returned) history.replaceState(null, '', link);
+  } catch { token ??= rnd(24); }
 
   const socket = io();
-  const net = { room, seat: 0, online: false, players: [], link: location.href };
+  const net = { room, seat: 0, online: false, players: [], link, returnLink: link + '#seat=' + token };
   let revision, lastAim = 'null';
   function syncRevision(message) {
     revision = message.revision;
@@ -41,9 +50,9 @@ export async function connect(handlers) {
     socket.emit('aim', { revision, aim });
   };
   const ack = (cb) => (r) => cb?.(r ?? { ok: false, error: 'no answer' });
-  net.action = (a, cb) => socket.timeout(8000).emit('action', a, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
-  net.undo = (cb) => socket.timeout(8000).emit('undo', (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
-  net.newGame = (mapMode, cb) => socket.timeout(8000).emit('newGame', mapMode, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
+  net.action = (a, cb) => socket.timeout(8000).emit('action', { ...a, revision }, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
+  net.undo = (cb) => socket.timeout(8000).emit('undo', revision, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
+  net.newGame = (mapMode, cb) => socket.timeout(8000).emit('newGame', mapMode, revision, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
 
   socket.on('connect', () => {                 // also fires after every reconnect: the server sends the whole state again
     socket.emit('join', { room, token }, (r) => {

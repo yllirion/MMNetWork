@@ -6,6 +6,6 @@
   "description": "MetalMadness: rules core, Canvas client and a minimal Socket.IO server for two players",
   "scripts": { "start": "node server.js", "test": "node --test", "build": "node build.mjs" },
   "engines": { "node": ">=18" },
-  "dependencies": { "socket.io": "^4.8.1" },
+  "dependencies": { "libsql": "^0.5.29", "socket.io": "^4.8.1" },
   "devDependencies": { "esbuild": "^0.25.0", "socket.io-client": "^4.8.1" }
 }

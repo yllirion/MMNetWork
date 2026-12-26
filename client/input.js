@@ -43,7 +43,7 @@ export function onClick(e) {
       showSettings(false);
     }
     else if (d === 'undo') { if (ui.net) ui.net.undo((r) => { if (!r.ok) flash(r.error); }); else { ui.g.undo(); undoUi(); refresh(); } }
-    else if (d === 'link') copyLink();
+    else if (d === 'link' || d === 'returnLink') copyLink(d === 'returnLink');
     else if (d === 'jumpmode') { ui.jumpMode = !ui.jumpMode; ui.armed = []; ui.gaMode = false; refresh(); }
     else if (d === 'gamode') { ui.gaMode = !ui.gaMode; ui.armed = []; ui.ramMode = null; ui.jumpMode = false; ui.mineMode = null; ui.mineSel = null; refresh(); }
     else if (d.startsWith('ignore')) { const act = corrAction('ignoreEvade', { shot: +d.split(':')[1] }); if (act) send(act); }

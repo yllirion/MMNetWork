@@ -15,7 +15,7 @@ import { panel } from './panel.js';
 import { renderMech } from './mechcard.js';
 import { info, placeInfo } from './tooltip.js';
 import { hidePilots, showPilots, startWith } from './pilotpick.js';
-import { refresh } from './refresh.js';
+import { refresh, syncActivation } from './refresh.js';
 import { KEYS, canvasPt, cellAt, mechIn, onClick } from './input.js';
 import { applyHintAlpha, renderSettings, showLogWin, showSettings } from './windows.js';
 
@@ -25,6 +25,7 @@ for (const player of [1, 2]) $('vp' + player).insertAdjacentHTML('afterend', ' '
 connect({
   joined(m) {                                 // first join and every reconnect: take the whole state and rebuild the log
     resetUi(); ui.g = mirrorGame(m); ui.remoteAim = m.aim;
+    syncActivation(); // clear old selections before replay rebuilds the pending shot window
     m.log.forEach((x, i) => { try { applied(x.type, x.events, Math.max(0, m.undo - (m.log.length - 1 - i)), { replay: true }); } catch (e) { console.warn('log replay', e); } });
     if (!st().activation?.attack && !st().pending) ui.lastShot = null;
     refresh();

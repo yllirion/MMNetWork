@@ -12,9 +12,13 @@ import { renderMark } from './mark.js';
 import { renderFortress } from './fortress.js';
 import { renderWeather, syncLineMode } from './windows.js';
 
-export function refresh() {
+export function syncActivation() {
   const curAct = st().activation?.mechId ?? null;
   if (curAct !== ui.lastActId) { ui.lastActId = curAct; ui.gaMode = false; ui.mineMode = null; ui.mineSel = null; ui.lastShot = null; ui.diceMoved = false; ui.armed = []; ui.ramMode = null; ui.ramExtra = 0; ui.jumpMode = false; ui.conv = null; ui.sel.clear(); }   // a new activation starts with nothing selected
+}
+
+export function refresh() {
+  syncActivation();
   if (ui.conv && !convFits(CONVERSIONS[ui.conv], ui.sel.size)) ui.conv = null;
   const a = st().activation;
   if (ui.gaMode && !(a && a.phase === 'PLAY' && !a.attack && !st().pending && !a.gaUsed)) ui.gaMode = false;

@@ -68,5 +68,11 @@ export function netStatus() {
   const opp = !ui.net.online ? '<span class="p2">нет связи с сервером…</span>' : !ui.net.seat ? '' : other?.online ? 'соперник в сети' : other?.taken ? '<span class="p2">соперник отключился</span>' : 'ждём соперника — отправь ему ссылку';
   return ` · ${me}${opp ? ' · ' + opp : ''}`;
 }
-export async function copyLink() { try { await navigator.clipboard.writeText(location.href); flash('ссылка скопирована — отправь её сопернику'); } catch (_) { prompt('Ссылка на партию:', location.href); } }
+export async function copyLink(personal = false) {
+  const link = personal ? ui.net.returnLink : ui.net.link;
+  try {
+    await navigator.clipboard.writeText(link);
+    flash(personal ? 'Личная ссылка скопирована — сохрани её для возврата в игру' : 'ссылка скопирована — отправь её сопернику');
+  } catch { prompt(personal ? 'Личная ссылка для возврата:' : 'Ссылка на партию:', link); }
+}
 export function flash(msg) { ui.flashMsg = msg; clearTimeout(ui.flashTimer); ui.flashTimer = setTimeout(() => { ui.flashMsg = ''; panel(); }, 3500); panel(); }

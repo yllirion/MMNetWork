@@ -1,5 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import Database from 'libsql';
+import { RoomStore } from '../room-store.js';
 import { io } from 'socket.io-client';
 import { startServer } from '../server.js';
 import { apply } from '../core/engine.js';
@@ -11,7 +16,7 @@ const firstMech = (state) => Object.values(state.mechs).find((m) => m.owner === 
   && apply(state, { type: 'ACTIVATE', player: state.turn.player, mechId: m.id }).ok);
 
 test('two players share one room; the server owns turns, dice and undo', async () => {
-  const srv = await startServer({ port: 0 });
+  const srv = await startServer({ port: 0, dbPath: ':memory:' });
   const a = await client(srv.port), b = await client(srv.port), c = await client(srv.port);
   try {
     const ja = await emit(a, 'join', { room: 'r1', token: 'token-aaaaaaaa' });
@@ -103,7 +108,7 @@ test('two players share one room; the server owns turns, dice and undo', async (
 });
 
 test('static files: only client/ and core/ are served', async () => {
-  const srv = await startServer({ port: 0 });
+  const srv = await startServer({ port: 0, dbPath: ':memory:' });
   try {
     const get = (p) => fetch(`http://localhost:${srv.port}${p}`, { redirect: 'manual' });
     assert.equal((await get('/')).status, 302);
@@ -119,7 +124,7 @@ test('static files: only client/ and core/ are served', async () => {
 });
 
 test('a live aim is scoped to the acting seat and expires with the action or connection', async () => {
-  const srv = await startServer({ port: 0 });
+  const srv = await startServer({ port: 0, dbPath: ':memory:' });
   const a = await client(srv.port), b = await client(srv.port);
   try {
     const joined = await emit(a, 'join', { room: 'aim', token: 'aim-player-a' });
@@ -158,4 +163,45 @@ test('a live aim is scoped to the acting seat and expires with the action or con
     assert.equal(room.aim, null);
     assert.ok(room.revision > msg.revision);
   } finally { a.close(); b.close(); await srv.close(); }
+});
+
+test('undo and new game commit atomically, including when SQLite refuses a write', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'mm-save-'));
+  const dbPath = join(dir, 'rooms.sqlite');
+  const srv = await startServer({ port: 0, dbPath });
+  const viewer = new RoomStore(dbPath);
+  const db = new Database(dbPath);
+  const socket = await client(srv.port);
+  t.after(async () => {
+    socket.close(); db.close(); viewer.close(); await srv.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+  const id = 'save-test';
+  const joined = await emit(socket, 'join', { room: id, token: 'save-player' });
+  const activate = { type: 'ACTIVATE', mechId: firstMech(joined.state).id };
+  const initial = viewer.load(id);
+  const live = srv.rooms.get(id);
+  assert.ok((await emit(socket, 'action', activate)).ok);
+  const activated = viewer.load(id);
+  assert.equal(activated.game.history.length, 1);
+  assert.deepEqual(activated.game.history[0], initial.game.state);
+
+  db.exec("CREATE TRIGGER full_disk BEFORE UPDATE ON rooms BEGIN SELECT RAISE(ABORT, 'simulated save failure'); END");
+  for (const [event, args] of [['undo', [1]], ['newGame', ['random', 1]]]) {
+    assert.equal((await emit(socket, event, ...args)).ok, false);
+    assert.deepEqual(viewer.load(id), activated);
+    assert.equal(live.revision, 1);
+    assert.equal(live.game.state.activation.mechId, activate.mechId);
+    assert.equal(live.game.history.length, 1);
+  }
+  db.exec('DROP TRIGGER full_disk');
+  assert.ok((await emit(socket, 'undo', 1)).ok);
+  assert.deepEqual(viewer.load(id).game.state, initial.game.state);
+  assert.equal(viewer.load(id).log.length, 0);
+  assert.ok((await emit(socket, 'newGame', 'random', 2)).ok);
+  const reset = viewer.load(id);
+  assert.equal(reset.revision, 3);
+  assert.deepEqual(reset.seats, initial.seats);
+  assert.deepEqual(reset.game.state.map, live.game.state.map);
+  assert.deepEqual(reset.game.history, []);
 });

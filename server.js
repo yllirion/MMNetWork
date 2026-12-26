@@ -8,6 +8,7 @@ import { extname, join, dirname, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Server } from 'socket.io';
 import { targetOf } from './core/state.js';
+import { RoomStore } from './room-store.js';
 import { Game } from './core/game.js';
 import { newGameState } from './client/scenario.js';
 
@@ -27,11 +28,15 @@ export const publicState = (s) => ({
   ...(s.skills ? { skills: { ...s.skills, deck: s.skills.deck.map(() => 0) } } : {}),
 });
 
-function newRoom() {
-  return { game: new Game(newGameState()), revision: 0, aim: null, aimSocket: null, log: [], seats: {}, online: {}, touched: Date.now() };   // seats: seat → token, online: seat → socket count
+// apply() returns a new state. Only the undo array needs copying to stage an action before committing it.
+function stagedGame(game) {
+  const next = new Game(game.state);
+  next.history = [...game.history];
+  return next;
 }
 
-export function startServer({ port = 3000, host = undefined } = {}) {
+export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PATH ?? join(ROOT, 'data', 'rooms.sqlite') } = {}) {
+  const store = new RoomStore(dbPath);
   const rooms = new Map();
 
   const http = createServer(async (req, res) => {
@@ -49,29 +54,54 @@ export function startServer({ port = 3000, host = undefined } = {}) {
   const io = new Server(http);
 
   const snapshot = (room) => ({ revision: room.revision, state: publicState(room.game.state), undo: room.game.history.length, players: SEATS.map((s) => ({ seat: s, taken: !!room.seats[s], online: (room.online[s] ?? 0) > 0 })) });
-  function advanceRevision(room) {
-    room.revision++;
-    room.aim = null;
-    room.aimSocket = null;
-  }
   const presence = (id, room) => io.to(id).emit('presence', snapshot(room).players);
 
   io.on('connection', (socket) => {
     let roomId = null, room = null, seat = 0;
 
+    function commit(game, log, cb) {
+      const next = { game, log, seats: room.seats, revision: room.revision + 1 };
+      try { store.save(roomId, next); }
+      catch (err) {
+        console.error('Room save failed', roomId, err);
+        cb({ ok: false, error: 'Не удалось сохранить партию. Повторите действие.' });
+        return false;
+      }
+      Object.assign(room, next, { aim: null, aimSocket: null, touched: Date.now() });
+      cb({ ok: true });
+      return true;
+    }
+
+    function currentRevision(revision, cb) {
+      if (revision === undefined || revision === room.revision) return true; // legacy clients omit it
+      cb({ ok: false, error: 'Партия уже изменилась. Действие устарело.' });
+      return false;
+    }
+
     socket.on('join', (msg, cb) => {
       if (typeof cb !== 'function') return;
       if (room) return cb({ ok: false, error: 'already joined' });
       const id = msg?.room, token = msg?.token;
-      if (!ROOM_RE.test(id ?? '') || !TOKEN_RE.test(token ?? '')) return cb({ ok: false, error: 'bad room or token' });
-      if (!rooms.has(id)) rooms.set(id, newRoom());
-      roomId = id; room = rooms.get(id);
-      // a returning player gets the old seat back; a newcomer takes a free seat, or the seat of a player who has left
-      seat = SEATS.find((s) => room.seats[s] === token)
-        ?? SEATS.find((s) => !room.seats[s])
-        ?? SEATS.find((s) => !(room.online[s] > 0))
-        ?? 0;                                            // 0 = spectator
-      if (seat) { room.seats[seat] = token; room.online[seat] = (room.online[seat] ?? 0) + 1; }
+      if (typeof id !== 'string' || typeof token !== 'string' || !ROOM_RE.test(id) || !TOKEN_RE.test(token)) return cb({ ok: false, error: 'bad room or token' });
+      try {
+        const next = rooms.get(id) ?? {
+          ...(store.load(id) ?? { game: new Game(newGameState()), revision: 0, log: [], seats: {} }),
+          online: {}, aim: null, aimSocket: null,
+        };
+        seat = SEATS.find(s => next.seats[s] === token) ?? SEATS.find(s => !next.seats[s]) ?? 0;
+        if (seat && !next.seats[seat]) {
+          const seats = { ...next.seats, [seat]: token };
+          store.save(id, { ...next, seats });
+          next.seats = seats;
+        }
+        room = next;
+        roomId = id;
+        rooms.set(id, room);
+      } catch (err) {
+        console.error('Room open failed', id, err);
+        return cb({ ok: false, error: 'Не удалось открыть сохранение комнаты.' });
+      }
+      if (seat) room.online[seat] = (room.online[seat] ?? 0) + 1;
       room.touched = Date.now();
       socket.join(id);
       cb({ ok: true, seat, aim: room.aim, log: room.log, ...snapshot(room) });
@@ -106,35 +136,38 @@ export function startServer({ port = 3000, host = undefined } = {}) {
       if (!room) return cb({ ok: false, error: 'not in a room' });
       if (!seat) return cb({ ok: false, error: 'spectators cannot act' });
       if (!a || typeof a !== 'object' || typeof a.type !== 'string') return cb({ ok: false, error: 'bad action' });
+      if (!currentRevision(a.revision, cb)) return;
+      const game = stagedGame(room.game);
       let r;
-      try { r = room.game.dispatch({ ...a, player: seat }); }      // the seat comes from the connection, never from the message
+      try { r = game.dispatch({ ...a, player: seat }); }      // the seat comes from the connection, never from the message
       catch (e) { console.error('action failed', a, e); return cb({ ok: false, error: 'bad action' }); }
       if (!r.ok) return cb({ ok: false, error: r.error });
-      room.touched = Date.now();
-      advanceRevision(room);
-      room.log.push({ type: a.type, by: seat, events: r.events });
-      if (room.log.length > LOG_LIMIT) room.log.splice(0, room.log.length - LOG_LIMIT);
-      cb({ ok: true });
+      const log = room.log.concat({ type: a.type, by: seat, events: r.events }).slice(-LOG_LIMIT);
+      if (!commit(game, log, cb)) return;
       io.to(roomId).emit('update', { type: a.type, by: seat, events: r.events, ...snapshot(room) });
     });
 
     // Undo follows the hot-seat rule (Game): back to the last action that rolled dice; only the player whose turn it is may undo.
-    socket.on('undo', (cb) => {
+    socket.on('undo', (revision, cb) => {
+      if (typeof revision === 'function') { cb = revision; revision = undefined; }
       if (typeof cb !== 'function') return;
       const s = room?.game.state;
       if (!room || !seat) return cb({ ok: false, error: 'not a player' });
+      if (!currentRevision(revision, cb)) return;
       if (!room.game.canUndo() || s.pending || s.turn.player !== seat) return cb({ ok: false, error: 'nothing to undo' });
-      advanceRevision(room);
-      room.game.undo(); room.log.pop(); room.touched = Date.now();
-      cb({ ok: true });
+      const game = stagedGame(room.game);
+      game.undo();
+      if (!commit(game, room.log.slice(0, -1), cb)) return;
       io.to(roomId).emit('undone', { by: seat, ...snapshot(room) });
     });
 
-    socket.on('newGame', (mapMode, cb) => {
+    socket.on('newGame', (mapMode, revision, cb) => {
       // Clients predating the map selector send only the acknowledgement callback.
+      if (typeof revision === 'function') { cb = revision; revision = undefined; }
       if (typeof mapMode === 'function') { cb = mapMode; mapMode = 'standard'; }
       if (typeof cb !== 'function') return;
       if (!room || !seat) return cb({ ok: false, error: 'not a player' });
+      if (!currentRevision(revision, cb)) return;
       if (mapMode !== 'standard' && mapMode !== 'random') return cb({ ok: false, error: 'unknown map mode' });
       let game;
       try { game = new Game(newGameState(undefined, mapMode, room.game.state.lineMode)); }
@@ -142,9 +175,7 @@ export function startServer({ port = 3000, host = undefined } = {}) {
         console.error('New game creation failed', err);
         return cb({ ok: false, error: 'Не удалось создать карту' });
       }
-      advanceRevision(room);
-      room.game = game; room.log = []; room.touched = Date.now();
-      cb({ ok: true });
+      if (!commit(game, [], cb)) return;
       io.to(roomId).emit('reset', { by: seat, ...snapshot(room) });
     });
 
@@ -160,14 +191,14 @@ export function startServer({ port = 3000, host = undefined } = {}) {
     });
   });
 
-  const sweep = setInterval(() => {                      // forget rooms nobody has touched for a long time
-    for (const [id, r] of rooms) if (Date.now() - r.touched > ROOM_TTL && !SEATS.some((s) => r.online[s] > 0)) rooms.delete(id);
+  const sweep = setInterval(() => {                      // evict idle rooms from RAM; the SQLite snapshot remains
+    for (const [id, r] of rooms) if (Date.now() - r.touched > ROOM_TTL && !io.sockets.adapter.rooms.has(id)) rooms.delete(id);
   }, 10 * 60 * 1000);
   sweep.unref();
 
   return new Promise((resolve) => http.listen(port, host, () => resolve({
     port: http.address().port, rooms,
-    close: () => new Promise((done) => { clearInterval(sweep); io.close(() => done()); }),
+    close: () => new Promise((done) => { clearInterval(sweep); io.close(() => { store.close(); done(); }); }),
   })));
 }
 
