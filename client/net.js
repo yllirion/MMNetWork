@@ -35,6 +35,13 @@ export async function connect(handlers) {
     if (returned) history.replaceState(null, '', link);
   } catch { token ??= rnd(24); }
 
+  // Remember confirmed seats per room and per player. Separate keys let two test tabs keep both places.
+  function rememberedTokens() {
+    try { return [1, 2].map(seat => localStorage.getItem(key + '.' + seat)).filter(Boolean); }
+    catch { return []; }
+  }
+
+  let remembered = returned ? [] : rememberedTokens();
   const socket = io();
   const net = { room, seat: 0, online: false, players: [], link, returnLink: link + '#seat=' + token };
   let revision, lastAim = 'null';
@@ -55,9 +62,16 @@ export async function connect(handlers) {
   net.newGame = (mapMode, cb) => socket.timeout(8000).emit('newGame', mapMode, revision, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
 
   socket.on('connect', () => {                 // also fires after every reconnect: the server sends the whole state again
-    socket.emit('join', { room, token }, (r) => {
+    socket.emit('join', { room, token, remembered }, (r) => {
       if (!r?.ok) { handlers.status?.(false, r?.error); return; }
       net.seat = r.seat; net.online = true; net.players = r.players;
+      remembered = []; // subsequent reconnects use this tab's own identity
+      if (r.seat) {
+        token = r.token ?? token;
+        net.returnLink = link + '#seat=' + token;
+        try { sessionStorage.setItem(key, token); } catch {}
+        try { localStorage.setItem(key + '.' + r.seat, token); } catch {}
+      }
       syncRevision(r);
       handlers.joined(r);
     });

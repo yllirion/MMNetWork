@@ -46,10 +46,10 @@ test('two seats resume the same weapon and armor rolls across process crashes', 
     const [line] = await once(child.stdout, 'data');
     port = Number(new URL(String(line).trim().split(' ').pop()).port);
   }
-  async function enter(token, seat) {
+  async function enter(token, seat, remembered = []) {
     const socket = io('http://127.0.0.1:' + port, { transports: ['websocket'], reconnection: false });
     clients.push(socket);
-    const joined = await socket.timeout(3000).emitWithAck('join', { room: id, token });
+    const joined = await socket.timeout(3000).emitWithAck('join', { room: id, token, remembered });
     assert.equal(joined.seat, seat);
     return { socket, joined };
   }
@@ -76,8 +76,11 @@ test('two seats resume the same weapon and armor rolls across process crashes', 
   await stop();
   await start();
   await enter('duel-spectator', 0); // even with both players offline, the seats are reserved
-  let defender = await enter('duel-defender', 2);
-  attacker = await enter('duel-attacker', 1);
+  // Ordinary room URL in two fresh tabs: only the per-browser tokens survived.
+  let defender = await enter('fresh-tab-red', 2, ['duel-defender']);
+  attacker = await enter('fresh-tab-blue', 1, ['duel-attacker']);
+  assert.equal(defender.joined.token, 'duel-defender');
+  assert.equal(attacker.joined.token, 'duel-attacker');
   for (const { joined } of [attacker, defender]) {
     assert.deepEqual(joined.state, fired.state);
     assert.equal(joined.revision, fired.revision);

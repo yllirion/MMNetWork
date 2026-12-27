@@ -88,7 +88,13 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
           ...(store.load(id) ?? { game: new Game(newGameState()), revision: 0, log: [], seats: {} }),
           online: {}, aim: null, aimSocket: null,
         };
-        seat = SEATS.find(s => next.seats[s] === token) ?? SEATS.find(s => !next.seats[s]) ?? 0;
+        // A tab or explicit return link has priority. A fresh tab can reclaim a remembered offline seat.
+        const remembered = Array.isArray(msg.remembered) ? msg.remembered.slice(0, SEATS.length) : [];
+        const known = SEATS.filter(s => next.seats[s] && remembered.includes(next.seats[s]));
+        seat = SEATS.find(s => next.seats[s] === token)
+          ?? known.find(s => !next.online[s])
+          ?? SEATS.find(s => !next.seats[s])
+          ?? (known.length === 1 ? known[0] : 0);
         if (seat && !next.seats[seat]) {
           const seats = { ...next.seats, [seat]: token };
           store.save(id, { ...next, seats });
@@ -104,7 +110,7 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
       if (seat) room.online[seat] = (room.online[seat] ?? 0) + 1;
       room.touched = Date.now();
       socket.join(id);
-      cb({ ok: true, seat, aim: room.aim, log: room.log, ...snapshot(room) });
+      cb({ ok: true, seat, ...(seat && { token: room.seats[seat] }), aim: room.aim, log: room.log, ...snapshot(room) });
       presence(id, room);
     });
 
