@@ -9,6 +9,7 @@ import { fireSw } from './tooltip.js';
 export function renderSettings() {
   $('settings').innerHTML = `<h4>Настройки <button id="setClose" title="Закрыть">✕</button></h4>
     <label>Карта для новой игры <select id="nextMap"><option value="standard">Стандартная карта</option><option value="random"${ui.nextMap === 'random' ? ' selected' : ''}>Случайная карта</option></select></label><br>
+    <label><input id="nextDeployment" type="checkbox" ${ui.nextMap === 'random' ? 'checked disabled' : ui.nextDeployment ? 'checked' : ''}> Расстановка мехов перед боем</label><br>
     <button data-do="new">Новая игра</button>${ui.net ? ' <button data-do="link" title="Скопировать ссылку на эту партию для соперника">🔗 Ссылка на партию</button> <a href="./rooms.html">Сохранённые комнаты</a>' : ''}
     ${ui.net?.seat ? '<button data-do="returnLink" title="Сохрани для себя, чтобы вернуться на своё место из другой вкладки или с другого устройства">Личная ссылка для возврата</button>' : ''}
     <div class="sec"><label>Линия огня <select id="lineMode"><option value="legacy">Старый алгоритм</option><option value="priority">Новый алгоритм</option></select></label></div>
@@ -126,6 +127,7 @@ function showWeatherScene(round, id) {
 
 export function renderWeather() {
   const s = st(), id = s.weather?.current ?? 'normal', w = WEATHER[id], left = s.weather?.fixed ? '' : ` · в колоде ${s.weather.deck.length}`;
+  if (s.deployment) { showWeatherScene(0, null); return; }
   showWeatherScene(s.round, id);
   const html = `<b>☁ ${esc(w.name)}</b> ${WEATHER_FX[id]()}`;
   const el = $('weather'); if (el.innerHTML !== html) el.innerHTML = html;

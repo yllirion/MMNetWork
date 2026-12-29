@@ -1,3 +1,4 @@
+import { confirmPlacement, draftPlacement, rosterClick } from './deployment.js';
 // Entry point: the modules are imported first, then the bootstrap below wires the DOM events, the network session and the first render.
 import { apply } from '../core/engine.js';
 import { key } from '../core/hex.js';
@@ -49,6 +50,8 @@ $('markTargets').addEventListener('click', e => {
   const button = e.target.closest('button');
   if (button && myInput()) send({ type: 'RESOLVE_DECISION', choice: button.value });
 });
+$('roster').addEventListener('click', rosterClick);
+$('confirmPlacement').addEventListener('click', confirmPlacement);
 $('fortress').addEventListener('click', onClick);
 $('panel').addEventListener('click', onClick); $('dice').addEventListener('click', onClick);
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.chosenMech) { ui.chosenMech = null; hidePilots(); refresh(); } });
@@ -60,7 +63,8 @@ $('logClose').addEventListener('click', () => { ui.showLog = false; saveInput();
 $('settings').addEventListener('click', (e) => { if (e.target.id === 'setClose') showSettings(false); else onClick(e); });
 $('settings').addEventListener('input', (e) => {
   if (e.target.id === 'lineMode') send({ type: 'SET_LINE_MODE', mode: e.target.value });
-  if (e.target.id === 'nextMap') ui.nextMap = e.target.value;
+  if (e.target.id === 'nextMap') { ui.nextMap = e.target.value; renderSettings(); }
+  if (e.target.id === 'nextDeployment') ui.nextDeployment = e.target.checked;
   if (e.target.id === 'deadSlider') { ui.dead = +e.target.value / 100; saveInput(); renderSettings(); draw(); }
   if (e.target.id === 'hintSlider') { ui.hintAlpha = +e.target.value; saveInput(); applyHintAlpha(); $('hintVal').textContent = ui.hintAlpha + '%'; }
 });
@@ -91,6 +95,7 @@ window.addEventListener('mouseup', (e) => {                       // releasing t
 window.addEventListener('blur', () => { if (ui.rmb) { ui.rmb = false; refresh(); } });
 const onMineHandle = (mn, pt) => { const h = mineHandle(mn); return Math.hypot(pt.x - h.x, pt.y - h.y) <= h.r * 1.25; };
 cv.addEventListener('click', (e) => {
+  if (st().deployment) { draftPlacement(cellAt(e)); return; }
   const bt = btnAt(canvasPt(e)); if (bt) { ui.hoverBtn = null; cv.style.cursor = ''; cv.title = ''; send({ type: bt.id === 'roll' ? 'ROLL_PILOT' : 'EMERGENCY_SHUTDOWN' }); return; }
   const c = cellAt(e); if (!c || st().pending || st().winner !== null) return; const m = mechIn(c), a = st().activation;
   if (!a) { ui.chosenMech = m && canStart(m) && myInput() ? m.id : null; refresh(); if (ui.chosenMech) { if (pilotsInHand(st(), st().turn.player).length) showPilots(); else startWith(null); } else hidePilots(); return; }   // pick the mech → pilot cards right on its token

@@ -1,3 +1,4 @@
+import { beginDeployment, chooseDeploymentSide, deployMech } from './deployment.js';
 import { ccSources, correctionsLeft, finishAttack, startAttack, volleyPath, validateAttack, volleyProtection } from './attack.js';
 import { CLASSES } from './data/classes.js';
 import { ENERGY_DIE, PILOT_FACES, weaponFace } from './data/dice.js';
@@ -21,20 +22,29 @@ import { WEAPONS } from './data/weapons.js';
 export { Game } from './game.js';
 
 // ---------------------------------------------------------------- setup
-export function createGame({ seed = 1, map = {}, mechs = [], mines = [], pilots = null, lineMode = 'legacy', weather = 'deck' } = {}) {   // weather: 'deck' or a fixed weather id
+export function createGame({ deployment = false, seed = 1, map = {}, mechs = [], mines = [], pilots = null, lineMode = 'legacy', weather = 'deck' } = {}) {   // weather: 'deck' or a fixed weather id
   const s = { seed, lineMode, rngState: seed >>> 0, map: createMap(map), mechs: {}, mines: {}, nextMine: 1, players: [], round: 1, turn: null, activation: null, pending: null, winner: null };
   for (const spec of mechs) {
     const m = makeMech(spec);
-    const why = cannotOccupy(s, m, m.pos);
+    const why = !deployment && cannotOccupy(s, m, m.pos);
     if (why) throw new Error(`cannot place ${m.id}: ${why}`);
-    if (mechAt(s, m.pos)) throw new Error(`cannot place ${m.id}: hex is occupied`);
+    if (!deployment && mechAt(s, m.pos)) throw new Error(`cannot place ${m.id}: hex is occupied`);
     s.mechs[m.id] = m;
   }
   for (const mn of mines) newMine(s, mn.owner, mn.pos).activated = false;      // scenario mines start ready
   s.players = [...new Set(mechs.map((m) => m.owner))].sort((a, b) => a - b);
   s.stars = Object.fromEntries(s.players.map((p) => [p, 0]));
   s.hands = Object.fromEntries(s.players.map((p) => [p, []]));      // bought skill cards
-  { const rng = makeRng(s.rngState); s.skills = initSkills(rng); initPilots(s, rng, pilots); s.weather = weather === 'deck' ? initWeather(rng) : { fixed: true, deck: [], discard: [], current: weather, card: null }; startRound(s); weatherRoundStart(s, rng, []); s.rngState = rng.state(); }
+  const rng = makeRng(s.rngState);
+  s.skills = initSkills(rng);
+  initPilots(s, rng, pilots);
+  s.weather = weather === 'deck' ? initWeather(rng) : { fixed: true, deck: [], discard: [], current: weather, card: null };
+  if (deployment) beginDeployment(s, rng);
+  else {
+    startRound(s);
+    weatherRoundStart(s, rng, []);
+  }
+  s.rngState = rng.state();
   return s;
 }
 
@@ -616,6 +626,7 @@ function setLineMode({ s, a }) {
 }
 const HANDLERS = {
   SET_LINE_MODE: setLineMode,
+  CHOOSE_DEPLOYMENT_SIDE: chooseDeploymentSide, DEPLOY_MECH: deployMech,
   ACTIVATE: activateThen, ROLL_PILOT: rollPilot, DISCARD_DICE: discardDice, EMERGENCY_SHUTDOWN: emergencyShutdown,
   CONVERT: convert, COMMIT_MOVE: commitMove, MOVE_STEP: moveStep, TURN: turnInPlace, VIRTUAL_EVADE: virtualEvadeMove,
   USE_GA: useGa, BUY_SKILL: buySkill, REPAIR_FORTRESS: repairWithFortress, SELECT_SHOT_SKILL: selectShotSkill, PLACE_MINE: placeMine, MOVE_MINE: moveMine, JUMP: jump, RAM: ram, USE_MASC: useMasc, MASS_ACTIVATE: massActivate, FIRE: fire, RESOLVE_DECISION: resolveDecision, END_ACTIVATION: endActivation, CORRECT: correct, RESOLVE_ATTACK: resolveAttackAction,
@@ -626,6 +637,9 @@ export function apply(state, action) {
   const s = structuredClone(state), rng = makeRng(s.rngState), events = [];
   try {
     const h = HANDLERS[action.type] ?? fail(`unknown action ${action.type}`);
+    const placing = h === chooseDeploymentSide || h === deployMech;
+    if (placing !== !!s.deployment && h !== HANDLERS.SET_LINE_MODE) fail('Действие недоступно в этой фазе');
+    if (placing && action.player !== s.turn.player) fail('Сейчас ход другого игрока');
     if (s.winner !== null) fail('game is over');
     if (s.pending && action.type !== 'RESOLVE_DECISION') fail('a decision is pending');
     if (s.activation?.attack && !s.pending && !['CORRECT', 'RESOLVE_ATTACK', 'SELECT_SHOT_SKILL', 'BUY_SKILL', 'REPAIR_FORTRESS'].includes(action.type)) fail('finish the current attack first');
@@ -641,7 +655,7 @@ export function apply(state, action) {
         events.push({ type: 'decision_required', player: q.player, kind: 'turn_target', turns: q.turns });
       }
     }
-    checkWinner(s, events);
+    if (!s.deployment) checkWinner(s, events);
     s.rngState = rng.state();
     return { ok: true, state: s, events, usedRng: s.rngState !== state.rngState };
   } catch (e) {

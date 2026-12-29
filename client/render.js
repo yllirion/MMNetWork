@@ -1,3 +1,4 @@
+import { inDeploymentZone } from '../core/deployment.js';
 // Canvas drawing: hexes, tokens, markers, previews, the roll / shutdown buttons on the token.
 import { WEAPONS } from '../core/data/weapons.js';
 import { blindMax } from '../core/attack.js';
@@ -88,6 +89,22 @@ export function draw() {
   const act = s.activation && s.mechs[s.activation.mechId];
   const mp = movePreview(), pv = mp && !mp.bad && mp.type !== 'arm' && mp.g !== null && mp.g !== undefined ? mp : null;   // where the mech would stand / look
   drawTerrain(s.map);
+  if (s.deployment) {
+    const draft = ui.placement, side = s.deployment.sides?.[s.turn.player];
+    if (side) for (const cell of Object.values(s.map.cells)) {
+      if (!inDeploymentZone(s.map, cell, side)) continue;
+      hexPath(pix(cell));
+      ctx.fillStyle = draft?.cells.has(key(cell)) ? 'rgba(40,196,92,.48)' :
+        s.turn.player === 1 ? 'rgba(60,140,255,.16)' : 'rgba(226,85,85,.16)';
+      ctx.fill();
+    }
+    for (const mech of Object.values(s.mechs)) drawMech(mech, null);
+    if (draft?.pos) {
+      const mech = { ...s.deployment.reserve[draft.id], pos: draft.pos, facing: draft.facing };
+      drawMech(mech, mech);
+    }
+    return;
+  }
   if (act) {                      // Outline the firing arc from the active mech or its preview position.
     const rp = pv ? { pos: pv.h, facing: pv.g, arcCard: act.arcCard } : act;
     const maxRange = s.activation.rangeShift === 1 && act.weapons.some(w => WEAPONS[w.type].sub === 'lrm') ? 10 : 9;

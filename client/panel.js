@@ -1,3 +1,4 @@
+import { renderDeployment } from './deployment.js';
 // The side panel (actions of the activation) and the skills track.
 import { correctionsLeft, volleyDamage } from '../core/attack.js';
 import { CLASSES } from '../core/data/classes.js';
@@ -50,6 +51,10 @@ export function renderSkills(s) {
 }
 export function panel() {
   const s = st(), a = s.activation, p = s.pending, m = a && s.mechs[a.mechId];
+  $('app').classList.toggle('deploying', !!s.deployment);
+  if (s.deployment) { renderDeployment(); return; }
+  $('confirmPlacement').hidden = true;
+  ui.placement = null;
   let h = (ui.flashMsg ? `<div class="box flash">✖ ${esc(ui.flashMsg)}</div>` : '') + '<div class="box">';
   renderSkills(s);
   for (const player of s.players) $('vp' + player).textContent = victoryPoints(s, player);

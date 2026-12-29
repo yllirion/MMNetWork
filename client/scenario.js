@@ -2,6 +2,7 @@
 import { createGame } from '../core/engine.js';
 import { offsetToAxial as ax } from '../core/hex.js';
 import { mechFromBuild } from '../core/data/slots.js';
+import { canDeployBothSides } from '../core/deployment.js';
 import { getMap } from '../core/mapGenerator.js';
 import { makeRng } from '../core/rng.js';
 import { BUILDS } from './builds.js';
@@ -23,33 +24,38 @@ const terrainTypes = {
 };
 const coverSizes = { '🅛': 1, '🅜': 2, '🅗': 3, '🅐': 4 };
 
-function randomBoard(seed, spawns) {
+function randomBoard(seed) {
   const { width, height, map } = getMap(makeRng(seed).next);
   const terrain = [];
   for (const hex of map) {
     if (hex.x >= width - (hex.y & 1)) continue;
-    const spawn = spawns.has(hex.x + ',' + hex.y);
-    const type = spawn ? 'plain' : terrainTypes[hex.type?.name] ?? 'plain';
-    const cover = spawn ? 0 : coverSizes[hex.environmentalObj] ?? 0;
+    const type = terrainTypes[hex.type?.name] ?? 'plain';
+    const cover = coverSizes[hex.environmentalObj] ?? 0;
     if (type !== 'plain' || cover || hex.inConquestArea || hex.conquestPoint)
       terrain.push({ col: hex.x, row: hex.y, type, cover, inConquestArea: hex.inConquestArea, conquestPoint: hex.conquestPoint });
   }
   return { width, height, terrain };
 }
 
-export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standard', lineMode = 'legacy') => {
-  const spawns = new Set();
+export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standard', lineMode = 'legacy', deployment = false) => {
   const mechs = [];
   for (const t of TEAMS) t.picks.forEach(([file, col, row], i) => {
     const b = BUILDS[file], c = t.owner === 1 ? col : mirror(col, row);
     const { spec, unknown } = mechFromBuild(b, { id: t.id + (i + 1), owner: t.owner, pos: ax(c, row), facing: t.owner === 1 ? 0 : 3 });
     spec.name = `${b.mechClass} ${spec.armorClass}/${spec.speed} · И${t.owner}`;
     if (unknown.length) console.warn('unknown slots', file, unknown);
-    spawns.add(c + ',' + row);
     mechs.push(spec);
   });
-  const map = mapMode === 'random' ? randomBoard(seed, spawns) : { terrain };
-  const init = createGame({ seed, map, mechs, lineMode });
-  init.holdAttack = true;                    // the shot window always waits for "finish the shot" (draggable), even with nothing to correct
-  return init;
+  const random = mapMode === 'random';
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const map = random ? randomBoard(seed + attempt) : { terrain };
+    const init = createGame({ seed, map, mechs, lineMode, deployment: random || deployment });
+    if (init.deployment && !canDeployBothSides(init)) {
+      if (random) continue;
+      break;
+    }
+    init.holdAttack = true;
+    return init;
+  }
+  throw new Error('Недостаточно доступных гексов для расстановки');
 };

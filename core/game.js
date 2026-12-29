@@ -2,7 +2,7 @@ import { apply } from './engine.js';
 
 // Thin wrapper with undo. Undo is allowed only until an "event that rolls dice" (anything that used the RNG)
 // or a barrier action; history is cleared at that point.
-const BARRIERS = new Set(['END_ACTIVATION', 'RESOLVE_DECISION', 'ROLL_PILOT', 'EMERGENCY_SHUTDOWN']);
+const BARRIERS = new Set(['CHOOSE_DEPLOYMENT_SIDE', 'DEPLOY_MECH', 'END_ACTIVATION', 'RESOLVE_DECISION', 'ROLL_PILOT', 'EMERGENCY_SHUTDOWN']);
 export class Game {
   constructor(state) { this.state = state; this.history = []; }
   dispatch(action) {

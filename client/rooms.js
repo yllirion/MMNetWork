@@ -16,7 +16,7 @@ function display(rooms) {
     title.textContent = 'Комната ' + room.id;
     const details = document.createElement('span');
     const turn = room.winner === null ? 'ходит И' + room.player : room.winner ? 'победа И' + room.winner : 'ничья';
-    details.textContent = 'Раунд ' + room.round + ' · ' + turn;
+    details.textContent = (room.round === 0 ? 'Расстановка' : 'Раунд ' + room.round) + ' · ' + turn;
     info.append(title, details);
     a.append(info);
     if (room.savedAt) {

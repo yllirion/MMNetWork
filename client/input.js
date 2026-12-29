@@ -33,9 +33,9 @@ export function onClick(e) {
     const d = t.dataset.do;
     if (d === 'closeres') { ui.lastShot = null; refresh(); return; }
     if (d === 'new') {
-      if (ui.net) ui.net.newGame(ui.nextMap, (r) => { if (!r.ok) flash(r.error); });
+      if (ui.net) ui.net.newGame({ mapMode: ui.nextMap, deployment: ui.nextDeployment }, (r) => { if (!r.ok) flash(r.error); });
       else {
-        try { ui.g = newGame(ui.nextMap, st().lineMode); }
+        try { ui.g = newGame(ui.nextMap, st().lineMode, ui.nextDeployment); }
         catch (err) { console.error(err); flash('Не удалось создать карту'); return; }
         resetUi();
         refresh();

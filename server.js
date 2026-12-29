@@ -189,9 +189,11 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
       if (typeof cb !== 'function') return;
       if (!room || !seat) return cb({ ok: false, error: 'not a player' });
       if (!currentRevision(revision, cb)) return;
+      const deployment = mapMode?.deployment === true;
+      if (typeof mapMode === 'object') mapMode = mapMode?.mapMode;
       if (mapMode !== 'standard' && mapMode !== 'random') return cb({ ok: false, error: 'unknown map mode' });
       let game;
-      try { game = new Game(newGameState(undefined, mapMode, room.game.state.lineMode)); }
+      try { game = new Game(newGameState(undefined, mapMode, room.game.state.lineMode, deployment)); }
       catch (err) {
         console.error('New game creation failed', err);
         return cb({ ok: false, error: 'Не удалось создать карту' });
