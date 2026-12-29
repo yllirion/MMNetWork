@@ -47,6 +47,10 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
       // URL paths always use '/': posix.normalize keeps them that way on Windows too (plain normalize turns them into '\\')
       const p = posix.normalize(decodeURIComponent(url.pathname));
       if (p.includes('..') || p.includes('\\') || p.includes('\0') || !STATIC.some((d) => p.startsWith(d))) throw new Error('forbidden');
+      if ((p === '/client/' || p === '/client/index.html') && !url.searchParams.get('room') && !url.searchParams.has('local')) {
+        res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-cache' }).end(await readFile(join(ROOT, 'client/rooms.html')));
+        return;
+      }
       const f = join(ROOT, ...(p.endsWith('/') ? p + 'index.html' : p).split('/'));
       res.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(await readFile(f));
     } catch { res.writeHead(404).end('not found'); }
@@ -77,6 +81,17 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
       cb({ ok: false, error: 'Партия уже изменилась. Действие устарело.' });
       return false;
     }
+
+    socket.on('listRooms', (claims, cb) => {
+      if (typeof cb !== 'function') return;
+      if (!Array.isArray(claims) || !claims.every(c => typeof c?.id === 'string' && ROOM_RE.test(c.id)
+        && typeof c.token === 'string' && TOKEN_RE.test(c.token))) return cb({ ok: false, error: 'Некорректный запрос комнат' });
+      try { cb({ ok: true, rooms: store.list(claims) }); }
+      catch (err) {
+        console.error('Room list failed', err);
+        cb({ ok: false, error: 'Не удалось загрузить комнаты.' });
+      }
+    });
 
     socket.on('join', (msg, cb) => {
       if (typeof cb !== 'function') return;

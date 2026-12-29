@@ -75,7 +75,16 @@ test('two seats resume the same weapon and armor rolls across process crashes', 
   assert.ok(fired.state.activation.attack.shots[0].rolls.ballistic.length);
   await stop();
   await start();
-  await enter('duel-spectator', 0); // even with both players offline, the seats are reserved
+  const lobby = io('http://127.0.0.1:' + port, { transports: ['websocket'], reconnection: false });
+  clients.push(lobby);
+  const list = claims => lobby.timeout(3000).emitWithAck('listRooms', claims);
+  assert.deepEqual(await list([{ id, token: 'duel-spectator' }]), { ok: true, rooms: [] });
+  const savedRooms = await list([{ id, token: 'duel-defender' }, { id, token: 'duel-attacker' }]);
+  assert.equal(savedRooms.rooms.length, 1);
+  const [summary] = savedRooms.rooms;
+  assert.ok(summary.savedAt > 0);
+  assert.deepEqual(summary, { id, round: fired.state.round, player: 1, winner: null, savedAt: summary.savedAt });
+  await enter('duel-spectator', 0); // listing did not occupy a seat
   // Ordinary room URL in two fresh tabs: only the per-browser tokens survived.
   let defender = await enter('fresh-tab-red', 2, ['duel-defender']);
   attacker = await enter('fresh-tab-blue', 1, ['duel-attacker']);

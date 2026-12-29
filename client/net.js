@@ -1,6 +1,6 @@
 // Network layer of the client. When the page is served by server.js, Socket.IO is available and the game
 // runs in a room; otherwise (file://, the single-file build, ?local) connect() resolves to null and the client stays hot-seat.
-const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+export const randomId = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 
 function loadIo() {
   return new Promise((resolve) => {
@@ -21,7 +21,7 @@ export async function connect(handlers) {
   if (!io) return null;
 
   let room = q.get('room');
-  if (!room) { room = rnd(6); q.set('room', room); history.replaceState(null, '', `${location.pathname}?${q}`); }
+  if (!room) { room = randomId(6); q.set('room', room); history.replaceState(null, '', `${location.pathname}?${q}`); }
   // A personal return link carries the seat token in its fragment. Ordinary room links stay shareable.
   const url = new URL(location.href);
   const returned = new URLSearchParams(url.hash.slice(1)).get('seat');
@@ -30,10 +30,10 @@ export async function connect(handlers) {
   let token = /^[A-Za-z0-9_-]{8,64}$/.test(returned ?? '') ? returned : null;
   const key = 'mm.seat.' + room;
   try {
-    token ??= sessionStorage.getItem(key) ?? rnd(24);
+    token ??= sessionStorage.getItem(key) ?? randomId(24);
     sessionStorage.setItem(key, token);
     if (returned) history.replaceState(null, '', link);
-  } catch { token ??= rnd(24); }
+  } catch { token ??= randomId(24); }
 
   // Remember confirmed seats per room and per player. Separate keys let two test tabs keep both places.
   function rememberedTokens() {
