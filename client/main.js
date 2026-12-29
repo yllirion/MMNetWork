@@ -95,7 +95,7 @@ window.addEventListener('mouseup', (e) => {                       // releasing t
 window.addEventListener('blur', () => { if (ui.rmb) { ui.rmb = false; refresh(); } });
 const onMineHandle = (mn, pt) => { const h = mineHandle(mn); return Math.hypot(pt.x - h.x, pt.y - h.y) <= h.r * 1.25; };
 cv.addEventListener('click', (e) => {
-  if (st().deployment) { draftPlacement(cellAt(e)); return; }
+  if (st().deployment) { draftPlacement(canvasPt(e)); return; }
   const bt = btnAt(canvasPt(e)); if (bt) { ui.hoverBtn = null; cv.style.cursor = ''; cv.title = ''; send({ type: bt.id === 'roll' ? 'ROLL_PILOT' : 'EMERGENCY_SHUTDOWN' }); return; }
   const c = cellAt(e); if (!c || st().pending || st().winner !== null) return; const m = mechIn(c), a = st().activation;
   if (!a) { ui.chosenMech = m && canStart(m) && myInput() ? m.id : null; refresh(); if (ui.chosenMech) { if (pilotsInHand(st(), st().turn.player).length) showPilots(); else startWith(null); } else hidePilots(); return; }   // pick the mech → pilot cards right on its token

@@ -1,14 +1,15 @@
 import { deploymentCells } from '../core/deployment.js';
 import { CLASSES } from '../core/data/classes.js';
-import { key } from '../core/hex.js';
-import { $, cv, esc, img } from './dom.js';
+import { fromPixel, key } from '../core/hex.js';
+import { $, cv, esc, img, OX, OY, S } from './dom.js';
 import { myInput, pix, st, ui } from './ui.js';
 import { netStatus, send } from './session.js';
 import { critIcons } from './mechcard.js';
+import { pickFacing } from './moveinput.js';
 import { refresh } from './refresh.js';
 
 const sides = { left: 'Слева', right: 'Справа' };
-const arrows = ['→', '↘', '↙', '←', '↖', '↗'];
+const facings = [0, 1, 2, 3, 4, 5];
 
 function rosterToken(m, placed, selectable) {
   const durability = CLASSES[m.cls].durability;
@@ -25,44 +26,55 @@ export function renderDeployment() {
   if (!allowed || !d.reserve[ui.placement?.id]) ui.placement = null;
   const draft = ui.placement;
   const instruction = !allowed ? 'Ждём решения игрока ' + turn : !d.sides ? 'Выбери свою сторону карты'
-    : !draft ? 'Выбери меха для расстановки' : !draft.pos ? 'Выбери подсвеченный гекс'
-    : 'Выбери направление и подтверди размещение кнопкой на мехе';
+    : !draft ? 'Выбери меха для расстановки' : !draft.pos ? 'Нажми у края подсвеченного гекса, в сторону которого должен смотреть мех'
+    : 'Подтверди размещение кнопкой на мехе или нажми у другого края гекса для поворота';
   const controls = !d.sides && allowed ? Object.entries(sides).map(([side, label]) => `<button data-side="${side}">${label}</button>`).join('')
-    : draft?.pos ? arrows.map((arrow, i) => `<button data-facing="${i}" aria-pressed="${draft.facing === i}" aria-label="Направление ${arrow}">${arrow}</button>`).join('') : '';
+    : '';
   const columns = [own, s.players.find(p => p !== own)].map(p => {
     const all = [...Object.values(d.reserve), ...Object.values(s.mechs)].filter(m => m.owner === p).sort((a,b) => a.id.localeCompare(b.id));
     return `<section><h4 class="p${p}">Игрок ${p}</h4>${d.sides ? '<small>' + sides[d.sides[p]] + '</small>' : ''}
       ${all.map(m => rosterToken(m, !!s.mechs[m.id], allowed && !!d.sides && p === turn && !s.mechs[m.id])).join('')}</section>`;
   }).join('');
   $('roster').innerHTML = `<h3>Расстановка мехов</h3><p aria-live="polite">${esc(ui.flashMsg || instruction)}</p>
-    <div class="deploy-controls">${controls}</div><div class="deploy-teams">${columns}</div>`;
+    ${controls}<div class="deploy-teams">${columns}</div>`;
   $('roundbar').innerHTML = `Расстановка · ходит <span class="p${turn}">игрок ${turn}</span>${netStatus()}`;
   const confirm = $('confirmPlacement');
   confirm.hidden = !draft?.pos;
   if (draft?.pos) {
     confirm.firstElementChild.src = img('deploy_confirm');
     const { x, y } = pix(draft.pos);
-    confirm.style.left = (100 * (x + 11) / cv.width) + '%';
-    confirm.style.top = (100 * (y - 12) / cv.height) + '%';
+    confirm.style.left = (100 * x / cv.width) + '%';
+    confirm.style.top = (100 * y / cv.height) + '%';
   }
 }
 
 export function rosterClick(e) {
   const button = e.target.closest('button');
   if (!button || button.disabled || !myInput() || !st().deployment) return;
-  const { side, facing, mech } = button.dataset;
+  const { side, mech } = button.dataset;
   if (side) return send({ type: 'CHOOSE_DEPLOYMENT_SIDE', side });
   if (mech) {
     const cells = deploymentCells(st(), mech);
     ui.placement = { id: mech, facing: st().deployment.sides[st().turn.player] === 'left' ? 0 : 3,
       pos: null, cells: new Set(cells.map(key)) };
-  } else if (facing !== undefined && ui.placement) ui.placement.facing = Number(facing);
+  }
   refresh();
 }
 
-export function draftPlacement(c) {
-  if (!c || !myInput() || !ui.placement?.cells.has(key(c))) return;
-  ui.placement.pos = { q: c.q, r: c.r };
+export function placementPreview(pt) {
+  const draft = ui.placement;
+  if (!pt || !draft || !myInput()) return null;
+  const h = fromPixel((pt.x - OX) / S, (pt.y - OY) / S);
+  if (!draft.cells.has(key(h))) return null;
+  const g = pickFacing({ mode: ui.inputMode, dead: ui.dead, S }, pix(h), pt.x, pt.y, facings, draft.facing);
+  return { h, g, all: facings, base: draft.facing };
+}
+
+export function draftPlacement(pt) {
+  const preview = placementPreview(pt);
+  if (preview?.g == null) return;
+  ui.placement.pos = preview.h;
+  ui.placement.facing = preview.g;
   refresh();
 }
 

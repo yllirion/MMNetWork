@@ -1,3 +1,4 @@
+import { placementPreview } from './deployment.js';
 import { inDeploymentZone } from '../core/deployment.js';
 // Canvas drawing: hexes, tokens, markers, previews, the roll / shutdown buttons on the token.
 import { WEAPONS } from '../core/data/weapons.js';
@@ -99,9 +100,19 @@ export function draw() {
       ctx.fill();
     }
     for (const mech of Object.values(s.mechs)) drawMech(mech, null);
+    const preview = placementPreview(ui.ptr);
     if (draft?.pos) {
-      const mech = { ...s.deployment.reserve[draft.id], pos: draft.pos, facing: draft.facing };
+      const sameHex = preview && key(preview.h) === key(draft.pos);
+      const mech = { ...s.deployment.reserve[draft.id], pos: draft.pos, facing: sameHex ? preview.g ?? draft.facing : draft.facing };
       drawMech(mech, mech);
+    }
+    if (preview) {
+      const center = pix(preview.h);
+      if (ui.inputMode !== 'petals') drawZones(ctx, S, center, preview, ui.dead, ui.ptr);
+      if (preview.g != null && (!draft.pos || key(preview.h) !== key(draft.pos))) {
+        drawGhost(ctx, S, center, preview.g, 0.7, s.turn.player === 1 ? '#4a90e2' : '#e25555');
+      }
+      if (ui.inputMode !== 'zones') drawPetals(ctx, S, center, preview, ui.inputMode, ui.ptr);
     }
     return;
   }
