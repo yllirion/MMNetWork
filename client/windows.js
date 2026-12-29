@@ -9,9 +9,11 @@ import { fireSw } from './tooltip.js';
 export function renderSettings() {
   $('settings').innerHTML = `<h4>Настройки <button id="setClose" title="Закрыть">✕</button></h4>
     <label>Карта для новой игры <select id="nextMap"><option value="standard">Стандартная карта</option><option value="random"${ui.nextMap === 'random' ? ' selected' : ''}>Случайная карта</option></select></label><br>
-    <label><input id="nextDeployment" type="checkbox" ${ui.nextMap === 'random' ? 'checked disabled' : ui.nextDeployment ? 'checked' : ''}> Расстановка мехов перед боем</label><br>
+    <label><input id="nextDeployment" type="checkbox" ${ui.nextMap === 'random' || ui.libraryTeams ? 'checked disabled' : ui.nextDeployment ? 'checked' : ''}> Расстановка мехов перед боем</label><br>
+    ${location.protocol.startsWith('http') ? '<label><input id="libraryTeams" type="checkbox"' + (ui.libraryTeams ? ' checked' : '') + '> Выбрать команды из общей библиотеки</label><br>' : ''}
     <button data-do="new">Новая игра</button>${ui.net ? ' <button data-do="link" title="Скопировать ссылку на эту партию для соперника">🔗 Ссылка на партию</button> <a href="./rooms.html">Сохранённые комнаты</a>' : ''}
     ${ui.net?.seat ? '<button data-do="returnLink" title="Сохрани для себя, чтобы вернуться на своё место из другой вкладки или с другого устройства">Личная ссылка для возврата</button>' : ''}
+    <div class="sec"><a href="./mech-builder.html" target="_blank" rel="noopener">Конструктор мехов ↗</a></div>
     <div class="sec"><label>Линия огня <select id="lineMode"><option value="legacy">Старый алгоритм</option><option value="priority">Новый алгоритм</option></select></label></div>
     <div class="sec">Ввод перемещения на карте</div>
     ${[['zones', 'Зоны'], ['petals', 'Лепестки'], ['both', 'Оба']].map(([k, l]) => `<button data-imode="${k}" class="${ui.inputMode === k ? 'on' : ''}">${l}</button>`).join('')}

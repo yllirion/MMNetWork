@@ -2,6 +2,7 @@
 import { createGame } from '../core/engine.js';
 import { offsetToAxial as ax } from '../core/hex.js';
 import { mechFromBuild } from '../core/data/slots.js';
+import { createMap } from '../core/state.js';
 import { canDeployBothSides } from '../core/deployment.js';
 import { getMap } from '../core/mapGenerator.js';
 import { makeRng } from '../core/rng.js';
@@ -37,9 +38,16 @@ function randomBoard(seed) {
   return { width, height, terrain };
 }
 
-export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standard', lineMode = 'legacy', deployment = false) => {
+export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standard', lineMode = 'legacy', deployment = false, teams = null) => {
   const mechs = [];
-  for (const t of TEAMS) t.picks.forEach(([file, col, row], i) => {
+  if (teams) {
+    deployment = true;
+    for (const owner of [1, 2]) teams[owner].forEach(({ name, build }, i) => {
+      const { spec } = mechFromBuild(build, { id: (owner === 1 ? 'a' : 'b') + (i + 1),
+        name: name + ' · И' + owner, owner, facing: owner === 1 ? 0 : 3 });
+      mechs.push(spec);
+    });
+  } else for (const t of TEAMS) t.picks.forEach(([file, col, row], i) => {
     const b = BUILDS[file], c = t.owner === 1 ? col : mirror(col, row);
     const { spec, unknown } = mechFromBuild(b, { id: t.id + (i + 1), owner: t.owner, pos: ax(c, row), facing: t.owner === 1 ? 0 : 3 });
     spec.name = `${b.mechClass} ${spec.armorClass}/${spec.speed} · И${t.owner}`;
@@ -59,3 +67,21 @@ export const newGameState = (seed = (Math.random() * 1e9) | 0, mapMode = 'standa
   }
   throw new Error('Недостаточно доступных гексов для расстановки');
 };
+
+// Players may confirm independently. The room snapshot persists confirmed library IDs.
+export function teamSelectionState(mapMode, lineMode) {
+  const state = newGameState(undefined, 'standard', lineMode, true);
+  state.deployment.reserve = {};
+  state.teamSelection = { id: Date.now().toString(36) + state.seed.toString(36), mapMode, teams: {} };
+  state.turn.player = 1;
+  return state;
+}
+
+export function checkTeamFits(entries, mapMode) {
+  // Random terrain is generated after both teams confirm. Even an empty map
+  // must have room for this class mix at either edge.
+  const reserve = Object.fromEntries(entries.map(({ build }, i) => [i, { id: String(i), owner: 1, cls: build.mechClass.toLowerCase() }]));
+  const state = { players: [1], map: createMap(mapMode === 'standard' ? { terrain } : {}),
+    mechs: {}, deployment: { reserve } };
+  if (!canDeployBothSides(state)) throw new Error('Для этой команды недостаточно гексов расстановки. Уменьши состав.');
+}

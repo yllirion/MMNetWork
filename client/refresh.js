@@ -1,4 +1,5 @@
 // One refresh of everything after a state or UI change.
+import { renderTeamPick } from './team-pick.js';
 import { CONVERSIONS } from '../core/engine.js';
 import { st, ui } from './ui.js';
 import { convFits, jumpBudget } from './actions.js';
@@ -18,6 +19,7 @@ export function syncActivation() {
 }
 
 export function refresh() {
+  renderTeamPick();
   syncActivation();
   if (ui.conv && !convFits(CONVERSIONS[ui.conv], ui.sel.size)) ui.conv = null;
   const a = st().activation;

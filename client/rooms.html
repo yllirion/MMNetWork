@@ -11,6 +11,7 @@
 main{max-width:48rem;margin:clamp(2rem,9vh,6rem) auto;padding:0 1rem}
 header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem}
 h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.15;margin:0}
+header nav{display:flex;align-items:center;flex-wrap:wrap;gap:1rem}header nav a{color:inherit}
 #newRoom{border-radius:.5rem;background:var(--accent);padding:.55rem .9rem;color:#211a09;font-weight:650;text-decoration:none}
 ul{list-style:none;padding:0}li+li{margin-top:.5rem}
 li a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem 1rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:.6rem;background:var(--panel);color:inherit;text-decoration:none}
@@ -19,7 +20,7 @@ li a:hover,li a:focus-visible{border-color:var(--accent)}li strong,li span{displ
 </head>
 <body>
 <main>
-<header><h1>Сохранённые комнаты</h1><a id="newRoom">Новая комната</a></header>
+<header><h1>Сохранённые комнаты</h1><nav><a href="./mech-builder.html">Конструктор мехов</a><a id="libraryRoom">Бой своими мехами</a><a id="newRoom">Новая комната</a></nav></header>
 <p id="status" role="status">Загрузка комнат…</p>
 <ul id="rooms"></ul>
 </main>

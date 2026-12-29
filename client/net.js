@@ -58,11 +58,12 @@ export async function connect(handlers) {
   };
   const ack = (cb) => (r) => cb?.(r ?? { ok: false, error: 'no answer' });
   net.action = (a, cb) => socket.timeout(8000).emit('action', { ...a, revision }, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
+  net.pickTeam = (ids, setupId, cb) => socket.timeout(8000).emit('pickTeam', ids, setupId, revision, (err, r) => ack(cb)(err ? { ok: false, error: 'Сервер не отвечает' } : r));
   net.undo = (cb) => socket.timeout(8000).emit('undo', revision, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
   net.newGame = (mapMode, cb) => socket.timeout(8000).emit('newGame', mapMode, revision, (err, r) => ack(cb)(err ? { ok: false, error: 'сервер не отвечает' } : r));
 
   socket.on('connect', () => {                 // also fires after every reconnect: the server sends the whole state again
-    socket.emit('join', { room, token, remembered }, (r) => {
+    socket.emit('join', { room, token, remembered, libraryTeams: q.get('teams') === 'library' }, (r) => {
       if (!r?.ok) { handlers.status?.(false, r?.error); return; }
       net.seat = r.seat; net.online = true; net.players = r.players;
       remembered = []; // subsequent reconnects use this tab's own identity

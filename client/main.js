@@ -64,6 +64,7 @@ $('settings').addEventListener('click', (e) => { if (e.target.id === 'setClose')
 $('settings').addEventListener('input', (e) => {
   if (e.target.id === 'lineMode') send({ type: 'SET_LINE_MODE', mode: e.target.value });
   if (e.target.id === 'nextMap') { ui.nextMap = e.target.value; renderSettings(); }
+  if (e.target.id === 'libraryTeams') { ui.libraryTeams = e.target.checked; renderSettings(); }
   if (e.target.id === 'nextDeployment') ui.nextDeployment = e.target.checked;
   if (e.target.id === 'deadSlider') { ui.dead = +e.target.value / 100; saveInput(); renderSettings(); draw(); }
   if (e.target.id === 'hintSlider') { ui.hintAlpha = +e.target.value; saveInput(); applyHintAlpha(); $('hintVal').textContent = ui.hintAlpha + '%'; }

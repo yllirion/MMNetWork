@@ -138,6 +138,9 @@ button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0
 .deploy-hp{display:flex;gap:2px}.deploy-hp i{width:5px;height:5px;background:var(--fg)}.deploy-hp i.damaged{background:#ff2d2d}
 #confirmPlacement{position:absolute;z-index:4;transform:translate(-50%,-50%);margin:0;width:2.4%;aspect-ratio:1;padding:1px;border:2px solid #164a30;border-radius:50%;background:#b6f2c5}
 #confirmPlacement img{height:100%;width:100%;display:block;object-fit:contain}
+#teamPick{width:min(32rem,90vw);max-height:85vh;background:var(--box);color:var(--fg);border:1px solid var(--line);border-radius:10px}
+#teamPick::backdrop{background:#10141bd9}#teamPick h2{margin:0}#teamList label{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding:.55rem 0}
+#teamList small{display:block}#teamList input{width:3.5rem;font:inherit}#teamPick a{color:inherit}
 </style>
 </head>
 <body>
@@ -146,6 +149,16 @@ button.start{font-weight:700;padding:6px 14px}.pline{font-size:13px;margin:2px 0
     <feComponentTransfer><feFuncR type="linear" slope=".435"/><feFuncG type="linear" slope=".659"/><feFuncB type="linear" slope=".843"/></feComponentTransfer>
   </filter>
 </defs></svg>
+<dialog id="teamPick" aria-labelledby="teamTitle">
+<h2 id="teamTitle">Выбор команды</h2><p id="teamState"></p>
+<a href="./mech-builder.html" target="_blank" rel="noopener">Конструктор мехов ↗</a>
+<button id="refreshTeams" type="button">Обновить библиотеку</button>
+<button id="teamInvite" type="button">Ссылка для соперника</button>
+<button id="reviseTeam" type="button">Изменить команду И1</button>
+<form id="teamForm"><div id="teamList"></div><p id="teamMsg" role="status"></p>
+<button id="teamReady">Подтвердить команду</button></form>
+<a href="./rooms.html">В лобби</a>
+</dialog>
 <div id="app">
 <div id="pilotfly"></div>
 <div id="corner" class="box"><button id="btnSet" title="Настройки">⚙</button></div>

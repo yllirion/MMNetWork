@@ -2,15 +2,16 @@
 import { Game, apply } from '../core/engine.js';
 import { toPixel } from '../core/hex.js';
 import { targetOf } from '../core/state.js';
-import { newGameState } from './scenario.js';
+import { newGameState, teamSelectionState } from './scenario.js';
 import { OX, OY, S, esc } from './dom.js';
 
-export const newGame = (mapMode, lineMode, deployment) => new Game(newGameState(undefined, mapMode, lineMode, deployment));
+export const newGame = (mapMode, lineMode, deployment, libraryTeams) => new Game(libraryTeams ? teamSelectionState(mapMode, lineMode) : newGameState(undefined, mapMode, lineMode, deployment));
 // every piece of mutable UI state lives here, so the modules share it (ES imports are read-only bindings)
 export const ui = {
   g: newGame(),
   nextMap: 'standard',
   nextDeployment: false,
+  libraryTeams: false,
   placement: null,
   sel: new Set(),
   conv: null,

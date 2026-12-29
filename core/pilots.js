@@ -12,6 +12,7 @@ export function initPilots(s, rng, explicit = null) {
     const names = [...PILOT_NAMES];
     for (const spec of list) {
       const id = spec.id ?? `p${n++}`;
+      if (!names.length) names.push(...PILOT_NAMES);
       const name = spec.name ?? names.splice(rng.int(names.length), 1)[0];
       s.pilots[id] = { id, owner: p, name, skill: spec.skill ?? 1 + rng.int(4), status: 'hand', mechId: null };
     }

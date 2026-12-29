@@ -1,0 +1,2872 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Конструктор мехов — v110E</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 12px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; color: #111; overflow: hidden; }
+  header { padding: 8px 14px; font-weight: 700; border-bottom: 1px solid #eee; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .header-actions { display: flex; gap: 6px; align-items: center; }
+  .btn-header { padding: 4px 12px; border: 1px solid #5ba3d0; border-radius: 6px; background: #e8f4fc; color: #2a6496; cursor: pointer; font-size: 11px; font-weight: 600; }
+  .btn-header:hover { background: #d0ebf7; }
+  .btn-header-icon { padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; background: #f8f8f8; cursor: pointer; font-size: 12px; }
+  .btn-header-icon:hover { background: #e8e8e8; border-color: #999; }
+  main { display: grid; grid-template-columns: 480px 1fr; gap: 10px; padding: 10px; height: calc(100vh - 38px); overflow: hidden; }
+  @media (max-width: 1200px) { main { grid-template-columns: 1fr; height: auto; overflow: visible; } }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 8px; background: #fff; }
+  .title { font-weight: 600; margin: 0 0 6px; font-size: 13px; }
+  .token-box { width: 440px; height: 440px; border: 2px dashed #bbb; display: flex; align-items: center; justify-content: center; color:#666; margin: 0 auto 6px; border-radius: 8px; overflow: hidden; position: relative; }
+  .token-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .stack { display: grid; gap: 8px; height: 100%; overflow-y: auto; overflow-x: hidden; }
+  .label { font-size: 10px; color: #666; margin-bottom: 2px; }
+  .row { display:flex; gap: 4px; align-items: center; }
+  select, input[type="text"] { padding: 3px 5px; border:1px solid #ccc; border-radius: 5px; font-size: 11px; }
+  .num { text-align:right; }
+  .stats-grid { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 10px; }
+  .stats-grid .field { display:flex; flex-direction: column; }
+  .stats-grid input[readonly] { background:#f9f9f9; width: 100%; }
+  .slots-table { width:100%; border-collapse: collapse; font-size: 12px; }
+  .slots-table th, .slots-table td { border-bottom: 1px solid #eee; padding: 6px; vertical-align: middle; }
+  .slots-table th { text-align:left; color:#555; font-weight: 600; font-size: 11px; }
+  .slots-table td.actions { width:60px; }
+  .slots-table .has-mod-options td { border-bottom: 0; padding-bottom: 3px; }
+  .slots-table .mod-row td { padding: 1px 5px 7px; }
+  .mod-weight { white-space: nowrap; font-size: 11px; color: #645121; display: inline-block; margin-left: 6px; }
+  .has-upgrades .slot-weight { font-weight: 700; color: #654f04; }
+  .mod-options { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .mod-cost { font-size: 11px; color: #665a35; white-space: nowrap; padding: 0 3px; }
+  .mod-choice {
+    display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center;
+    gap: 4px; padding: 5px; min-height: 26px; border-radius: 5px;
+    border: 1px solid #cfd3d8; background: #fff; color: #353b45;
+    font: 600 10.5px/1.2 system-ui, sans-serif; cursor: pointer;
+  }
+  .mod-choice::before { content: '+'; color: var(--mod-color); font-size: 13px; line-height: 1; }
+  .mod-choice:hover { border-color: var(--mod-color); }
+  .mod-choice[aria-pressed="true"] { color: white; border-color: var(--mod-color); background: var(--mod-color); }
+  .mod-choice[aria-pressed="true"]::before { content: '✓'; color: white; }
+  .mod-choice:focus-visible { outline: 2px solid #1459a0; outline-offset: 2px; }
+  @media (max-width: 1200px) {
+    body { overflow: auto; }
+    main { grid-template-columns: minmax(0, 1fr); }
+    .stack { height: auto; }
+    .stack > .card { min-width: 0; }
+    .stack > .card:last-child { overflow-x: auto; }
+    .token-box { width: min(440px, 100%); height: auto; aspect-ratio: 1; }
+    .mod-options { max-width: 490px; }
+  }
+  @media (max-width: 460px) {
+    .slots-table th, .slots-table td { padding: 5px 3px; }
+    .mod-options { display: grid; grid-template-columns: auto 1fr 1fr; }
+    .mod-cost { grid-row: 1 / 3; }
+    .mod-weight { display: block; margin-left: 0; }
+  }
+  .slot-empty { color:#999; font-style: italic; }
+  .btn { padding:4px 8px; border:1px solid #ccc; border-radius: 6px; background:#f8f8f8; cursor:pointer; font-size: 11px; }
+  .btn:hover { background:#f0f0f0; }
+  .btn-icon { padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; background: #f8f8f8; cursor: pointer; font-size: 12px; line-height: 1; }
+  .btn-icon:hover { background: #e8e8e8; border-color: #999; }
+  .btn-icon-danger { color: #c00; }
+  .btn-icon-danger:hover { background: #fee; border-color: #c00; }
+  #btn-save-tokens:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-danger { border-color:#d33; color:#d33; }
+  .btn-primary { border-color:#444; }
+  .slot-row.pending { background: #fff6e8; }
+  .slot-row.incompat { background:#fff0f0; }
+  .unique-icon { font-size: 10px; padding:1px 4px; border-radius:4px; border:1px solid #999; color:#555; }
+  .warn { color:#d33; font-weight:600; font-size: 11px; }
+  .msg { margin: 6px 0 0; color:#b33; display:none; padding:6px 8px; border-left:3px solid #d33; background:#fff5f5; font-size: 12px; }
+  .filters { display:flex; gap:6px; align-items:center; margin-bottom: 8px; flex-wrap: wrap; }
+  .filters .badge { padding:3px 6px; border:1px solid #ddd; border-radius: 999px; font-size:11px; }
+  .equip-list { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; max-height: calc(100vh - 180px); overflow-y: auto; }
+  .equip-card { border:1px solid #eee; border-radius: 8px; padding:8px; background:#fff; display:flex; flex-direction:column; gap:4px; }
+  .equip-card[draggable="true"] { cursor: grab; }
+  .equip-header { display: flex; align-items: center; gap: 6px; }
+  .equip-name { font-weight: 600; flex: 1; font-size: 16px; }
+  .equip-meta { font-size:11px; color:#000000; line-height: 1.3; }
+  .equip-actions { display:flex; gap:8px; }
+  .btn-add { padding: 3px 6px; font-size: 11px; }
+  .group-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+.group-ballistic {
+  background-color: #FFF490;
+  color: #333;
+  border: 1px solid #e6d970;
+}
+
+.group-gauss {
+  background: linear-gradient(135deg, #FFF490 50%, #E8DA5F 50%);
+  color: #333;
+  border: 1px solid #e6d970;
+}
+
+.group-energy {
+  background-color: #FF917D;
+  color: #333;
+  border: 1px solid #e67760;
+}
+
+.group-cutter {
+  background-color: #f55133;
+  color: #333;
+  border: 1px solid #e67760;
+}
+
+.group-flamer {
+  background-color: #f5bbb0;
+  color: #333;
+  border: 1px solid #e67760;
+}
+
+.group-missle {
+  background-color: #AAF195;
+  color: #333;
+  border: 1px solid #8dd675;
+}
+
+.group-lrm {
+  background-color: #AAF195;
+  color: #333;
+  border: 1px solid #8dd675;
+}
+
+.group-srm {
+  background-color: #AAF195;
+  color: #333;
+  border: 1px solid #8dd675;
+}
+
+.group-rocketlauncher {
+  background: linear-gradient(135deg, #FFF490 50%, #AAF195 50%);
+  color: #333;
+  border: 1px solid #8dd675;
+}
+
+.group-ppc {
+  background: linear-gradient(135deg, #FFF490 50%, #FF917D 50%);
+  color: #333;
+  border: 1px solid #d4a574;
+}
+
+.group-melee {
+  background-color: #FFFFFF;
+  color: #333;
+  border: 1px solid #ccc;
+}
+
+.group-equipment {
+  background-color: #D9DADA;
+  color: #333;
+  border: 1px solid #b8b9b9;
+}
+
+.group-special {
+  background-color: #D9DADA;
+  color: #333;
+  border: 1px solid #b8b9b9;
+}
+
+.group-compact {
+  background-color: #95c6f1;
+  color: #333;
+  border: 1px solid #b8b9b9;
+}
+
+.group-standart {
+  background-color: #95aff1;
+  color: #333;
+  border: 1px solid #b8b9b9;
+}
+
+.group-double {
+  background-color: #7382f0;
+  color: #333;
+  border: 1px solid #b8b9b9;
+}
+
+.group-mine {
+  background-color: #9374B3;
+  color: #333;
+  border: 1px solid #b8b9b9;
+}
+
+.equip-card.has-group {
+  border-left: 4px solid #ddd;
+}
+
+.equip-card.group-ballistic {
+  border-left-color: #FFF490;
+}
+
+.equip-card.group-gauss {
+  border-left-color: #FFF490;
+}
+
+.equip-card.group-energy {
+  border-left-color: #FF917D;
+}
+
+.equip-card.group-flamer {
+  border-left-color: #FF917D;
+}
+
+.equip-card.group-cutter {
+  border-left-color: #FF917D;
+}
+
+.equip-card.group-missle {
+  border-left-color: #AAF195;
+}
+
+.equip-card.group-lrm {
+  border-left-color: #AAF195;
+}
+
+.equip-card.group-srm,
+.equip-card.group-rocketlauncher {
+  border-left-color: #AAF195;
+}
+
+.equip-card.group-ppc {
+  border-left-color: #d4a574;
+}
+
+.equip-card.group-melee {
+  border-left-color: #999;
+}
+
+.equip-card.group-equipment {
+  border-left-color: #D9DADA;
+}
+
+.equip-card.group-special {
+  border-left-color: #D9DADA;
+}
+
+#font-test-element { display: none; }
+
+/* House Modal Styles */
+.btn-house { background: #e8f4fc; border-color: #5ba3d0; color: #2a6496; }
+.btn-house.active { background: #5ba3d0; color: white; }
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: white;
+  border-radius: 10px;
+  max-width: 600px;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.modal-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: white;
+}
+.modal-close { cursor: pointer; font-size: 18px; color: #999; }
+.modal-close:hover { color: #333; }
+.modal-body { padding: 12px 16px; }
+.house-option {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.house-option:hover { border-color: #5ba3d0; background: #f8fcff; }
+.house-option.selected { border-color: #5ba3d0; background: #e8f4fc; }
+.house-option input[type="radio"] { margin-right: 8px; }
+.house-name { font-weight: 600; font-size: 13px; }
+.house-restrictions { font-size: 11px; color: #666; margin-top: 6px; line-height: 1.4; }
+.house-restrictions-title { font-weight: 600; color: #b33; margin-bottom: 2px; }
+.restriction-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  margin: 2px;
+  border-radius: 3px;
+  font-size: 10px;
+  background: #fff0f0;
+  border: 1px solid #f5c0c0;
+  color: #a33;
+}
+.restriction-section {
+  margin-bottom: 4px;
+}
+.restriction-label {
+  font-weight: 600;
+  color: #666;
+  font-size: 10px;
+}
+.restriction-list {
+  margin: 2px 0 0 0;
+  padding-left: 18px;
+  font-size: 11px;
+  color: #a33;
+  columns: 2;
+  column-gap: 16px;
+}
+.restriction-list li {
+  margin-bottom: 1px;
+}
+.current-house-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  background: #e8f4fc;
+  border: 1px solid #5ba3d0;
+  border-radius: 4px;
+  color: #2a6496;
+  margin-left: 8px;
+}
+.slot-row.default-tech {
+  background: #e8f4fc;
+}
+.slot-row.default-tech .slot-name {
+  color: #2a6496;
+  font-weight: 600;
+}
+.house-tech-badge {
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #5ba3d0;
+  color: white;
+}
+.equip-card.house-optional {
+  border-left: 4px solid #5ba3d0;
+  background: #f8fcff;
+}
+.house-optional-badge {
+  font-size: 9px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #5ba3d0;
+  color: white;
+  margin-left: 6px;
+}
+.house-bonuses {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  background: #f0fff4;
+  border-radius: 4px;
+  border: 1px solid #9ae6b4;
+}
+.bonus-section {
+  margin-bottom: 4px;
+}
+.bonus-section:last-child {
+  margin-bottom: 0;
+}
+.bonus-label {
+  font-weight: 600;
+  color: #276749;
+  font-size: 10px;
+}
+.bonus-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  margin: 2px;
+  border-radius: 3px;
+  font-size: 10px;
+  background: #c6f6d5;
+  border: 1px solid #9ae6b4;
+  color: #276749;
+}
+.bonus-desc {
+  font-size: 10px;
+  color: #666;
+  font-style: italic;
+  margin-top: 2px;
+}
+
+/* Библиотека мехов */
+.library-modal {
+  width: 90%;
+  max-width: 800px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+.library-modal .modal-body {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.library-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eee;
+}
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  overflow-y: auto;
+  flex: 1;
+  padding: 4px;
+}
+.library-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #999;
+  padding: 40px 20px;
+  font-style: italic;
+}
+.library-card {
+  border: 2px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: #fff;
+  position: relative;
+}
+.library-card:hover {
+  border-color: #5ba3d0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.library-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #f9f9f9;
+}
+.library-card-name {
+  padding: 4px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #f5f5f5;
+  border-top: 1px solid #eee;
+}
+.library-card-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(220, 53, 69, 0.9);
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.library-card:hover .library-card-delete {
+  display: flex;
+}
+.library-card-delete:hover {
+  background: #c82333;
+}
+.library-card-info {
+  position: absolute;
+  bottom: 24px;
+  left: 4px;
+  display: flex;
+  gap: 2px;
+}
+.library-card-badge {
+  font-size: 8px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(0,0,0,0.6);
+  color: white;
+}
+</style>
+</head>
+<body>
+<header>
+  <span>Конструктор мехов</span>
+  <div class="header-actions">
+    <button type="button" id="btn-save" class="btn-header-icon" title="Сохранить сборку в JSON">💾</button>
+    <button type="button" id="btn-load" class="btn-header-icon" title="Загрузить сборку из JSON">📁</button>
+    <button type="button" id="btn-share" class="btn-header-icon" title="Скопировать ссылку на сборку">🔗</button>
+    <input type="file" id="loadFileInput" accept=".json" style="display: none;" />
+    <button type="button" id="btn-shared" class="btn-header" hidden>Общая библиотека</button>
+    <button id="btn-library" class="btn-header">📚 Библиотека</button>
+  </div>
+</header>
+
+<dialog id="shared-builds" style="width:min(34rem,90vw);max-height:80vh">
+  <form method="dialog" style="float:right"><button aria-label="Закрыть">✕</button></form>
+  <h2>Общая библиотека сборок</h2>
+  <form id="publish-build">
+    <label>Название сборки <input id="shared-name" maxlength="100" required></label>
+    <button class="btn btn-primary">Сохранить на сервере</button>
+  </form>
+  <p id="shared-status" role="status"></p>
+  <div id="shared-list" style="display:grid;gap:.4rem"></div>
+</dialog>
+
+<!-- Модальное окно библиотеки -->
+<div id="library-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-content library-modal">
+    <div class="modal-header">
+      <span class="modal-title">Библиотека мехов</span>
+      <span class="modal-close" onclick="closeLibraryModal()">&times;</span>
+    </div>
+    <div class="modal-body">
+      <div class="library-toolbar">
+        <button id="btn-library-load" class="btn btn-primary">📁 Загрузить JSON</button>
+        <button id="btn-library-clear" class="btn btn-danger">🗑️ Очистить всё</button>
+        <input type="file" id="libraryFileInput" accept=".json" multiple style="display: none;" />
+      </div>
+      <div id="library-grid" class="library-grid">
+        <div class="library-empty">Библиотека пуста. Загрузите сборки из JSON файлов.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<main>
+  <section class="stack">
+    <div class="card">
+      <div class="token-box">
+		<img id="mech-img" width="480" height="480" />
+	  </div>
+	  <form id="pic-config-form" onsubmit="return false" style="font-size: 12px;">
+		<div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+			<label style="display: flex; align-items: center; gap: 4px;">Размер: <input type="number" name="size" value="1000" min="100" max="100000" size="5" class="num" style="width: 60px;" /></label>
+			<input type="color" name="baseColor" value="#FFC741" title="Цвет" style="width: 32px; height: 24px; padding: 0; border: 1px solid #ccc; border-radius: 4px; cursor: pointer;" />
+			<button type="button" id="btn-camo" class="btn-icon" title="Камо">🖼️</button>
+			<button type="button" id="btn-camo-remove" class="btn-icon btn-icon-danger" title="Убрать камо" style="display: none;">✕</button>
+			<input type="file" id="camoInput" accept="image/*" style="display: none;" />
+			<img id="camoCache" style="display: none;" src="" />
+			<div style="flex: 1;"></div>
+			<input type="submit" value="↻" title="Обновить" style="padding: 4px 8px; font-size: 12px; cursor: pointer;" />
+			<button type="button" id="btn-reset" style="padding: 4px 8px; font-size: 11px;">Сброс</button>
+			<button type="button" id="btn-save-tokens" class="btn btn-primary" title="Сохранить жетоны для печати">🖨️ Печать</button>
+		</div>
+        <div id="token-data" style="display:none;" data-base="" data-trophy=""></div>
+	  </form>
+    </div>
+    <div class="card">
+      <div class="title">Базовые характеристики</div>
+      <div class="row" style="gap: 8px; flex-wrap: wrap;">
+        <div style="flex:1; min-width: 80px;">
+          <div class="label">Класс</div>
+          <select id="selClass" style="width:100%"></select>
+        </div>
+        <div style="flex:0.5; min-width: 50px;">
+          <div class="label">Броня</div>
+          <select id="selArmor" style="width:100%"></select>
+        </div>
+        <div style="flex:0.5; min-width: 50px;">
+          <div class="label">Скорость</div>
+          <select id="selSpeed" style="width:100%"></select>
+        </div>
+        <div style="flex:0.4; min-width: 45px;">
+          <div class="label">Тоннаж</div>
+          <input id="txtTonnage" type="text" class="num" readonly style="width:100%" />
+        </div>
+        <div style="flex:0.4; min-width: 45px;">
+          <div class="label">Свободно</div>
+          <input id="txtFree" type="text" class="num" readonly style="width:100%" />
+        </div>
+        <div style="flex:0.4; min-width: 45px;">
+          <div class="label">Охлаждение</div>
+          <input id="txtCooling" type="text" class="num" readonly style="width:100%" />
+        </div>
+      </div>
+      <div id="msgLeft" class="msg"></div>
+      <div id="msgCompat" class="msg"></div>
+      <div id="msgValidity" class="msg" style="display:none"></div>
+    </div>
+    <div class="card">
+      <div class="title">Список оборудования по слотам меха</div>
+      <table class="slots-table" id="slotsTable">
+        <thead><tr><th>#</th><th>Название</th><th>Тип</th><th>Вес</th><th>Unique</th><th class="actions">Действия</th></tr></thead>
+        <tbody>
+          <tr class="slot-row droptarget" data-slot="0"><td>1</td><td class="slot-name slot-empty">— пусто —</td><td class="slot-type"></td><td class="slot-weight num"></td><td class="slot-uniq"></td><td class="actions"><button class="btn btn-danger btn-remove" data-slot="0">Убрать</button></td></tr><tr class="slot-row droptarget" data-slot="1"><td>2</td><td class="slot-name slot-empty">— пусто —</td><td class="slot-type"></td><td class="slot-weight num"></td><td class="slot-uniq"></td><td class="actions"><button class="btn btn-danger btn-remove" data-slot="1">Убрать</button></td></tr><tr class="slot-row droptarget" data-slot="2"><td>3</td><td class="slot-name slot-empty">— пусто —</td><td class="slot-type"></td><td class="slot-weight num"></td><td class="slot-uniq"></td><td class="actions"><button class="btn btn-danger btn-remove" data-slot="2">Убрать</button></td></tr><tr class="slot-row droptarget" data-slot="3"><td>4</td><td class="slot-name slot-empty">— пусто —</td><td class="slot-type"></td><td class="slot-weight num"></td><td class="slot-uniq"></td><td class="actions"><button class="btn btn-danger btn-remove" data-slot="3">Убрать</button></td></tr><tr class="slot-row droptarget" data-slot="4"><td>5</td><td class="slot-name slot-empty">— пусто —</td><td class="slot-type"></td><td class="slot-weight num"></td><td class="slot-uniq"></td><td class="actions"><button class="btn btn-danger btn-remove" data-slot="4">Убрать</button></td></tr><tr class="slot-row droptarget" data-slot="5"><td>6</td><td class="slot-name slot-empty">— пусто —</td><td class="slot-type"></td><td class="slot-weight num"></td><td class="slot-uniq"></td><td class="actions"><button class="btn btn-danger btn-remove" data-slot="5">Убрать</button></td></tr><tr class="slot-row droptarget" data-slot="6"><td>7</td><td class="slot-name slot-empty">— пусто —</td><td class="slot-type"></td><td class="slot-weight num"></td><td class="slot-uniq"></td><td class="actions"><button class="btn btn-danger btn-remove" data-slot="6">Убрать</button></td></tr><tr class="slot-row droptarget" data-slot="7"><td>8</td><td class="slot-name slot-empty">— пусто —</td><td class="slot-type"></td><td class="slot-weight num"></td><td class="slot-uniq"></td><td class="actions"><button class="btn btn-danger btn-remove" data-slot="7">Убрать</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card" style="height: 100%; display: flex; flex-direction: column;">
+    <div class="title">Список доступного оборудования</div>
+    <div class="filters">
+      <input id="search" type="text" placeholder="Поиск..." style="flex:1; min-width:120px" />
+      <label class="badge"><input type="checkbox" class="chkType" value="weapon" checked> Weapon</label>
+      <label class="badge"><input type="checkbox" class="chkType" value="equip" checked> Equip</label>
+      <label class="badge"><input type="checkbox" class="chkType" value="special" checked> Special</label>
+      <label class="badge"><input type="checkbox" class="chkType" value="cooling" checked> Cooling</label>
+      <label class="badge"><input type="checkbox" id="chkCompat" checked> совместимое</label>
+      <label class="badge"><input type="checkbox" id="chkWeight" checked> по весу</label>
+      <select id="sortBy" class="badge">
+      	<option value="group">Сорт: группа</option>
+        <option value="name">Сорт: название</option>
+        <option value="weight">Сорт: вес ↑</option>
+        <option value="weightDesc">Сорт: вес ↓</option>
+      </select>
+      <button id="btn-house" class="btn btn-house">🏠 Дом<span id="current-house-name"></span></button>
+    </div>
+    <div id="equipList" class="equip-list"></div>
+  </section>
+</main>
+
+<!-- House Selection Modal -->
+<div id="house-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Выбор дома (фракции)</span>
+      <span class="modal-close" id="house-modal-close">&times;</span>
+    </div>
+    <div class="modal-body" id="house-list"></div>
+  </div>
+</div>
+<span id="font-test-element">Проверка шрифта</span>
+<script>
+const MechTokenPainter = ((window) => {
+	let canvas, cContext;
+	const
+		CONFIG = {
+			SIZE : 1000,
+			FONT : "Verdana",
+			PRIMARY_COLOR : "black",
+			SECONDARY_COLOR : "white",
+			BASE : { RADIUS : 0.5, COLOR : "#FFC741" },
+			DEVICE : {
+				FRAME : { WIDTH : 19.8, HEIGHT : 10.6, GAP : 0.9 },
+				GROUP : {
+					EQUIPMENT : { color1 : "#D9DADA" },
+					SPECIAL : { color1 : "#D9DADA" },
+					MELEE : { color1 : "#FFFFFF" },
+					BALLISTIC : { color1 : "#FFF490" },
+					GAUSS : { color1 : "#FFF490" },
+					MISSLE : { color1 : "#AAF195" },
+					LRM : { color1 : "#AAF195" },
+					SRM : { color1 : "#AAF195" },
+					ROCKETLAUNCHER : { color1 : "#FFF490", color2 : "#AAF195" },
+					ENERGY : { color1 : "#FF917D" },
+					CUTTER : { color1 : "#FF917D" },
+					FLAMER : { color1 : "#FF917D" },
+					MINE : { color1 : "#9374B3" },
+					PPC : { color1 : "#FFF490", color2 : "#FF917D" }
+				}
+			},
+			EXTERNAL_FONTS : [
+				{
+					name : "FRANKLIN GOTHIC HEAVY",
+					URL : "FRAHV.TTF"
+				}, { 
+					name : "HIGH TOWER TEXT",
+					URL : "HTOWERT.TTF"
+				}
+			],
+			SPEED_RATE : {
+				"0" : { x : 1, y : 0.34, size : 0.48 },
+				"1" : { x : 0.993, y : 0.35, size : 0.47 },
+				"2" : { x : 1, y : 0.35, size : 0.47 },
+				"X" : { x : 1, y : 0.382, size : 0.392 },
+				"1+" : { x : 1.014, y : 0.391, size : 0.34 },
+				"2+" : { x : 1.014, y : 0.391, size : 0.34 }
+			}
+		},
+		Util = {
+			createColor : (red_p, green_p, blue_p) => {
+				return { red : red_p, green : green_p, blue : blue_p };
+			},
+			hexToColor : hex => {
+				const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+				return result ? Util.createColor(
+						parseInt(result[1], 16),
+						parseInt(result[2], 16),
+						parseInt(result[3], 16)
+					) : Util.createColor(0, 0, 0);
+			},
+			colorToInvertedBicolor : c => {
+				return ((c.red + c.green + c.blue)/3 < 128) ? CONFIG.SECONDARY_COLOR : CONFIG.PRIMARY_COLOR;
+			}
+		},
+		Renderer = {
+			init : _ => {
+				if (!canvas || !canvas.getContext)
+					return false;
+
+				cContext = canvas.getContext('2d');
+				Renderer.setCanvasSize();
+				Renderer.clearContext();
+				cContext.font = "1em " + CONFIG.FONT;
+				cContext.textAlign = "center";
+				cContext.textBaseline = "middle";
+				cContext.strokeStyle = "grey";
+				cContext.lineWidth = Math.ceil((canvas.width + canvas.height) / 500);
+			},
+			clearContext : _ => {
+				cContext.clearRect(0, 0, canvas.width, canvas.height);
+			},
+			setCanvasSize : _ => {
+				canvas.setAttribute("width", CONFIG.SIZE);
+				canvas.setAttribute("height", CONFIG.SIZE);
+			},
+			drawTokenBase : camo => {
+				const rx = canvas.width * CONFIG.BASE.RADIUS, 
+					ry = canvas.height * CONFIG.BASE.RADIUS,
+					radius = Math.min(rx, ry) - 1;
+
+                cContext.beginPath();
+                cContext.arc(rx, ry, radius, 0, 2 * Math.PI);
+                if (camo.complete && camo.naturalWidth && camo.dataset.use) {
+                    const camoSize = Math.min(camo.naturalWidth, camo.naturalHeight);
+                    cContext.clip();
+                    cContext.drawImage(camo, 0, 0, camoSize, camoSize, 0, 0, CONFIG.SIZE, CONFIG.SIZE);
+                } else {
+                    cContext.closePath();
+                    cContext.fillStyle = CONFIG.BASE.COLOR;
+                    cContext.fill();
+                }
+			},
+			drawSpeedRate : sr => {
+				if (!sr) sr = '0';
+				if (sr.length == 1 && isNaN(sr)) sr = 'X';
+				if (!CONFIG.SPEED_RATE[sr]) return;
+
+				const rx = canvas.width * CONFIG.BASE.RADIUS,
+					ry = canvas.height * CONFIG.BASE.RADIUS,
+					rx2 = rx * 0.45,
+					ry2 = ry * 0.8,
+					baseColor = Util.hexToColor(CONFIG.BASE.COLOR),
+					borderRgb = Util.colorToInvertedBicolor(baseColor);
+
+				cContext.beginPath(); 
+				cContext.moveTo(rx, 2); 
+				cContext.lineTo(rx - rx2, ry2);
+				cContext.lineTo(rx + rx2, ry2);
+				cContext.lineTo(rx, 2); 
+				cContext.strokeStyle = borderRgb;
+				cContext.stroke();
+				cContext.closePath();
+				cContext.fillStyle = CONFIG.PRIMARY_COLOR;
+				cContext.fill();
+				cContext.font = ""
+						+ rx * CONFIG.SPEED_RATE[sr].size + "px "
+						+ CONFIG.EXTERNAL_FONTS[0].name + ", sans-serif";
+				cContext.fillStyle = CONFIG.SECONDARY_COLOR;
+				cContext.fillText(sr, rx * CONFIG.SPEED_RATE[sr].x, ry * CONFIG.SPEED_RATE[sr].y);
+			},
+			drawMechClass : mc => {
+				if (!mc) return;
+				const rx = canvas.width * CONFIG.BASE.RADIUS, 
+					ry = canvas.height * CONFIG.BASE.RADIUS,
+					rx2 = rx / 2, 
+					ry2 = ry / 2,
+					radius = Math.min(rx2, ry2),
+					fontSize = radius * 1.8,
+					baseColor = Util.hexToColor(CONFIG.BASE.COLOR),
+					borderRgb = Util.colorToInvertedBicolor(baseColor);
+
+				cContext.beginPath();
+				cContext.arc(rx, ry, radius, 0, 2 * Math.PI);
+				cContext.strokeStyle = borderRgb;
+				cContext.stroke();
+				cContext.closePath();
+				cContext.fillStyle = CONFIG.SECONDARY_COLOR;
+				cContext.fill();
+				cContext.fillStyle = CONFIG.PRIMARY_COLOR;
+				cContext.font = "" + (fontSize) + "px " + CONFIG.EXTERNAL_FONTS[1].name + ", serif";
+				cContext.fillText(mc, rx, ry + radius * 0.13);
+			},
+			drawArmorClass : ac => {
+				if (!ac) return;
+				const rx = canvas.width * CONFIG.BASE.RADIUS,
+					ry = canvas.height * 0.677,
+					rx2 = rx / 4.5,
+					rx3 = rx2 / 2.5,
+					fontSize = rx2 * 2.2;
+
+				cContext.save();
+				cContext.beginPath();
+				cContext.lineWidth = Math.ceil(cContext.lineWidth * 7);
+				cContext.moveTo(rx, ry);
+				cContext.quadraticCurveTo(rx - rx3, ry + rx3, rx - rx2, ry + rx3);
+				cContext.quadraticCurveTo(rx - rx2, ry + rx2 * 1.85, rx, ry + rx2 * 2.3);
+				cContext.quadraticCurveTo(rx + rx2, ry + rx2 * 1.85, rx + rx2, ry + rx3);
+				cContext.quadraticCurveTo(rx + rx3, ry + rx3, rx, ry);
+				cContext.closePath();
+				cContext.strokeStyle = CONFIG.PRIMARY_COLOR;
+				cContext.stroke();
+				cContext.fillStyle = CONFIG.SECONDARY_COLOR;
+				cContext.fill();
+				cContext.fillStyle = CONFIG.PRIMARY_COLOR;
+				cContext.font = "" + (fontSize) + "px " + CONFIG.EXTERNAL_FONTS[0].name + ", sans-serif";
+				cContext.fillText(ac, rx, ry * 1.21);
+				cContext.restore();
+			},
+			drawHeatSink : (isCompact, isDouble, level) => {
+				if (!level) return;
+				const rx = canvas.width * CONFIG.BASE.RADIUS,
+					ry = canvas.height * CONFIG.BASE.RADIUS * 1.01,
+					h = rx / (isCompact ? 2.9 : 2.1),
+					w = h / (isCompact ? 1 : 1.75),
+					fontSize = w * (isCompact ? 1.28 : 1.45),
+					grad = cContext.createLinearGradient(rx * 1.75 - w * 0.6, 0, rx + rx * 0.75 + w * 0.65, 0);
+
+				grad.addColorStop(0, "lightyellow");
+				grad.addColorStop(0.45, "orange");
+				grad.addColorStop(1, "red");
+
+				cContext.strokeStyle = "black";
+				if (isDouble) {
+					cContext.beginPath();
+					cContext.roundRect(rx + rx * 0.75 - w * 0.67, ry - h * 0.5, w, h, w * 0.2);
+					cContext.stroke();
+					cContext.fillStyle = "white";
+					cContext.fill();
+					cContext.closePath();
+				}
+
+				cContext.beginPath();
+				cContext.roundRect(rx + rx * 0.75 - w * (isDouble ? 0.5 : 0.55), ry - h * 0.5, w, h, w * 0.2);
+				cContext.stroke();
+				cContext.fillStyle = grad;
+				cContext.fill();
+				cContext.closePath();
+
+				cContext.beginPath();
+				cContext.fillStyle = "black";
+				cContext.font = "" + (fontSize) + "px " + CONFIG.EXTERNAL_FONTS[0].name + ", sans-serif";
+				cContext.fillText(level, rx * (isDouble ? 1.747 : 1.74), ry * 1.02);
+				cContext.closePath();
+			},
+      // Для улучшенного оружия оставляем под названием полосу буквенных меток.
+      drawUpgradedWeapon : (weapon, x, y, width, height) => {
+        const mods = weapon.modifiers;
+        const mid = x + width / 2;
+        cContext.save();
+        cContext.textAlign = 'center';
+        cContext.textBaseline = 'alphabetic';
+        const centeredLabel = (text, cx, cy, size, maxWidth) => {
+          cContext.font = 'bold ' + size + 'px Arial, sans-serif';
+          const metrics = cContext.measureText(text);
+          const offset = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+          cContext.fillText(text, cx, cy + offset, maxWidth);
+        };
+        cContext.fillStyle = '#151515';
+        centeredLabel(weapon.renderName, mid, y + height * 0.31, height * 0.54, width * 0.88);
+
+        const step = width * 0.22;
+        const badgeW = step * 0.91, badgeH = height * 0.35;
+        const badgeY = y + height * 0.755;
+        mods.forEach((mod, i) => {
+          const cx = mid + (i - (mods.length - 1) / 2) * step;
+          cContext.beginPath();
+          cContext.roundRect(cx - badgeW / 2, badgeY - badgeH / 2, badgeW, badgeH, height * 0.06);
+          cContext.fillStyle = mod.color;
+          cContext.fill();
+          cContext.fillStyle = '#fff';
+          centeredLabel(mod.id[0], cx, badgeY, height * 0.30, badgeW * 0.85);
+        });
+        cContext.restore();
+      },
+			drawWeapons : weapons => {
+				if (!weapons || !weapons.length) return;
+				const
+					rx = canvas.width * CONFIG.BASE.RADIUS,
+					ry = rx,
+					gap = CONFIG.DEVICE.FRAME.GAP * canvas.width / 50,
+					qModifier = (weapons.length >= 7 ? weapons.length * weapons.length / 4.2 : 0),
+					height = CONFIG.DEVICE.FRAME.HEIGHT * canvas.height / (100 + qModifier),
+					width = CONFIG.DEVICE.FRAME.WIDTH * canvas.width / (100 + qModifier),
+					heightDelta = height + gap,
+					k = gap / 4.4,
+					n = weapons.length / 2;
+
+				let heightDelta2 = heightDelta - k * (n + 1),
+					startY = ry
+						- height * (weapons.length - 1) / 2
+						- (k * n * (n - 1)) * 1.1,
+					deltaGap;
+
+				cContext.strokeStyle = "black";
+				for (let i = 0; i < weapons.length; i++) {
+					if (!weapons[i].group) continue;
+					deltaGap = Math.abs(n - 0.5 - i);
+					let x = rx - Math.sqrt(Math.pow(rx - deltaGap * width / 20, 2) - Math.pow(startY - ry, 2)) + width / (10 + weapons.length / 2),
+						y = startY - height / 2;
+
+					const color1 = CONFIG.DEVICE.GROUP[weapons[i].group].color1,
+						color2 = CONFIG.DEVICE.GROUP[weapons[i].group].color2;
+
+					cContext.save();
+					cContext.lineWidth /= 2;
+					if (!color2) {
+						cContext.beginPath();
+						cContext.roundRect(x, y, width, height, width * 0.1);
+						cContext.stroke();
+						cContext.fillStyle = color1;
+						cContext.fill();
+						cContext.closePath();
+					} else {
+						cContext.beginPath();
+						cContext.roundRect(x, y, width, height, width * 0.1);
+						cContext.clip();
+						cContext.closePath();
+
+						cContext.beginPath();
+						cContext.moveTo(x, y); 
+						cContext.lineTo(x, y + height);
+						cContext.lineTo(x + width, y);
+						cContext.lineTo(x, y);
+						cContext.fillStyle = color1;
+						cContext.fill();
+						cContext.closePath();
+
+						cContext.beginPath();
+						cContext.moveTo(x, y + height); 
+						cContext.lineTo(x + width, y + height);
+						cContext.lineTo(x + width, y);
+						cContext.lineTo(x, y + height);
+						cContext.fillStyle = color2;
+						cContext.fill();
+						cContext.closePath();
+
+						cContext.beginPath();
+						cContext.roundRect(x, y, width, height, width * 0.1);
+						cContext.stroke();
+						cContext.closePath();
+					}
+
+          if (weapons[i].modifiers?.length) {
+            Renderer.drawUpgradedWeapon(weapons[i], x, y, width, height);
+          } else {
+						cContext.beginPath();
+						cContext.fillStyle = "black";
+						const renderName = weapons[i].renderName,
+							mf = (renderName.length >= 4 && !renderName.includes(' ') ? 1 : 0);
+
+						cContext.font = "" + (width / (1 + (renderName.length + mf) / 2.2)) + "px sans-serif";
+						cContext.fillText(renderName, x + width / 2, y + height / 1.75);
+						cContext.closePath();
+          }
+
+					cContext.restore();
+
+					heightDelta2 = heightDelta - k * Math.abs(n - i - 1);
+					startY += heightDelta2;
+				}
+
+			},
+			drawDevices : _devices => {
+				if (!_devices || !_devices.length) return;
+				const dummyDevices = Array(2).fill(-1);
+				if (_devices.length % 2) dummyDevices.push(-1);
+				if (_devices.length == 1) dummyDevices.push(-1);
+				let devices = _devices.toSpliced(Math.ceil(_devices.length / 2), 0, ...dummyDevices);
+				const
+					rx = canvas.width * CONFIG.BASE.RADIUS,
+					ry = rx,
+					qModifier = (_devices.length >= 5 ? Math.pow(_devices.length - 1 + (_devices.length % 2), 2) * 0.84 : 0),
+					height = CONFIG.DEVICE.FRAME.HEIGHT * canvas.height / (100 + qModifier),
+					width = CONFIG.DEVICE.FRAME.WIDTH * canvas.width / (100 + qModifier),
+					gap = canvas.width * CONFIG.DEVICE.FRAME.GAP * 0.021 + _devices.length * height * 0.026,
+					heightDelta = height + gap,
+					k = gap / 4.38,
+					n = devices.length / 2;
+
+				let heightDelta2 = heightDelta - k * (n + 1),
+					startY = ry
+						- height * (devices.length - 1) / 2
+						- (k * n * (n - 1)) * (4.4 / _devices.length),
+					deltaGap;
+
+				cContext.strokeStyle = "black";
+				cContext.save();
+				cContext.lineWidth /= 2;
+				for (let i = 0; i < devices.length; i++) {
+					deltaGap = Math.abs(n - 0.5 - i);
+					let x = rx + Math.sqrt(Math.pow(rx - deltaGap * width / 20, 2) - Math.pow(startY - ry, 2)) - 1.1 * width,
+						y = startY - height / 2;
+
+					if (devices[i].group) {
+						cContext.beginPath();
+						cContext.roundRect(x, y, width, height, width * 0.1);
+						cContext.stroke();
+						cContext.closePath();
+						cContext.fillStyle = CONFIG.DEVICE.GROUP[devices[i].group].color1;
+						cContext.fill();
+
+						cContext.beginPath();
+						cContext.fillStyle = "black";
+						cContext.font = "" + (width / (1 + devices[i].renderName.length / 2.2)) + "px sans-serif";
+						cContext.fillText(devices[i].renderName, x + width / 2, y + height / 1.75);
+						cContext.closePath();
+					}
+
+					heightDelta2 = heightDelta - k * Math.abs(n - i - 1);
+					startY += heightDelta2;
+				}
+
+				cContext.restore();
+			},
+			drawMechToken : (dataObj, isTrophy) => {
+				// Проверяем, является ли это Armored infantry
+				if (dataObj.mechClassLabel === 'AI') {
+					return Renderer.drawInfantryToken(dataObj, isTrophy);
+				}
+				
+				CONFIG.SIZE = dataObj.tokenSize;
+				CONFIG.BASE.COLOR = dataObj.tokenColor;
+				if (isTrophy) {
+					CONFIG.PRIMARY_COLOR = "white";
+					CONFIG.SECONDARY_COLOR = "black";
+				} else {
+					CONFIG.PRIMARY_COLOR = "black";
+					CONFIG.SECONDARY_COLOR = "white";
+				}
+
+				Renderer.init();
+				if (!cContext) return;
+				Renderer.clearContext();
+				Renderer.drawTokenBase(dataObj.camoImg);
+				Renderer.drawSpeedRate(dataObj.speedRate);
+				Renderer.drawMechClass(dataObj.mechClassLabel);
+				Renderer.drawArmorClass(dataObj.armorClass);
+				Renderer.drawHeatSink(dataObj.compactHeatSink, dataObj.doubleHeatSink, dataObj.heatSinkValue);
+				Renderer.drawWeapons(dataObj.weapons);
+				Renderer.drawDevices(dataObj.devices);
+
+				return canvas.toDataURL('image/png');
+			},
+drawInfantryToken : (dataObj, isTrophy) => {
+        CONFIG.SIZE = dataObj.tokenSize;
+        CONFIG.BASE.COLOR = dataObj.tokenColor;
+        
+        Renderer.init();
+        if (!cContext) return;
+        Renderer.clearContext();
+        
+        // Рисуем базу с камо или просто залитый круг
+        const rx = canvas.width * CONFIG.BASE.RADIUS;
+        const ry = canvas.height * CONFIG.BASE.RADIUS;
+        const radius = Math.min(rx, ry) - 1;
+        
+        // Проверяем есть ли камо
+        const camo = dataObj.camoImg;
+        if (camo.complete && camo.naturalWidth && camo.dataset.use) {
+            // Создаём круглую маску и рисуем камо
+            cContext.save();
+            cContext.beginPath();
+            cContext.arc(rx, ry, radius, 0, 2 * Math.PI);
+            cContext.closePath();
+            cContext.clip();
+            
+            const camoSize = Math.min(camo.naturalWidth, camo.naturalHeight);
+            cContext.drawImage(camo, 0, 0, camoSize, camoSize, 0, 0, canvas.width, canvas.height);
+            cContext.restore();
+        } else {
+            // Простой залитый круг
+            cContext.beginPath();
+            cContext.arc(rx, ry, radius, 0, 2 * Math.PI);
+            cContext.fillStyle = CONFIG.BASE.COLOR;
+            cContext.closePath();
+            cContext.fill();
+        }
+        
+        // Обводка круга
+        cContext.beginPath();
+        cContext.strokeStyle = "black";
+        cContext.lineWidth = Math.ceil(canvas.width / 100);
+        cContext.arc(rx, ry, radius - cContext.lineWidth / 2, 0, 2 * Math.PI);
+        cContext.closePath();
+        cContext.stroke();
+        
+        // Собираем все оборудование (оружие + устройства)
+        const allEquipment = [];
+        if (dataObj.weapons) {
+          dataObj.weapons.forEach(w => allEquipment.push(w));
+        }
+        if (dataObj.devices) {
+          dataObj.devices.forEach(d => allEquipment.push(d));
+        }
+        
+        // Рисуем до 3х блоков оборудования в центре
+        const maxBlocks = Math.min(3, allEquipment.length);
+        const blockWidth = canvas.width * 0.44;
+        const blockHeight = canvas.height * 0.22;
+        const blockGap = canvas.height * 0.04;
+        const totalHeight = maxBlocks > 0 ? maxBlocks * blockHeight + (maxBlocks - 1) * blockGap : blockHeight;
+        const startY = (canvas.height - totalHeight) / 2;
+        const blockX = (canvas.width - blockWidth) / 2;
+        
+        if (maxBlocks > 0) {
+          for (let i = 0; i < maxBlocks; i++) {
+            const item = allEquipment[i];
+            const blockY = startY + i * (blockHeight + blockGap);
+                        const itemName = item.renderName || item.name;
+            
+            // Определяем цвет блока по группе
+            let blockColor = "#D9DADA"; // Серый по умолчанию
+            const group = item.group ? item.group.toUpperCase() : "";
+            const groupConfig = CONFIG.DEVICE.GROUP[group];
+            if (groupConfig) {
+              blockColor = groupConfig.color1;
+            }
+            
+            // Рисуем прямоугольник
+            cContext.beginPath();
+            cContext.roundRect(blockX, blockY, blockWidth, blockHeight, blockHeight * 0.15);
+            cContext.fillStyle = blockColor;
+            cContext.fill();
+            cContext.strokeStyle = "#333333";
+            cContext.lineWidth = Math.ceil(canvas.width / 200);
+            cContext.stroke();
+            cContext.closePath();
+            
+            if (item.modifiers?.length) {
+              Renderer.drawUpgradedWeapon(item, blockX, blockY, blockWidth, blockHeight);
+              continue;
+            }
+            // Рисуем текст
+            cContext.save();
+            cContext.fillStyle = "black";
+            cContext.font = "bold " + (blockHeight * 0.55) + "px " + CONFIG.FONT;
+            cContext.textAlign = "center";
+                        cContext.font = "" + (blockWidth / (1 + itemName.length / 2.2)) + "px sans-serif";
+            cContext.fillText(itemName, blockX + blockWidth / 2, blockY + blockHeight / 1.75);
+            cContext.restore();
+          }
+        }
+        
+        // Рисуем символы пехоты (звёзды) слева и справа
+        // Path для пятиконечной звезды (в квадрате 100x100)
+        const INFANTRY_ICON_PATH = 'M 50,0 L 61,35 L 98,35 L 68,57 L 79,91 L 50,70 L 21,91 L 32,57 L 2,35 L 39,35 Z';
+        const iconPath = new Path2D(INFANTRY_ICON_PATH);
+        
+        const iconSize = canvas.width * 0.18;
+        const iconScale = iconSize / 100; // path нормализован к 100x100
+        const iconY = canvas.height / 2 - iconSize / 2;
+        const iconLeftX = blockX - iconSize - canvas.width * 0.02;
+        const iconRightX = blockX + blockWidth + canvas.width * 0.02;
+        
+        // Левая звезда
+        cContext.save();
+        cContext.translate(iconLeftX, iconY);
+        cContext.scale(iconScale, iconScale);
+        cContext.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        cContext.fill(iconPath);
+        cContext.restore();
+        
+        // Правая звезда
+        cContext.save();
+        cContext.translate(iconRightX, iconY);
+        cContext.scale(iconScale, iconScale);
+        cContext.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        cContext.fill(iconPath);
+        cContext.restore();
+        
+        return canvas.toDataURL('image/png');
+      }
+		},
+		Controller = {
+			init: _ => {
+				canvas = window.document.createElement("canvas");
+				Controller.checkFonts();
+			},
+			checkFonts : _ => {
+				const el = window.document.getElementById("font-test-element");
+				el.style.display = "initial";
+				let eFont, cStyle;
+				for (eFont of CONFIG.EXTERNAL_FONTS) {
+					el.style.fontFamily = eFont.name;
+					cStyle = window.getComputedStyle(el);
+					eFont.usage = !!cStyle && !!cStyle.fontFamily && !!cStyle.fontFamily.includes(eFont.name);
+				}
+				el.style.display = "none";
+				Controller.loadFonts();
+			},
+			loadFonts : _ => {
+				let myFont;
+				for (eFont of CONFIG.EXTERNAL_FONTS) {
+					if (eFont.usage) continue;
+					
+					myFont = new FontFace(eFont.name, "url(" + eFont.URL + ")");
+					myFont.load().then(loadedFont => {
+						document.fonts.add(loadedFont);
+						// Шрифт успешно загружен и готов к использованию
+					}).catch(function(error) {
+						console.error('Ошибка при загрузке шрифта:', error);
+					});
+				}
+			}
+		};
+
+	return {
+		init : Controller.init,
+		paint : Renderer.drawMechToken
+	};
+})(window);
+
+const SPECS = [{"class": "Light", "armor": "3", "speed": "2+", "tonnage": 11}, {"class": "Light", "armor": "4", "speed": "2+", "tonnage": 9}, {"class": "Light", "armor": "5", "speed": "2+", "tonnage": 7}, {"class": "Light", "armor": "3", "speed": "1+", "tonnage": 13}, {"class": "Light", "armor": "4", "speed": "1+", "tonnage": 11}, {"class": "Light", "armor": "5", "speed": "1+", "tonnage": 9}, {"class": "Medium", "armor": "3", "speed": "1+", "tonnage": 15.5}, {"class": "Medium", "armor": "4", "speed": "1+", "tonnage": 12.5}, {"class": "Medium", "armor": "5", "speed": "1+", "tonnage": 9.5}, {"class": "Medium", "armor": "3", "speed": "Х", "tonnage": 18.5}, {"class": "Medium", "armor": "4", "speed": "Х", "tonnage": 15.5}, {"class": "Medium", "armor": "5", "speed": "Х", "tonnage": 12.5}, {"class": "Heavy", "armor": "3", "speed": "Х", "tonnage": 22}, {"class": "Heavy", "armor": "4", "speed": "Х", "tonnage": 18}, {"class": "Heavy", "armor": "5", "speed": "Х", "tonnage": 14}, {"class": "Heavy", "armor": "3", "speed": "2", "tonnage": 26}, {"class": "Heavy", "armor": "4", "speed": "2", "tonnage": 22}, {"class": "Heavy", "armor": "5", "speed": "2", "tonnage": 18}, {"class": "Assault", "armor": "3", "speed": "2", "tonnage": 30.5}, {"class": "Assault", "armor": "4", "speed": "2", "tonnage": 25.5}, {"class": "Assault", "armor": "5", "speed": "2", "tonnage": 20.5}, {"class": "Assault", "armor": "3", "speed": "1", "tonnage": 35.5}, {"class": "Assault", "armor": "4", "speed": "1", "tonnage": 30.5}, {"class": "Assault", "armor": "5", "speed": "1", "tonnage": 25.5}, {"class": "Armored infantry", "armor": "", "speed": "", "tonnage": 3}];
+const BASE_COOLING = {"Light": 1.0, "Medium": 2.0, "Heavy": 3.0, "Assault": 4.0, "Armored infantry": 0};
+const EQUIP = [
+	{"name": "Малый лазер", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 1.0, "coolingMod": 0, "group": "Energy", "renderName": "SL"}, 
+	{"name": "Средний лазер", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 2.5, "coolingMod": 0, "group": "Energy", "renderName": "ML"}, 
+	{"name": "Большой лазер", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 5.0, "coolingMod": 0, "group": "Energy", "renderName": "LL"}, 
+	{"name": "MG", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 0.5, "coolingMod": 0, "group": "Ballistic", "renderName": "MG"}, 
+	{"name": "АС2", "modifierSet": "AC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 3.0, "coolingMod": 0, "group": "Ballistic", "renderName": "АС2"}, 
+	{"name": "АС5", "modifierSet": "AC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 7.0, "coolingMod": 0, "group": "Ballistic", "renderName": "АС 5"}, 
+	{"name": "АС10", "modifierSet": "AC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 12.0, "coolingMod": 0, "group": "Ballistic", "renderName": "АС 10"}, 
+	{"name": "АС20", "modifierSet": "AC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 16.0, "coolingMod": 0, "group": "Ballistic", "renderName": "АС20"}, 
+	{"name": "Gauss", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 14.0, "coolingMod": 0, "group": "Gauss", "renderName": "GAUSS"}, 
+	{"name": "LRM5", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 1.0, "coolingMod": 0, "group": "LRM", "renderName": "LRM 5"}, 
+	{"name": "LRM10", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 2.5, "coolingMod": 0, "group": "LRM", "renderName": "LRM 10"}, 
+	{"name": "LRM15", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 5.0, "coolingMod": 0, "group": "LRM", "renderName": "LRM 15"}, 
+	{"name": "LRM20", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 8.0, "coolingMod": 0, "group": "LRM", "renderName": "LRM 20"}, 
+	{"name": "SRM2", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 1.0, "coolingMod": 0, "group": "SRM", "renderName": "SRM 2"}, 
+	{"name": "SRM4", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 2.5, "coolingMod": 0, "group": "SRM", "renderName": "SRM 4"}, 
+	{"name": "SRM6", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 5.0, "coolingMod": 0, "group": "SRM", "renderName": "SRM 6"}, 
+	{"name": "Rocket Launcher", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 5.0, "coolingMod": 0, "group": "RocketLauncher", "renderName": "RL"},
+	{"name": "LPPC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 7.0, "coolingMod": 0, "group": "PPC", "renderName": "LPPC"}, 
+	{"name": "MPPC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 8.5, "coolingMod": 0, "group": "PPC", "renderName": "MPPC"}, 
+	{"name": "HPPC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 11.0, "coolingMod": 0, "group": "PPC", "renderName": "HPPC"}, 
+	{"name": "Кулак", "appliesTo": "Every", "maxQuantity": "Unique", "type": "Weapon", "weight": 1.0, "coolingMod": 0, "group": "Melee", "renderName": "BW 1"}, 
+	{"name": "Меч", "appliesTo": "Every", "maxQuantity": "Unique", "type": "Weapon", "weight": 2.0, "coolingMod": 0, "group": "Melee", "renderName": "BW 2"}, 
+	{"name": "Топор", "appliesTo": "Every", "maxQuantity": "Unique", "type": "Weapon", "weight": 3.0, "coolingMod": 0, "group": "Melee", "renderName": "BW 3"}, 
+	{"name": "Огнемет", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 1.5, "coolingMod": 0, "group": "Flamer", "renderName": "Flamer"}, 
+	{"name": "Малый резак", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 1.0, "coolingMod": 0, "group": "Cutter", "renderName": "SPC"}, 
+	{"name": "Средний резак", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 2.5, "coolingMod": 0, "group": "Cutter", "renderName": "MPC"}, 
+	{"name": "Большой резак", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 5.0, "coolingMod": 0, "group": "Cutter", "renderName": "HPC"}, 
+	{"name": "Миноукладчик", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Weapon", "weight": 2.5, "coolingMod": 0, "group": "Mine", "renderName": "MS"}, 
+	{"name": "JJ-I", "appliesTo": "Light", "maxQuantity": "NoLim", "type": "Equip", "weight": 0.5, "coolingMod": 0, "group": "Equipment", "renderName": "JJ"},
+	{"name": "JJ-II", "appliesTo": "Medium", "maxQuantity": "NoLim", "type": "Equip", "weight": 1.0, "coolingMod": 0, "group": "Equipment", "renderName": "JJ"},
+	{"name": "JJ-III", "appliesTo": "Heavy", "maxQuantity": "NoLim", "type": "Equip", "weight": 2.0, "coolingMod": 0, "group": "Equipment", "renderName": "JJ"},
+	{"name": "JJ-IV", "appliesTo": "Assault", "maxQuantity": "NoLim", "type": "Equip", "weight": 4.0, "coolingMod": 0, "group": "Equipment", "renderName": "JJ"},
+	{"name": "MASC L", "appliesTo": "Light", "maxQuantity": "Unique", "type": "Equip", "weight": 1.0, "coolingMod": 0, "group": "Special", "renderName": "MASC"},
+	{"name": "MASC M", "appliesTo": "Medium", "maxQuantity": "Unique", "type": "Equip", "weight": 2.0, "coolingMod": 0, "group": "Special", "renderName": "MASC"},
+	{"name": "MASC H", "appliesTo": "Heavy", "maxQuantity": "Unique", "type": "Equip", "weight": 3.0, "coolingMod": 0, "group": "Special", "renderName": "MASC"},
+	{"name": "MASC A", "appliesTo": "Assault", "maxQuantity": "Unique", "type": "Equip", "weight": 4.0, "coolingMod": 0, "group": "Special", "renderName": "MASC"},
+	{"name": "Omni Shield L", "appliesTo": "Light", "maxQuantity": "NoLim", "type": "Equip", "weight": 1.0, "coolingMod": 0, "group": "Special", "renderName": "OS"},
+	{"name": "Omni Shield M", "appliesTo": "Medium", "maxQuantity": "NoLim", "type": "Equip", "weight": 2.0, "coolingMod": 0, "group": "Special", "renderName": "OS"},
+	{"name": "Omni Shield H", "appliesTo": "Heavy", "maxQuantity": "NoLim", "type": "Equip", "weight": 3.0, "coolingMod": 0, "group": "Special", "renderName": "OS"},
+	{"name": "Omni Shield A", "appliesTo": "Assault", "maxQuantity": "NoLim", "type": "Equip", "weight": 4.0, "coolingMod": 0, "group": "Special", "renderName": "OS"},
+	{"name": "AMS", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Equip", "weight": 1.5, "coolingMod": 0, "group": "Special", "renderName": "AMS"},
+	{"name": "ECM", "appliesTo": "Every", "maxQuantity": "Unique", "type": "Equip", "weight": 1.5, "coolingMod": 0, "group": "Special", "renderName": "ECM"},
+	{"name": "TC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Equip", "weight": 1.5, "coolingMod": 0, "group": "Special", "renderName": "TC"},
+	{"name": "CC", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Equip", "weight": 1.5, "coolingMod": 0, "group": "Special", "renderName": "CC"},
+	{"name": "GA", "appliesTo": "Every", "maxQuantity": "NoLim", "type": "Equip", "weight": 1.5, "coolingMod": 0, "group": "Special", "renderName": "GA"},
+	{"name": "STD +1", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 1.0, "coolingMod": 1.0, "group": "Standart", "renderName": "None"}, 
+	{"name": "STD +2", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 3.0, "coolingMod": 2.0, "group": "Standart", "renderName": "None"}, 
+	{"name": "STD +3", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 6.0, "coolingMod": 3.0, "group": "Standart", "renderName": "None"}, 
+	{"name": "STD +4", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 10.0, "coolingMod": 4.0, "group": "Standart", "renderName": "None"}, 
+	{"name": "DOUBLE +1", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 1.5, "coolingMod": 1.0, "group": "Double", "renderName": "None"}, 
+	{"name": "DOUBLE +2", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 4.5, "coolingMod": 2.0, "group": "Double", "renderName": "None"}, 
+	{"name": "DOUBLE +3", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 9.0, "coolingMod": 3.0, "group": "Double", "renderName": "None"}, 
+	{"name": "DOUBLE +4", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 15.0, "coolingMod": 4.0, "group": "Double", "renderName": "None"}, 
+	{"name": "COMPACT +1", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 0.5, "coolingMod": 1.0, "group": "Compact", "renderName": "None"}, 
+	{"name": "COMPACT +2", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 1.5, "coolingMod": 2.0, "group": "Compact", "renderName": "None"}, 
+	{"name": "COMPACT +3", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 3.0, "coolingMod": 3.0, "group": "Compact", "renderName": "None"}, 
+	{"name": "COMPACT +4", "appliesTo": "Mech", "maxQuantity": "Unique", "type": "Cooling", "weight": 5.0, "coolingMod": 4.0, "group": "Compact", "renderName": "None"}, 
+	{"name": "Ext.Space L", "appliesTo": "Light", "maxQuantity": "NoLim", "type": "Equip", "weight": -0.25, "coolingMod": 0, "group": "Equipment", "renderName": "None"},
+	{"name": "Ext.Space M", "appliesTo": "Medium", "maxQuantity": "NoLim", "type": "Equip", "weight": -0.5, "coolingMod": 0, "group": "Equipment", "renderName": "None"},
+	{"name": "Ext.Space H", "appliesTo": "Heavy", "maxQuantity": "NoLim", "type": "Equip", "weight": -1.0, "coolingMod": 0, "group": "Equipment", "renderName": "None"},
+	{"name": "Ext.Space A", "appliesTo": "Assault", "maxQuantity": "NoLim", "type": "Equip", "weight": -1.5, "coolingMod": 0, "group": "Equipment", "renderName": "None"},
+  {"name": "EndoSteel L", "appliesTo": "Light", "maxQuantity": "Unique", "type": "Equip", "weight": -2.0, "coolingMod": 0, "group": "Equipment", "renderName": "None"},
+  {"name": "EndoSteel M", "appliesTo": "Medium", "maxQuantity": "Unique", "type": "Equip", "weight": -3.0, "coolingMod": 0, "group": "Equipment", "renderName": "None"},
+  {"name": "EndoSteel H", "appliesTo": "Heavy", "maxQuantity": "Unique", "type": "Equip", "weight": -4.0, "coolingMod": 0, "group": "Equipment", "renderName": "None"},
+  {"name": "EndoSteel A", "appliesTo": "Assault", "maxQuantity": "Unique", "type": "Equip", "weight": -5.0, "coolingMod": 0, "group": "Equipment", "renderName": "None"},
+  {"name": "JJ-Inf", "appliesTo": "Armored infantry", "maxQuantity": "NoLim", "type": "Equip", "weight": 0.5, "coolingMod": 0, "group": "Equipment", "renderName": "JJ"}
+];
+
+const ARMORS_BY_CLASS = {"Light": ["3", "4", "5"], "Medium": ["3", "4", "5"], "Heavy": ["3", "4", "5"], "Assault": ["3", "4", "5"], "Armored infantry": []};
+const SPEEDS_BY_CLASS_ARMOR = {"Light|3": ["1+", "2+"], "Light|4": ["1+", "2+"], "Light|5": ["1+", "2+"], "Medium|3": ["1+", "Х"], "Medium|4": ["1+", "Х"], "Medium|5": ["1+", "Х"], "Heavy|3": ["2", "Х"], "Heavy|4": ["2", "Х"], "Heavy|5": ["2", "Х"], "Assault|3": ["1", "2"], "Assault|4": ["1", "2"], "Assault|5": ["1", "2"], "Armored infantry|": []};
+
+// Дома (фракции) с ограничениями
+const HOUSES = {
+  "none": {
+    name: "Без ограничений",
+    blockedClasses: [],
+    blockedArmors: [],
+    blockedEquipment: ["Ext.Space L", "Ext.Space M", "Ext.Space H", "Ext.Space A"],
+    blockedGroups: [],
+    defaultTech: null,
+    optionalEquipment: []
+  },
+  "house1": {
+    name: "Дом Ловчие",
+    blockedClasses: ["Assault"],
+    blockedArmors: ["4"],
+    blockedEquipment: [
+      "SRM2", "SRM6", "LRM10", "LRM20",
+      "АС2", "АС5", "АС10",
+      "Малый лазер", "LPPC",
+      "Средний резак", "Большой резак",
+      "Кулак", "MG",
+      "MASC L", "MASC M", "MASC H", "MASC A",
+      "EndoSteel L", "EndoSteel M", "EndoSteel H", "EndoSteel A",
+      "AMS", "CC", "ECM"
+    ],
+    blockedGroups: ["Compact"],
+    defaultTech: null,
+    optionalEquipment: ["Ext.Space L", "Ext.Space M", "Ext.Space H", "Ext.Space A"]
+  },
+  "house2": {
+    name: "Странники",
+    blockedClasses: ["Heavy"],
+    blockedArmors: ["5"],
+    blockedEquipment: ["LRM5", "LRM10", "LRM20", "SRM6", "Большой лазер", 
+                        "LPPC", "Миноукладчик", "АС2", "АС5", "Gauss", "Малый резак", "Средний резак", "Кулак", "MG",
+                        "CC", "GA", "Omni Shield L", "Omni Shield M", "Omni Shield H", "Omni Shield A", 
+                        "JJ-I", "JJ-II", "JJ-III", "JJ-IV", "JJ-Inf",
+                        "EndoSteel L", "EndoSteel M", "EndoSteel H", "EndoSteel A",
+                       "Ext.Space L", "Ext.Space M", "Ext.Space H", "Ext.Space A"],
+    blockedGroups: ["Double"],
+    defaultTech: {
+      name: "Улучшенный контур охлаждения",
+      renderName: "None",
+      group: "Special",
+      description: "Игнорирует первое неконтролируемое тепло с броска пилотирования"
+    },
+    optionalEquipment: []
+  },
+  "house3": {
+    name: "Красный дом",
+    blockedClasses: ["Heavy"],
+    blockedArmors: ["3"],
+    blockedEquipment: ["SRM4", "LRM5", "LRM15", "LRM20", "Средний лазер", 
+                        "АС2", "АС10", "Gauss", "LPPC", "HPPC", "Малый резак", "Средний резак", "Кулак", "MG",
+                        "CC", "TC",  
+                        "MASC L", "MASC M", "MASC H", "MASC A",
+                        "EndoSteel L", "EndoSteel M", "EndoSteel H", "EndoSteel A",
+                       "Ext.Space L", "Ext.Space M", "Ext.Space H", "Ext.Space A"],
+    blockedGroups: ["Compact"],
+    defaultTech: {
+      name: "Сверхохлаждение",
+      renderName: "None",
+      group: "Special",
+      description: "Увеличьте потерю нагрева на 1, отказавшись от одного куба пилотирования (НЕ СТАКАЕТСЯ С SHUTDOWN)"
+    },
+    optionalEquipment: []
+  },
+  "house4": {
+    name: "Сашин дом",
+    blockedClasses: ["Light"],
+    blockedArmors: ["3"],
+    blockedEquipment: ["SRM6", "LRM5", "LRM10", "LRM20", "Малый лазер", 
+                        "АС2", "АС10", "АС20", "LPPC", "MPPC", "Большой резак", "Средний резак", "Меч", "Топор",
+                        "CC", "TC",  
+                        "MASC L", "MASC M", "MASC H", "MASC A",
+                        "EndoSteel L", "EndoSteel M", "EndoSteel H", "EndoSteel A",
+                       "Ext.Space L", "Ext.Space M", "Ext.Space H", "Ext.Space A"],
+    blockedGroups: ["Compact"],
+    defaultTech: {
+      name: "Ферро-фибра",
+      renderName: "None",
+      group: "Special",
+      description: "Во время получения урона - вы можете игнорировать первый крит брони, до тех пор пока у вас нет критов брони"
+    },
+    optionalEquipment: []
+  },
+  "house5": {
+    name: "Iron House",
+    blockedClasses: ["Assault"],
+    blockedArmors: ["3"],
+    blockedEquipment: ["LRM5", "LRM10", "LRM15", "LRM20", "Большой лазер", 
+                        "АС2", "АС5", "АС20", "MPPC", "HPPC", "Малый резак", "Средний резак", "Меч", "MG",
+                        "CC", "AMS",  
+                        "MASC L", "MASC M", "MASC H", "MASC A",
+                        "EndoSteel L", "EndoSteel M", "EndoSteel H", "EndoSteel A",
+                       "Ext.Space L", "Ext.Space M", "Ext.Space H", "Ext.Space A"],
+    blockedGroups: ["Compact"],
+    defaultTech: {
+      name: "Forced Engine",
+      renderName: "None",
+      group: "Special",
+      description: "Одно виртуальное движение, которое может заменить любое значение из броска пилотирования, при взрыве ваш мех наносит на 1 куб энергетического урона больше"
+    },
+    optionalEquipment: []
+  },
+    "house6": {
+    name: "Второй дом Феха",
+    blockedClasses: ["Assault"],
+    blockedArmors: ["4"],
+    blockedEquipment: ["LRM10", "LRM15", "LRM20", "SRM2", "Средний лазер", 
+                        "АС2", "АС20", "Gauss", "LPPC", "Малый резак", "Большой резак", "Кулак", "Топор",
+                        "CC", "ECM", "TC", "Миноукладчик",
+                        "MASC L", "MASC M", "MASC H", "MASC A",
+                       "Ext.Space L", "Ext.Space M", "Ext.Space H", "Ext.Space A"],
+    blockedGroups: ["Standart"],
+    defaultTech: null,
+    optionalEquipment: ["EndoSteel L", "EndoSteel M", "EndoSteel H", "EndoSteel A"]
+  },
+    "house7": {
+    name: "Второй дом Саши",
+    blockedClasses: ["Assault"],
+    blockedArmors: ["4"],
+    blockedEquipment: ["LRM5", "LRM10", "LRM15", "SRM4", "Большой лазер", 
+                        "АС5", "АС10", "АС20", "LPPC", "HPPC", "Малый резак", "Средний резак", "Топор", "MG",
+                        "AMS", "TC", "GA", 
+                        "Omni Shield L", "Omni Shield M", "Omni Shield H", "Omni Shield A",
+                        "EndoSteel L", "EndoSteel M", "EndoSteel H", "EndoSteel A",
+                       "Ext.Space L", "Ext.Space M", "Ext.Space H", "Ext.Space A"],
+    blockedGroups: ["Standart"],
+    defaultTech: {
+      name: "Сверхохлаждение",
+      renderName: "None",
+      group: "Special",
+      description: "Во время получения урона - вы можете игнорировать первый крит брони, до тех пор пока у вас нет критов брони"
+    },
+    optionalEquipment: []
+  },
+
+};
+
+const state = { class:'', armor:'', speed:'', tonnage:0, slots: Array(8).fill(null), pendingSlot: null, house: 'none' };
+
+function fmtNum(x) { if (x === '' || x === null || x === undefined) return ''; const v = Number(x); if (Number.isInteger(v)) return String(v); return v.toFixed(2).replace('.', ','); }
+function findSpecTonnage(cl, ar, sp) { 
+  // Для Armored infantry не нужны броня и скорость
+  if (cl === 'Armored infantry') {
+    const row = SPECS.find(r => r.class === cl); 
+    return row ? Number(row.tonnage) : 0;
+  }
+  const row = SPECS.find(r => r.class === cl && r.armor === ar && r.speed === sp); 
+  return row ? Number(row.tonnage) : 0; 
+}
+function getBaseCoolingForClass(cl) { return Number(BASE_COOLING[cl] ?? 0); }
+// В исходном каталоге «АС» написано кириллицей. Принимаем и латинские названия.
+function slotName(slot) {
+  const name = typeof slot === 'string' ? slot : slot?.name;
+  return typeof name === 'string' ? name.replace(/^[АA][СC]\s*(2|5|10|20)$/i, 'АС$1') : null;
+}
+function getEquip(slot) {
+  const name = slotName(slot);
+  return name ? EQUIP.find(e => e.name === name) || null : null;
+}
+
+const MODIFIER_SETS = {
+  AC: [
+    { id: 'INFERNO',   weight: 1, color: '#ac3525' },
+    { id: 'BLIND',     weight: 1, color: '#325087' },
+    { id: 'EXPLOSIVE', weight: 1, color: '#954900' },
+    { id: 'ACID',      weight: 1, color: '#29632e' }
+  ]
+};
+function modifierOptions(eq) { return MODIFIER_SETS[eq?.modifierSet] || []; }
+
+// Только улучшенное орудие хранит собственный список модификаторов.
+// Вместе с ним список перемещается и удаляется. Каталог остаётся неизменным.
+function makeSlot(name, ids) {
+  const eq = getEquip(name);
+  if (!eq || !Array.isArray(ids)) return name;
+  const modifiers = modifierOptions(eq).filter(m => ids.includes(m.id)).map(m => m.id);
+  return modifiers.length ? { name: eq.name, modifiers } : eq.name;
+}
+function activeModifiers(slot) {
+  if (!slot?.modifiers) return [];
+  return modifierOptions(getEquip(slot)).filter(m => slot.modifiers.includes(m.id));
+}
+function slotWeight(slot) {
+  const base = Number(getEquip(slot)?.weight) || 0;
+  return activeModifiers(slot).reduce((weight, m) => weight + m.weight, base);
+}
+function toggleModifier(index, id) {
+  const slot = state.slots[index];
+  const eq = getEquip(slot);
+  if (!modifierOptions(eq).some(m => m.id === id)) return;
+  const ids = new Set(slot.modifiers || []);
+  if (ids.has(id)) ids.delete(id);
+  else ids.add(id);
+  state.slots[index] = makeSlot(eq.name, [...ids]);
+  renderSlots();
+  recomputeDerived();
+}
+
+// Сохраняем привычный массив названий. Ключи slotModifiers — индексы в этом
+// массиве, начиная с нуля. При пропусках slotPositions возвращает номера мест.
+function packSlots() {
+  const slots = [], positions = [], modifiers = {};
+  state.slots.forEach((slot, index) => {
+    if (!slot) return;
+    if (slot.modifiers?.length) modifiers[slots.length] = [...slot.modifiers];
+    slots.push(slotName(slot));
+    positions.push(index);
+  });
+  const result = { slots };
+  if (Object.keys(modifiers).length) result.slotModifiers = modifiers;
+  if (positions.some((p, i) => p !== i)) result.slotPositions = positions;
+  return result;
+}
+function unpackSlots({slots, slotModifiers, slotPositions}) {
+  const result = Array(8).fill(null);
+  if (!Array.isArray(slots)) return result;
+  const positioned = Array.isArray(slotPositions) && slotPositions.length === slots.length
+    && slotPositions.every((n, i) => Number.isInteger(n) && n >= 0 && n < result.length
+      && (!i || n > slotPositions[i - 1]));
+  slots.slice(0, result.length).forEach((slot, i) => {
+    const name = slotName(slot);
+    if (!name) return;
+    result[positioned ? slotPositions[i] : i] = makeSlot(name, slotModifiers?.[i] ?? slot.modifiers);
+  });
+  return result;
+}
+
+function appliesToAll(value) { if (!value) return true; const v = String(value).trim().toLowerCase(); return v === 'every' || v === 'all' || v === 'any' || v === 'все'; }
+function isCompatibleWithClass(eq, cl) { 
+  if (!eq) return false; 
+  const appliesTo = String(eq.appliesTo||'').trim().toLowerCase();
+  const clLower = String(cl||'').trim().toLowerCase();
+  // "Mech" означает все классы кроме Armored infantry
+  if (appliesTo === 'mech') return clLower !== 'armored infantry';
+  return appliesToAll(eq.appliesTo) || appliesTo === clLower; 
+}
+function countInSlots(name) { return state.slots.filter(n => slotName(n) === name).length; }
+function hasCooling() { return state.slots.some(n => { const e = getEquip(n); return e && (e.type||'').toLowerCase()==='cooling'; }); }
+function slotTotalWeight() { return state.slots.reduce((sum, slot) => sum + slotWeight(slot), 0); }
+function slotTotalCoolingMod() { let s=0; for (const n of state.slots) { const e = getEquip(n); if (e) s += Number(e.coolingMod)||0; } return s; }
+
+// === House (Faction) Functions ===
+function getHouse() { 
+  const house = HOUSES[state.house] || HOUSES.none; 
+  // Гарантируем наличие всех полей
+  return {
+    name: house.name || "Неизвестный дом",
+    blockedClasses: house.blockedClasses || [],
+    blockedArmors: house.blockedArmors || [],
+    blockedEquipment: house.blockedEquipment || [],
+    blockedGroups: house.blockedGroups || [],
+    defaultTech: house.defaultTech || null,
+    optionalEquipment: house.optionalEquipment || []
+  };
+}
+
+function isClassBlockedByHouse(className) {
+  const house = getHouse();
+  return house.blockedClasses.includes(className);
+}
+
+function isArmorBlockedByHouse(armorValue) {
+  const house = getHouse();
+  return house.blockedArmors.includes(armorValue);
+}
+
+function isEquipBlockedByHouse(eq) {
+  if (!eq) return false;
+  if (!eq) return false;
+  const house = getHouse();
+  // Проверяем по имени
+  if (house.blockedEquipment.includes(eq.name)) return true;
+  // Проверяем по группе
+  if (eq.group && house.blockedGroups.includes(eq.group)) return true;
+  return false;
+}
+
+function isOptionalHouseEquip(equipName) {
+  const house = getHouse();
+  return house.optionalEquipment && house.optionalEquipment.includes(equipName);
+}
+
+function getDefaultTech() {
+  const house = getHouse();
+  return house.defaultTech || null;
+}
+
+function isDefaultTechSlot(index) {
+  // Слот 0 занят defaultTech, если он есть у дома
+  return index === 0 && getDefaultTech() !== null;
+}
+
+function getDefaultTechDisplayName() {
+  const tech = getDefaultTech();
+  return tech ? tech.name : null;
+}
+
+function applyDefaultTech() {
+  const tech = getDefaultTech();
+  if (!tech) return;
+  // Не применять, если класс не выбран или это пехота
+  if (!state.class || state.class === 'Armored infantry') {
+    if (state.slots[0] === '__DEFAULT_TECH__') state.slots[0] = null;
+    return;
+  }
+  // Если слот 0 занят другим оборудованием – сдвигаем
+  if (state.slots[0] && state.slots[0] !== '__DEFAULT_TECH__') {
+    const firstEmpty = state.slots.findIndex((s, i) => i > 0 && !s);
+    if (firstEmpty !== -1) {
+      state.slots[firstEmpty] = state.slots[0];
+      state.slots[0] = '__DEFAULT_TECH__';
+    } else {
+      showWarn('Нет свободного слота для технологии дома');
+      return;
+    }
+  } else {
+    state.slots[0] = '__DEFAULT_TECH__';
+  }
+}
+
+function removeDefaultTech() {
+  if (state.slots[0] === '__DEFAULT_TECH__') {
+    state.slots[0] = null;
+  }
+}
+
+function renderHouseModal() {
+  const container = document.getElementById('house-list');
+  container.innerHTML = '';
+  
+  for (const [id, house] of Object.entries(HOUSES)) {
+    const div = document.createElement('div');
+    div.className = 'house-option' + (state.house === id ? ' selected' : '');
+    div.dataset.houseId = id;
+    
+    let bonusesHtml = '';
+    let restrictionsHtml = '';
+    
+    if (id !== 'none') {
+      // Бонусы дома
+      const bonuses = [];
+      if (house.defaultTech) {
+        bonuses.push('<div class="bonus-section"><span class="bonus-label">🔒 Технология:</span> <span class="bonus-tag">' + house.defaultTech.name + '</span><div class="bonus-desc">' + (house.defaultTech.description || '') + '</div></div>');
+      }
+      if (house.optionalEquipment && house.optionalEquipment.length) {
+        bonuses.push('<div class="bonus-section"><span class="bonus-label">⚙️ Уникальное снаряжение:</span> ' + house.optionalEquipment.map(x => '<span class="bonus-tag">' + x + '</span>').join(' ') + '</div>');
+      }
+      if (bonuses.length) {
+        bonusesHtml = '<div class="house-bonuses">' + bonuses.join('') + '</div>';
+      }
+      
+      // Ограничения
+      const restrictions = [];
+      if (house.blockedClasses.length) {
+        restrictions.push('<div class="restriction-section"><span class="restriction-label">Классы:</span> ' + house.blockedClasses.map(x => '<span class="restriction-tag">' + x + '</span>').join(' ') + '</div>');
+      }
+      if (house.blockedArmors.length) {
+        restrictions.push('<div class="restriction-section"><span class="restriction-label">Броня:</span> ' + house.blockedArmors.map(x => '<span class="restriction-tag">' + x + '</span>').join(' ') + '</div>');
+      }
+      if (house.blockedGroups.length) {
+        restrictions.push('<div class="restriction-section"><span class="restriction-label">Группы:</span> ' + house.blockedGroups.map(x => '<span class="restriction-tag">' + x + '</span>').join(' ') + '</div>');
+      }
+      // Фильтруем optionalEquipment из списка заблокированного для отображения
+      const displayBlocked = house.blockedEquipment.filter(x => !house.optionalEquipment || !house.optionalEquipment.includes(x));
+      if (displayBlocked.length) {
+        restrictions.push('<div class="restriction-section"><span class="restriction-label">Снаряжение:</span><ul class="restriction-list">' + displayBlocked.map(x => '<li>' + x + '</li>').join('') + '</ul></div>');
+      }
+      if (restrictions.length) {
+        restrictionsHtml = '<div class="house-restrictions"><div class="house-restrictions-title">Недоступно:</div>' + restrictions.join('') + '</div>';
+      }
+    }
+    
+    div.innerHTML = 
+      '<label style="display:flex; align-items:flex-start; cursor:pointer;">' +
+        '<input type="radio" name="house" value="' + id + '"' + (state.house === id ? ' checked' : '') + ' style="margin-top:2px;">' +
+        '<div style="flex:1; margin-left:6px;">' +
+          '<div class="house-name">' + house.name + '</div>' +
+          bonusesHtml +
+          restrictionsHtml +
+        '</div>' +
+      '</label>';
+    
+    div.addEventListener('click', () => selectHouse(id));
+    container.appendChild(div);
+  }
+}
+
+function selectHouse(houseId) {
+  if (!HOUSES[houseId]) return;
+  
+  const oldHouse = state.house;
+  
+  // Убираем старый defaultTech
+  removeDefaultTech();
+  
+  state.house = houseId;
+  
+  // Применяем новый defaultTech
+  applyDefaultTech();
+  
+  // Обновляем UI модалки
+  document.querySelectorAll('.house-option').forEach(el => {
+    el.classList.toggle('selected', el.dataset.houseId === houseId);
+    el.querySelector('input[type="radio"]').checked = el.dataset.houseId === houseId;
+  });
+  
+  // Обновляем кнопку
+  updateHouseButton();
+  
+  // Проверяем текущий выбор меха на совместимость с домом
+  const house = getHouse();
+  let needsReset = false;
+  
+  if (state.class && house.blockedClasses.includes(state.class)) {
+    showWarn('Класс ' + state.class + ' недоступен для ' + house.name);
+    needsReset = true;
+  }
+  if (state.armor && house.blockedArmors.includes(state.armor)) {
+    showWarn('Броня ' + state.armor + ' недоступна для ' + house.name);
+    needsReset = true;
+  }
+  
+  // Проверяем установленное оборудование
+  const blockedSlots = [];
+  state.slots.forEach((name, idx) => {
+    if (name && name !== '__DEFAULT_TECH__') {
+      const eq = getEquip(name);
+      if (isEquipBlockedByHouse(eq)) {
+        blockedSlots.push(idx + 1);
+      }
+    }
+  });
+  if (blockedSlots.length > 0) {
+    showWarn('Оборудование в слотах ' + blockedSlots.join(', ') + ' недоступно для ' + house.name);
+  }
+  
+  // Сохраняем параметры меха при перемещении орудия из слота технологии.
+  syncBuildSelectors();
+  renderSlots();
+  recomputeDerived();
+}
+
+function updateHouseButton() {
+  const btn = document.getElementById('btn-house');
+  const nameSpan = document.getElementById('current-house-name');
+  const house = getHouse();
+  
+  if (state.house === 'none') {
+    nameSpan.textContent = '';
+    btn.classList.remove('active');
+  } else {
+    nameSpan.textContent = ': ' + house.name;
+    btn.classList.add('active');
+  }
+}
+
+function openHouseModal() {
+  renderHouseModal();
+  document.getElementById('house-modal').classList.add('show');
+}
+
+function closeHouseModal() {
+  document.getElementById('house-modal').classList.remove('show');
+}
+
+function initHouseUI() {
+  document.getElementById('btn-house').addEventListener('click', openHouseModal);
+  document.getElementById('house-modal-close').addEventListener('click', closeHouseModal);
+  document.getElementById('house-modal').addEventListener('click', e => {
+    if (e.target.classList.contains('modal-overlay')) closeHouseModal();
+  });
+  updateHouseButton();
+}
+
+// === Library Functions ===
+const LIBRARY_KEY = 'mechBuilderLibrary';
+
+function getLibrary() {
+  try {
+    const data = localStorage.getItem(LIBRARY_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch (e) {
+    console.error('Error loading library:', e);
+    return [];
+  }
+}
+
+function saveLibrary(library) {
+  try {
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(library));
+  } catch (e) {
+    console.error('Error saving library:', e);
+    showWarn('Ошибка сохранения библиотеки');
+  }
+}
+
+function addToLibrary(buildData, tokenBase64) {
+  const library = getLibrary();
+  const id = Date.now();
+  const name = buildData.name || `${buildData.mechClass || buildData.class}_${buildData.armor}_${buildData.speed}`;
+  library.push({ id, name, data: buildData, token: tokenBase64 });
+  saveLibrary(library);
+  return id;
+}
+
+function removeFromLibrary(id) {
+  const library = getLibrary();
+  const filtered = library.filter(item => item.id !== id);
+  saveLibrary(filtered);
+  renderLibraryGrid();
+}
+
+function clearLibrary() {
+  if (confirm('Удалить все сборки из библиотеки?')) {
+    saveLibrary([]);
+    renderLibraryGrid();
+  }
+}
+
+function generateTokenForBuild(buildData) {
+  // Сохраняем текущее состояние
+  const savedState = JSON.parse(JSON.stringify(state));
+  
+  // Временно применяем данные сборки (поддержка обоих форматов)
+  state.house = buildData.house || 'none';
+  state.class = buildData.mechClass || buildData.class || '';
+  state.armor = buildData.armor || '';
+  state.speed = buildData.speed || '';
+  state.tonnage = buildData.tonnage || findSpecTonnage(state.class, state.armor, state.speed);
+  state.slots = unpackSlots(buildData);
+  
+  // Генерируем токен
+  let tokenUrl = null;
+  try {
+    if (state.class && (state.class === 'Armored infantry' || (state.armor && state.speed))) {
+      tokenUrl = MechTokenPainter.paint(collectData4TokenPainter());
+    }
+  } catch (e) {
+    console.error('Error generating token:', e);
+  }
+  
+  // Восстанавливаем состояние
+  Object.assign(state, savedState);
+  
+  return tokenUrl;
+}
+
+function handleLibraryFileLoad(event) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+  
+  let loaded = 0;
+  let errors = 0;
+  
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const buildData = JSON.parse(e.target.result);
+        const tokenUrl = generateTokenForBuild(buildData);
+        if (tokenUrl) {
+          addToLibrary(buildData, tokenUrl);
+          loaded++;
+        } else {
+          errors++;
+        }
+      } catch (err) {
+        console.error('Error parsing JSON:', err);
+        errors++;
+      }
+      
+      // Когда все файлы обработаны
+      if (loaded + errors === files.length) {
+        renderLibraryGrid();
+        if (loaded > 0) showWarn(`Загружено: ${loaded} сборок`);
+        if (errors > 0) showWarn(`Ошибок: ${errors}`);
+      }
+    };
+    reader.readAsText(file);
+  });
+  
+  // Сбрасываем input для повторной загрузки тех же файлов
+  event.target.value = '';
+}
+
+function loadBuildFromLibrary(id) {
+  const library = getLibrary();
+  const item = library.find(x => x.id === id);
+  if (!item) {
+    showWarn('Сборка не найдена');
+    return;
+  }
+  
+  // Загружаем сборку через существующую логику
+  applyBuildData(item.data);
+  closeLibraryModal();
+  showWarn('Сборка загружена!');
+}
+
+function applyBuildData(buildData) {
+  state.house = Object.hasOwn(HOUSES, buildData.house) ? buildData.house : 'none';
+  state.class = buildData.mechClass || buildData.class || '';
+  state.armor = buildData.armor || '';
+  state.speed = buildData.speed || '';
+  state.tonnage = buildData.tonnage || findSpecTonnage(state.class, state.armor, state.speed);
+  state.slots = unpackSlots(buildData);
+  state.pendingSlot = null;
+  if (state.class === 'Armored infantry' || !getDefaultTech()) {
+    state.slots = state.slots.map(s => s === '__DEFAULT_TECH__' ? null : s);
+  }
+  applyDefaultTech();
+  updateHouseButton();
+
+  // Восстанавливаем настройки токена
+  if (buildData.tokenSettings) {
+    const form = document.getElementById("pic-config-form");
+    if (buildData.tokenSettings.size) form.size.value = buildData.tokenSettings.size;
+    if (buildData.tokenSettings.color) form.baseColor.value = buildData.tokenSettings.color;
+  }
+  
+  // Обновляем UI
+  syncBuildSelectors();
+  
+  renderSlots();
+  recomputeDerived();
+}
+
+function renderLibraryGrid() {
+  const grid = document.getElementById('library-grid');
+  const library = getLibrary();
+  
+  if (library.length === 0) {
+    grid.innerHTML = '<div class="library-empty">Библиотека пуста. Загрузите сборки из JSON файлов.</div>';
+    return;
+  }
+  
+  grid.innerHTML = '';
+  library.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'library-card';
+    card.title = item.name;
+    
+    card.innerHTML = `
+      <img alt="" />
+      <div class="library-card-info"></div>
+      <button class="library-card-delete" title="Удалить">×</button>
+      <div class="library-card-name"></div>
+    `;
+    card.querySelector('img').src = item.token;
+    card.querySelector('.library-card-name').textContent = item.name;
+    const mechClass = item.data.mechClass || item.data.class;
+    const badges = [mechClass?.[0], item.data.armor && 'A' + item.data.armor];
+    for (const text of badges.filter(Boolean)) {
+      const badge = document.createElement('span');
+      badge.className = 'library-card-badge';
+      badge.textContent = text;
+      card.querySelector('.library-card-info').appendChild(badge);
+    }
+
+    // Клик по карточке — загрузить сборку
+    card.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('library-card-delete')) {
+        loadBuildFromLibrary(item.id);
+      }
+    });
+    
+    // Клик по кнопке удаления
+    card.querySelector('.library-card-delete').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirm(`Удалить "${item.name}" из библиотеки?`)) {
+        removeFromLibrary(item.id);
+      }
+    });
+    
+    grid.appendChild(card);
+  });
+}
+
+function openLibraryModal() {
+  renderLibraryGrid();
+  document.getElementById('library-modal').style.display = 'flex';
+}
+
+function closeLibraryModal() {
+  document.getElementById('library-modal').style.display = 'none';
+}
+
+function initLibraryUI() {
+  document.getElementById('btn-library').addEventListener('click', openLibraryModal);
+  document.getElementById('btn-library-load').addEventListener('click', () => {
+    document.getElementById('libraryFileInput').click();
+  });
+  document.getElementById('libraryFileInput').addEventListener('change', handleLibraryFileLoad);
+  document.getElementById('btn-library-clear').addEventListener('click', clearLibrary);
+  document.getElementById('library-modal').addEventListener('click', e => {
+    if (e.target.classList.contains('modal-overlay')) closeLibraryModal();
+  });
+}
+
+function getIncompatibleSlots(){
+  const res = [];
+  for (let i=0; i<state.slots.length; i++){ const n = state.slots[i]; const e = getEquip(n); if (n && e && !isCompatibleWithClass(e, state.class)) res.push(i+1); }
+  return res;
+}
+function isBuildValid(){
+  const baseT = Number(state.tonnage)||0;
+  const overweight = baseT && (baseT - slotTotalWeight()) < 0;
+  const incompatible = getIncompatibleSlots().length > 0;
+  return !overweight && !incompatible;
+}
+function updateValidityBanner(){
+  const el = document.getElementById('msgValidity'); if (!el) return;
+  const baseT = Number(state.tonnage)||0; if (!baseT) { el.style.display='none'; return; }
+  const valid = isBuildValid();
+  el.textContent = valid ? 'Сборка валидная' : 'Сборка не валидная';
+  el.style.display = 'block';
+  el.style.borderLeft = '4px solid ' + (valid ? '#2a7' : '#d33');
+  el.style.background = valid ? '#f3fff7' : '#fff5f5';
+  el.style.color = valid ? '#2a7' : '#b33';
+}
+window.isBuildValid = isBuildValid;
+
+function repaintToken() {
+  // При перегрузе показываем текущую конфигурацию, но не печатаем старый жетон.
+  const valid = isBuildValid();
+  const printButton = document.getElementById('btn-save-tokens');
+  printButton.disabled = !valid;
+  printButton.title = valid ? 'Сохранить жетоны для печати' : 'Сначала исправьте сборку';
+
+	const imgUrl = MechTokenPainter.paint(collectData4TokenPainter());
+	if (!imgUrl) return;
+
+	document.getElementById("mech-img").src = imgUrl;
+  if (!valid) {
+    const data = document.getElementById("token-data").dataset;
+    data.base = data.trophy = '';
+    return;
+  }
+	const imgUrl2 = MechTokenPainter.paint(collectData4TokenPainter(), true);
+	
+	// Сохраняем данные для экспорта
+	const tokenData = document.getElementById("token-data");
+	tokenData.dataset.base = imgUrl;
+	tokenData.dataset.trophy = imgUrl2;
+}
+
+function saveTokenImages() {
+  if (!isBuildValid()) return;
+	const tokenData = document.getElementById("token-data");
+	const baseUrl = tokenData.dataset.base;
+	const trophyUrl = tokenData.dataset.trophy;
+	
+	if (!baseUrl || !trophyUrl) {
+		showWarn("Сначала создайте валидную сборку");
+		return;
+	}
+	
+	const mechName = state.class || "mech";
+	const timestamp = Date.now();
+	
+	// Сохраняем базовый жетон
+	const linkBase = document.createElement("a");
+	linkBase.href = baseUrl;
+	linkBase.download = `${mechName}_base_${timestamp}.png`;
+	linkBase.click();
+	
+	// Небольшая задержка перед вторым скачиванием
+	setTimeout(() => {
+		const linkTrophy = document.createElement("a");
+		linkTrophy.href = trophyUrl;
+		linkTrophy.download = `${mechName}_trophy_${timestamp}.png`;
+		linkTrophy.click();
+		showWarn("Жетоны сохранены!");
+	}, 300);
+}
+function recomputeDerived() {
+  const baseT = Number(state.tonnage)||0;
+  const used = slotTotalWeight();
+  const free = baseT ? (baseT - used) : 0;
+  document.getElementById('txtTonnage').value = baseT ? fmtNum(baseT) : '';
+  document.getElementById('txtFree').value    = baseT ? fmtNum(free) : '';
+  const cooling = getBaseCoolingForClass(state.class) + slotTotalCoolingMod();
+  document.getElementById('txtCooling').value = baseT ? fmtNum(cooling) : '';
+  const msg = document.getElementById('msgLeft');
+  if (baseT && free < 0) { msg.textContent = 'Перегруз на ' + fmtNum(-free) + ' т'; msg.style.display = 'block'; }
+  else { msg.textContent=''; msg.style.display='none'; }
+  updateValidityBanner();
+  repaintToken();
+  // Обновляем список оборудования, так как изменился доступный вес
+  renderEquipmentList();
+}
+
+function setClassOptions() { 
+  const el = document.getElementById('selClass'); 
+  el.innerHTML = '<option value="">— выберите класс —</option>'; 
+  Object.keys(ARMORS_BY_CLASS).forEach(cl => { 
+    const o = document.createElement('option'); 
+    o.value = cl; 
+    const blocked = isClassBlockedByHouse(cl);
+    o.textContent = cl + (blocked ? ' ⛔' : '');
+    o.disabled = blocked;
+    o.style.color = blocked ? '#999' : '';
+    el.appendChild(o); 
+  }); 
+}
+function setArmorOptions() { 
+  const el = document.getElementById('selArmor'); 
+  const armorContainer = el.parentElement; // div с flex:1 содержащий броню
+  
+  if (state.class === 'Armored infantry') {
+    // Для пехоты скрываем контейнер брони
+    el.innerHTML = '<option value="">—</option>'; 
+    if (armorContainer) armorContainer.style.display = 'none';
+    return;
+  }
+  
+  // Для остальных классов показываем контейнер брони
+  if (armorContainer) armorContainer.style.display = '';
+  el.innerHTML = '<option value="">—</option>'; 
+  if (!state.class) return; 
+  (ARMORS_BY_CLASS[state.class]||[]).forEach(ar => { 
+    const o = document.createElement('option'); 
+    o.value = ar; 
+    const blocked = isArmorBlockedByHouse(ar);
+    o.textContent = ar + (blocked ? ' ⛔' : '');
+    o.disabled = blocked;
+    o.style.color = blocked ? '#999' : '';
+    el.appendChild(o); 
+  }); 
+}
+function setSpeedOptions() { 
+  const el = document.getElementById('selSpeed'); 
+  const speedContainer = el.parentElement; // div с flex:1 содержащий скорость
+  
+  if (state.class === 'Armored infantry') {
+    // Для пехоты скрываем контейнер скорости
+    el.innerHTML = '<option value="">—</option>'; 
+    if (speedContainer) speedContainer.style.display = 'none';
+    return;
+  }
+  
+  // Для остальных классов показываем контейнер скорости
+  if (speedContainer) speedContainer.style.display = '';
+  el.innerHTML = '<option value="">—</option>'; 
+  if (!state.class||!state.armor) return; 
+  const key = state.class + '|' + state.armor; 
+  (SPEEDS_BY_CLASS_ARMOR[key]||[]).forEach(sp=>{ 
+    const o=document.createElement('option'); 
+    o.value=sp; 
+    o.textContent=sp; 
+    el.appendChild(o); 
+  }); 
+}
+
+function syncBuildSelectors() {
+  setClassOptions();
+  document.getElementById('selClass').value = state.class;
+  setArmorOptions();
+  document.getElementById('selArmor').value = state.armor;
+  setSpeedOptions();
+  document.getElementById('selSpeed').value = state.speed;
+}
+
+function applySelectorsHandlers() {
+  document.getElementById('selClass').addEventListener('change', e => { 
+    state.class=e.target.value; 
+    state.armor=''; 
+    state.speed=''; 
+    setArmorOptions(); 
+    setSpeedOptions(); 
+    
+    applyDefaultTech();
+
+    // Для Armored infantry сразу устанавливаем тоннаж и ограничиваем слоты
+    if (state.class === 'Armored infantry') {
+      state.tonnage = 3;
+      // Обнуляем слоты больше 3
+      for (let i = 3; i < state.slots.length; i++) {
+        state.slots[i] = null;
+      }
+    } else {
+      state.tonnage = 0;
+    }
+    
+    recomputeDerived(); 
+    renderSlots(); 
+  });
+  document.getElementById('selArmor').addEventListener('change', e => { state.armor=e.target.value; state.speed=''; setSpeedOptions(); state.tonnage=0; recomputeDerived(); });
+  document.getElementById('selSpeed').addEventListener('change', e => { state.speed=e.target.value; state.tonnage=(state.class&&state.armor&&state.speed)?findSpecTonnage(state.class,state.armor,state.speed):0; recomputeDerived(); });
+}
+
+function setSlot(index, equipName) {
+  // Не даем перезаписать defaultTech слот
+  if (state.slots[index] === '__DEFAULT_TECH__') {
+    showWarn('Слот занят технологией дома');
+    return;
+  }
+  const eq = getEquip(equipName); if (!eq) return showWarn('Неизвестное оборудование: '+equipName);
+  const compatOnly = document.getElementById('chkCompat').checked;
+  if (compatOnly && !isCompatibleWithClass(eq, state.class)) return showWarn('Предмет не совместим с классом меха');
+  if (compatOnly && isEquipBlockedByHouse(eq)) return showWarn('Предмет недоступен для вашего дома');
+  const mx = String(eq.maxQuantity||'').toLowerCase(); const cnt = countInSlots(eq.name);
+  if (mx === 'unique' && cnt >= 1 && slotName(state.slots[index]) !== eq.name) return showWarn('Уникальный предмет уже установлен');
+  if (mx !== 'unique' && mx !== 'nolim') { const lim = Number(eq.maxQuantity)||0; if (lim && cnt >= lim && slotName(state.slots[index]) !== eq.name) return showWarn('Превышен лимит установки для этого предмета'); }
+  if ((eq.type||'').toLowerCase() === 'cooling') { const has = hasCooling(); if (has && slotName(state.slots[index]) !== eq.name) return showWarn('Охладитель может быть только один'); }
+  // Повторное перетаскивание той же модели на её слот сохраняет улучшения.
+  if (slotName(state.slots[index]) !== eq.name) state.slots[index] = eq.name;
+  state.pendingSlot = null; renderSlots(); recomputeDerived();
+}
+
+function removeSlot(index) { 
+  // Не даем удалить defaultTech
+  if (state.slots[index] === '__DEFAULT_TECH__') {
+    showWarn('Технология дома не может быть удалена');
+    return;
+  }
+  state.slots[index]=null; 
+  renderSlots(); 
+  recomputeDerived(); 
+}
+
+// У каждой установленной пушки свой набор переключателей под её строкой.
+function renderModifierOptions(row, index, slot) {
+  const eq = getEquip(slot);
+  const options = modifierOptions(eq);
+  const rowId = 'mod-row-' + index;
+  let extra = document.getElementById(rowId);
+  row.classList.toggle('has-mod-options', !!options.length);
+  row.classList.toggle('has-upgrades', !!slot?.modifiers?.length);
+  if (!options.length) {
+    if (extra) extra.remove();
+    return;
+  }
+  if (!extra || extra.dataset.set !== eq.modifierSet) {
+    if (extra) extra.remove();
+    extra = document.createElement('tr');
+    extra.id = rowId;
+    extra.className = 'mod-row';
+    extra.dataset.set = eq.modifierSet;
+    const cell = document.createElement('td');
+    cell.colSpan = 6;
+    const group = document.createElement('div');
+    group.className = 'mod-options';
+    group.setAttribute('role', 'group');
+    const cost = document.createElement('span');
+    cost.className = 'mod-cost';
+    cost.textContent = '+' + fmtNum(options[0].weight) + ' т';
+    cost.title = 'Каждое улучшение увеличивает вес только этого орудия';
+    group.appendChild(cost);
+    for (const mod of options) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mod-choice';
+      button.dataset.modifier = mod.id;
+      button.textContent = mod.id;
+      button.style.setProperty('--mod-color', mod.color);
+      button.title = mod.id + ' (+' + fmtNum(mod.weight) + ' т) · На жетоне «' + mod.id[0] + '»';
+      button.addEventListener('click', () => toggleModifier(index, mod.id));
+      group.appendChild(button);
+    }
+    cell.appendChild(group);
+    extra.appendChild(cell);
+    row.after(extra);
+  }
+  extra.querySelector('.mod-options').setAttribute('aria-label', 'Улучшения ' + eq.name + ', слот ' + (index + 1));
+  for (const button of extra.querySelectorAll('.mod-choice')) {
+    const selected = slot.modifiers?.includes(button.dataset.modifier) || false;
+    button.setAttribute('aria-pressed', String(selected));
+  }
+}
+
+function renderSlots() {
+  // Определяем количество видимых слотов
+  const maxSlots = state.class === 'Armored infantry' ? 3 : 8;
+  const defaultTech = getDefaultTech();
+  
+  for (let i=0;i<state.slots.length;i++) {
+    const row = document.querySelector(`tr[data-slot="${i}"]`);
+    if (!row) continue;
+    
+    // Скрываем/показываем строки в зависимости от класса
+    if (i < maxSlots) {
+      row.style.display = '';
+    } else {
+      row.style.display = 'none';
+      // Очищаем скрытые слоты для пехоты
+      if (state.class === 'Armored infantry') {
+        state.slots[i] = null;
+      }
+    }
+    
+    const nameCell = row.querySelector('.slot-name'); 
+    const typeCell = row.querySelector('.slot-type'); 
+    const wCell = row.querySelector('.slot-weight'); 
+    const uniqCell = row.querySelector('.slot-uniq');
+    const removeBtn = row.querySelector('.btn-remove');
+    const val = state.slots[i];
+    renderModifierOptions(row, i, val);
+    row.classList.toggle('pending', state.pendingSlot===i);
+    row.classList.remove('default-tech');
+    
+    // Проверяем, является ли это слотом defaultTech
+    if (val === '__DEFAULT_TECH__' && defaultTech) {
+      nameCell.textContent = '🔒 ' + defaultTech.name;
+      nameCell.classList.remove('slot-empty');
+      nameCell.title = defaultTech.description || '';
+      typeCell.textContent = 'House Tech';
+      wCell.textContent = '0';
+      uniqCell.innerHTML = '<span class="house-tech-badge">Дом</span>';
+      row.classList.add('default-tech');
+      row.classList.remove('incompat');
+      if (removeBtn) removeBtn.style.display = 'none';
+    } else if (!val) { 
+      nameCell.textContent = '— пусто —'; 
+      nameCell.classList.add('slot-empty'); 
+      nameCell.title = '';
+      typeCell.textContent = ''; 
+      wCell.textContent = ''; 
+      uniqCell.textContent = ''; 
+      row.classList.remove('incompat'); 
+      if (removeBtn) removeBtn.style.display = '';
+    } else { 
+      const eq = getEquip(val); 
+      nameCell.textContent = eq ? eq.name : val; 
+      nameCell.classList.remove('slot-empty'); 
+      nameCell.title = '';
+      typeCell.textContent = eq ? (eq.type||'') : ''; 
+      const weight = slotWeight(val);
+      wCell.textContent = eq ? fmtNum(weight) : '';
+      if (eq && val.modifiers?.length) {
+        const weightDetail = document.createElement('span');
+        weightDetail.className = 'mod-weight';
+        weightDetail.textContent = fmtNum(eq.weight) + ' + ' + fmtNum(weight - eq.weight) + ' т';
+        nameCell.appendChild(weightDetail);
+        nameCell.title = val.modifiers.join(', ');
+      }
+      const isUnique = String(eq?.maxQuantity||'').toLowerCase()==='unique'; 
+      const incompat = eq && !isCompatibleWithClass(eq, state.class); 
+      const houseBlocked = eq && isEquipBlockedByHouse(eq);
+      row.classList.toggle('incompat', !!(incompat || houseBlocked)); 
+      uniqCell.innerHTML = (isUnique ? '<span class="unique-icon">Unique</span>' : '') + (incompat ? ' <span class="warn">несовм.</span>' : '') + (houseBlocked ? ' <span class="warn">⛔дом</span>' : ''); 
+      if (removeBtn) removeBtn.style.display = '';
+    }
+  }
+  (function(){
+    const incompatibleSlots = state.slots.map((n,i)=>{ 
+      if (n === '__DEFAULT_TECH__') return null;
+      const e=getEquip(n); 
+      return (n && e && (!isCompatibleWithClass(e, state.class) || isEquipBlockedByHouse(e))) ? (i+1) : null; 
+    }).filter(Boolean);
+    const msgC = document.getElementById('msgCompat');
+    if (msgC) { if (incompatibleSlots.length>0) { msgC.textContent = 'Несовместимые предметы: слоты ' + incompatibleSlots.join(', '); msgC.style.display='block'; } else { msgC.textContent=''; msgC.style.display='none'; } }
+    updateValidityBanner();
+  })();
+}
+
+function showWarn(msg) { const el=document.getElementById('msgLeft'); el.textContent=msg; el.style.display='block'; setTimeout(()=>{ if (el.textContent===msg) el.style.display='none'; }, 2500); }
+
+function resetMech() {
+  // Сброс состояния
+  state.class = '';
+  state.armor = '';
+  state.speed = '';
+  state.tonnage = 0;
+  state.slots = Array(8).fill(null);
+  state.pendingSlot = null;
+  
+  // Переприменяем defaultTech если есть
+  applyDefaultTech();
+  
+  // Обновление селекторов
+  document.getElementById('selClass').value = '';
+  document.getElementById('selArmor').value = '';
+  document.getElementById('selSpeed').value = '';
+  
+  // Восстанавливаем видимость полей брони и скорости
+  const armorContainer = document.getElementById('selArmor').parentElement;
+  const speedContainer = document.getElementById('selSpeed').parentElement;
+  if (armorContainer) armorContainer.style.display = '';
+  if (speedContainer) speedContainer.style.display = '';
+  
+  // Перерисовка опций
+  setArmorOptions();
+  setSpeedOptions();
+  
+  // Обновление отображения
+  renderSlots();
+  recomputeDerived();
+  renderEquipmentList();
+  
+  // Сброс изображения токена
+  document.getElementById("mech-img").src = '';
+  const tokenData = document.getElementById("token-data");
+  tokenData.dataset.base = '';
+  tokenData.dataset.trophy = '';
+}
+
+function renderEquipmentList() {
+  const list=document.getElementById('equipList'); list.innerHTML='';
+  const searchKey = value => value.trim().toLowerCase().replace(/^[аa][сc]\s*(?=\d|$)/, 'ac');
+  const q = searchKey(document.getElementById('search').value);
+  const typesChecked=Array.from(document.querySelectorAll('.chkType:checked')).map(x=>x.value);
+  const compatOnly=document.getElementById('chkCompat').checked;
+  const weightFilter=document.getElementById('chkWeight').checked;
+  const sortBy=document.getElementById('sortBy').value;
+  
+  // Получаем свободный тоннаж
+  const baseT = Number(state.tonnage)||0;
+  const used = slotTotalWeight();
+  const free = baseT - used;
+  
+  let arr=EQUIP.slice();
+  arr=arr.filter(e=>{ 
+    const tp=String(e.type||'').toLowerCase();
+    if(!typesChecked.includes(tp)) return false; 
+    if(q && !searchKey(e.name).includes(q)) return false; 
+    if(compatOnly && !isCompatibleWithClass(e, state.class)) return false; 
+    // Фильтрация по ограничениям дома (но не для optionalEquipment текущего дома)
+    if(compatOnly && isEquipBlockedByHouse(e) && !isOptionalHouseEquip(e.name)) return false;
+    
+    // Фильтрация по весу (только если включена и мех выбран)
+    if (weightFilter && baseT > 0) {
+      const itemWeight = Number(e.weight)||0;
+      // Учитываем предметы с отрицательным весом (Ext.Space)
+      if (itemWeight > 0 && itemWeight > free) return false;
+    }
+    
+    return true; 
+  });
+  
+  // Сортировка
+  if (sortBy==='name') arr.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  else if (sortBy==='weight') arr.sort((a,b)=>(Number(a.weight)||0)-(Number(b.weight)||0));
+  else if (sortBy==='weightDesc') arr.sort((a,b) => (Number(b.weight)||0)-(Number(a.weight)||0));
+  else if (sortBy==='group') {
+    // Сортировка по группе, а внутри группы по весу
+    arr.sort((a,b) => {
+      // Сначала сравниваем типы
+      const typeCompare = String(a.type||'').localeCompare(String(b.type||''));
+      if (typeCompare !== 0) return typeCompare;
+      
+      // Если типы одинаковые, сравниваем группы
+      const groupCompare = String(a.group||'').localeCompare(String(b.group||''));
+      if (groupCompare !== 0) return groupCompare;
+      
+      // Если и группы одинаковые, сортируем по весу
+      return (Number(a.weight)||0)-(Number(b.weight)||0);
+    });
+
+  }
+  
+  for (const e of arr) {
+    const card=document.createElement('div'); 
+    card.className='equip-card';
+    
+    const isHouseOptional = isOptionalHouseEquip(e.name);
+    
+    // Добавляем класс группы к карточке
+    if (e.group) {
+      const groupClass = 'group-' + e.group.toLowerCase();
+      card.className += ' has-group ' + groupClass;
+    }
+    
+    // Помечаем optionalEquipment дома
+    if (isHouseOptional) {
+      card.className += ' house-optional';
+    }
+    
+    card.setAttribute('draggable','true');
+    card.addEventListener('dragstart',(ev)=>{ ev.dataTransfer.setData('text/plain', e.name); });
+    
+    const header=document.createElement('div'); header.className='equip-header';
+    const btn=document.createElement('button'); btn.className='btn btn-primary btn-add'; btn.textContent='Добавить'; 
+    btn.addEventListener('click',()=>addEquipmentViaButton(e.name)); 
+    const nm=document.createElement('div'); nm.className='equip-name'; 
+    nm.innerHTML = e.name + (isHouseOptional ? '<span class="house-optional-badge">Дом</span>' : '');
+    header.appendChild(btn);
+    header.appendChild(nm);
+    
+    const meta=document.createElement('div'); meta.className='equip-meta'; 
+    const ap=appliesToAll(e.appliesTo)?'Every':e.appliesTo; 
+    meta.textContent=`Тип: ${e.type} · Вес: ${fmtNum(e.weight)}` + (e.coolingMod?` · Охл:+${fmtNum(e.coolingMod)}`:``) + (e.group?` · Группа: ${e.group}`:``) + ` · Применение: ${ap}`;
+    
+    if (modifierOptions(e).length) {
+      meta.textContent += ' · Улучшения в слоте';
+    }
+    card.appendChild(header); card.appendChild(meta); list.appendChild(card);
+  }
+}
+
+function addEquipmentViaButton(name) { 
+  // Определяем максимальное количество слотов для текущего класса
+  const maxSlots = state.class === 'Armored infantry' ? 3 : 8;
+  
+  // Находим первый пустой слот в пределах разрешенного диапазона
+  // Пропускаем слоты с defaultTech
+  let idx = -1;
+  for (let i = 0; i < maxSlots; i++) {
+    if (state.slots[i] === null) {
+      idx = i;
+      break;
+    }
+  }
+  
+  if (idx === -1) {
+    // Если нет пустых слотов, показываем предупреждение
+    return showWarn('Нет свободных слотов');
+  }
+  setSlot(idx, name); 
+}
+
+function attachDnD() { document.querySelectorAll('.droptarget').forEach(row=>{ row.addEventListener('dragover',ev=>ev.preventDefault()); row.addEventListener('drop',ev=>{ ev.preventDefault(); const name=ev.dataTransfer.getData('text/plain'); const idx=Number(row.getAttribute('data-slot')); setSlot(idx,name); }); }); }
+function attachSlotButtons() { 
+  document.querySelectorAll('.btn-remove').forEach(btn=>btn.addEventListener('click',()=>{ const idx=Number(btn.getAttribute('data-slot')); removeSlot(idx); })); 
+}
+function attachFilterEvents() { 
+  document.getElementById('search').addEventListener('input', renderEquipmentList); 
+  document.querySelectorAll('.chkType').forEach(ch=>ch.addEventListener('change', renderEquipmentList)); 
+  document.getElementById('chkCompat').addEventListener('change', renderEquipmentList); 
+  document.getElementById('chkWeight').addEventListener('change', renderEquipmentList);
+  document.getElementById('sortBy').addEventListener('change', renderEquipmentList); 
+}
+function collectData4TokenPainter() {
+	const weapons = [], devices = [], pForm = document.getElementById("pic-config-form"),
+        camoImg = document.getElementById("camoCache"),
+		result = {
+			tokenSize : parseInt(pForm.size.value),
+			tokenColor : pForm.baseColor.value,
+            camoImg : camoImg,
+			mechClassLabel : state.class === 'Armored infantry' ? 'AI' : state.class[0],
+			speedRate : state.speed,
+			armorClass : state.armor,
+			doubleHeatSink : false,
+			heatSinkValue : getBaseCoolingForClass(state.class),
+			weapons : weapons,
+			devices : devices
+		};
+
+	let slot;
+	for (slot of state.slots) {
+		// Обработка defaultTech
+		if (slot === '__DEFAULT_TECH__') {
+			const tech = getDefaultTech();
+			if (tech && tech.renderName && tech.renderName.toLowerCase() !== 'none') {
+				devices.push({
+					group : (tech.group || 'SPECIAL').toUpperCase(),
+					renderName : tech.renderName
+				});
+			}
+			continue;
+		}
+		
+		const eq = getEquip(slot); 
+		if (!eq) continue;
+		if (eq.type.toLowerCase() == "cooling") {
+			result.doubleHeatSink = eq.name.toLowerCase().startsWith("double");
+			result.compactHeatSink = eq.name.toLowerCase().startsWith("compact");
+			result.heatSinkValue = result.heatSinkValue + Math.floor(eq.coolingMod);
+			continue;
+		}
+
+		if (eq.renderName.toLowerCase() == "none")
+			continue;
+
+		if (eq.type.toLowerCase() == "weapon") {
+			weapons.push({
+				group : eq.group.toUpperCase(),
+				renderName : eq.renderName,
+				modifiers : activeModifiers(slot)
+			});
+
+			continue;
+		}
+
+		if (eq.type.toLowerCase() == "equip") {
+			devices.push({
+				group : eq.group.toUpperCase(),
+				renderName : eq.renderName
+			});
+
+			continue;
+		}
+	}
+
+	return result;
+}
+
+// Функции для сохранения и загрузки сборок
+function currentBuild() {
+	const equipment = packSlots();
+	// Собираем данные о текущей сборке
+	return {
+		version: equipment.slotModifiers ? "1.1" : "1.0",
+		timestamp: new Date().toISOString(),
+		mechClass: state.class,
+		armor: state.armor,
+		speed: state.speed,
+		tonnage: state.tonnage,
+		heatcapacity: getBaseCoolingForClass(state.class) + slotTotalCoolingMod(),
+		house: state.house,
+		...equipment,
+		// Добавляем настройки токена
+		tokenSettings: {
+			size: document.getElementById("pic-config-form").size.value,
+			color: document.getElementById("pic-config-form").baseColor.value
+		}
+	};
+	
+}
+
+function saveBuildToJSON() {
+	const buildData = currentBuild();
+	// Генерируем имя файла
+	const mechName = state.class || "mech";
+	const date = new Date().toISOString().slice(0, 10);
+	const filename = `${mechName}_build_${date}.json`;
+	
+	// Создаем и скачиваем файл
+	const dataStr = JSON.stringify(buildData, null, 2);
+	const dataBlob = new Blob([dataStr], {type: "application/json"});
+	const url = URL.createObjectURL(dataBlob);
+	
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	link.click();
+	
+	URL.revokeObjectURL(url);
+	showWarn(`Сборка сохранена: ${filename}`);
+}
+
+function loadBuildFromJSON(file) {
+	const reader = new FileReader();
+	
+	reader.onload = function(e) {
+		try {
+			const buildData = JSON.parse(e.target.result);
+			
+			// Проверяем версию (для будущей совместимости)
+			if (!["1.0", "1.1"].includes(buildData.version)) {
+				showWarn("Предупреждение: файл может быть несовместимой версии");
+			}
+			
+			applyBuildData(buildData);
+			const mechInfo = `${state.class || "Неизвестный"} (${buildData.timestamp ? new Date(buildData.timestamp).toLocaleDateString() : "дата неизвестна"})`;
+			showWarn(`Загружена сборка: ${mechInfo}`);
+			
+		} catch (error) {
+			console.error("Ошибка при загрузке файла:", error);
+			showWarn("Ошибка: неверный формат файла");
+		}
+	};
+	
+	reader.onerror = function() {
+		showWarn("Ошибка при чтении файла");
+	};
+	
+	reader.readAsText(file);
+}
+
+function exportBuildAsText() {
+	// Дополнительная функция для экспорта в читаемом текстовом формате
+	let text = "=== СБОРКА МЕХА ===\n\n";
+	text += `Класс: ${state.class || "не выбран"}\n`;
+	text += `Броня: ${state.armor || "—"}\n`;
+	text += `Скорость: ${state.speed || "—"}\n`;
+	text += `Тоннаж: ${state.tonnage || 0}\n`;
+	text += `Свободно: ${(state.tonnage || 0) - slotTotalWeight()}\n\n`;
+	text += "Оборудование:\n";
+	
+	state.slots.forEach((item, index) => {
+		if (item) {
+			const eq = getEquip(item);
+			if (eq) {
+				const mods = activeModifiers(item).map(m => m.id);
+				const details = mods.length ? ' [' + mods.join(', ') + ']' : '';
+				text += `  ${index + 1}. ${eq.name}${details} (${slotWeight(item)}т)\n`;
+			}
+		}
+	});
+	
+	const cooling = getBaseCoolingForClass(state.class) + slotTotalCoolingMod();
+	text += `\nОхлаждение: ${cooling}\n`;
+	
+	return text;
+}
+
+// Функции для создания ссылок на сборки
+function encodeBuildToURL() {
+	const equipment = packSlots();
+	// Создаем компактную версию данных для URL
+	const compactBuild = {
+		c: state.class,
+		a: state.armor,
+		s: state.speed,
+		h: state.house,
+		sl: equipment.slots,
+		sm: equipment.slotModifiers,
+		sp: equipment.slotPositions
+	};
+	
+	// Кодируем в base64
+	const json = JSON.stringify(compactBuild);
+	const base64 = btoa(encodeURIComponent(json));
+	
+	// Создаем URL с параметром
+	const url = new URL(window.location.href);
+	url.search = '';
+	url.hash = '';
+	url.searchParams.set('build', base64);
+	return url.href;
+}
+
+function decodeBuildFromURL(encodedBuild) {
+	try {
+		const json = decodeURIComponent(atob(encodedBuild.replace(/ /g, '+')));
+		const compactBuild = JSON.parse(json);
+		
+    applyBuildData({
+      mechClass: compactBuild.c, armor: compactBuild.a, speed: compactBuild.s,
+      house: compactBuild.h, slots: compactBuild.sl,
+      slotModifiers: compactBuild.sm, slotPositions: compactBuild.sp
+    });
+		showWarn("Сборка загружена из ссылки");
+		return true;
+	} catch (error) {
+		console.error("Ошибка декодирования сборки:", error);
+		return false;
+	}
+}
+
+function shareBuildAsLink() {
+	if (!state.class) {
+		showWarn("Сначала выберите класс меха");
+		return;
+	}
+	
+	const url = encodeBuildToURL();
+	
+	// Копируем в буфер обмена
+	if (navigator.clipboard) {
+		navigator.clipboard.writeText(url).then(() => {
+			showWarn("Ссылка на сборку скопирована!");
+			
+			// Показываем краткую информацию о сборке
+			const info = `${state.class} ${state.armor || ""}/${state.speed || ""} - ${state.slots.filter(s => s !== null).length} компонентов`;
+			console.log("Ссылка на сборку:", info, url);
+		}).catch(() => {
+			// Fallback для старых браузеров
+			prompt("Скопируйте ссылку на сборку:", url);
+		});
+	} else {
+		prompt("Скопируйте ссылку на сборку:", url);
+	}
+}
+
+function init() { 
+	setClassOptions(); setArmorOptions(); setSpeedOptions(); applySelectorsHandlers(); renderSlots(); attachDnD(); attachSlotButtons(); attachFilterEvents(); renderEquipmentList(); recomputeDerived(); 
+	MechTokenPainter.init();
+	initHouseUI();
+	initLibraryUI();
+	
+	// Проверяем, есть ли сборка в URL
+	const urlParams = new URLSearchParams(window.location.search);
+	const buildParam = urlParams.get('build');
+	if (buildParam) {
+		// Загружаем сборку из URL после инициализации
+		setTimeout(() => {
+			decodeBuildFromURL(buildParam);
+		}, 100);
+	}
+	document.getElementById("pic-config-form").addEventListener("submit", e => {
+		e.preventDefault();
+		repaintToken();
+	});
+	document.getElementById("btn-reset").addEventListener("click", resetMech);
+	
+	// Обработчики для сохранения и загрузки
+	document.getElementById("btn-save").addEventListener("click", saveBuildToJSON);
+	document.getElementById("btn-load").addEventListener("click", () => {
+		document.getElementById("loadFileInput").click();
+	});
+	document.getElementById("loadFileInput").addEventListener("change", (e) => {
+		if (e.target.files && e.target.files[0]) {
+			loadBuildFromJSON(e.target.files[0]);
+			e.target.value = ""; // Очищаем input для повторной загрузки того же файла
+		}
+	});
+	document.getElementById("btn-share").addEventListener("click", shareBuildAsLink);
+	document.getElementById("btn-save-tokens").addEventListener("click", saveTokenImages);
+    document.getElementById("camoCache").addEventListener("load", e => {
+        document.getElementById("camoCache").dataset.use = "1";
+        repaintToken();
+    });
+    
+    // Камо
+    document.getElementById("btn-camo").addEventListener("click", () => {
+        document.getElementById("camoInput").click();
+    });
+    document.getElementById("camoInput").addEventListener("change", e => {
+        if (e.target.files[0]) {
+            document.getElementById("camoCache").src = URL.createObjectURL(e.target.files[0]);
+            document.getElementById("btn-camo-remove").style.display = '';
+        }
+    });
+    document.getElementById("btn-camo-remove").addEventListener("click", () => {
+        delete document.getElementById("camoCache").dataset.use;
+        document.getElementById("camoCache").src = '';
+        document.getElementById("camoInput").value = '';
+        document.getElementById("btn-camo-remove").style.display = 'none';
+        repaintToken();
+    });
+}
+if (location.protocol === 'http:' || location.protocol === 'https:') {
+  const open = document.getElementById('btn-shared'), dialog = document.getElementById('shared-builds');
+  const status = document.getElementById('shared-status'), list = document.getElementById('shared-list');
+  const name = document.getElementById('shared-name');
+  open.hidden = false;
+  async function reloadLibrary() {
+    const response = await fetch('/api/builds', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Не удалось загрузить общую библиотеку');
+    const entries = await response.json();
+    list.replaceChildren();
+    if (!entries.length) list.textContent = 'В общей библиотеке пока нет сборок.';
+    for (const entry of entries) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = '#' + entry.id + ' ' + entry.name + ' · ' + entry.build.mechClass + ' ' + entry.build.armor + '/' + entry.build.speed;
+      button.onclick = () => {
+        applyBuildData(entry.build);
+        name.value = entry.name;
+        dialog.close();
+        showWarn('Загружена сборка «' + entry.name + '»');
+      };
+      list.append(button);
+    }
+  }
+  open.onclick = async () => {
+    dialog.showModal();
+    status.textContent = 'Загрузка…';
+    try { await reloadLibrary(); status.textContent = ''; }
+    catch { status.textContent = 'Общая библиотека недоступна'; }
+  };
+  document.getElementById('publish-build').onsubmit = async event => {
+    event.preventDefault();
+    if (!state.class || !state.tonnage || !isBuildValid()) {
+      status.textContent = 'Для сохранения нужна готовая валидная сборка.';
+      return;
+    }
+    const button = event.currentTarget.querySelector('button');
+    button.disabled = true;
+    try {
+      const response = await fetch('/api/builds', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.value.trim(), build: currentBuild() }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Не удалось сохранить сборку');
+      await reloadLibrary();
+      status.textContent = 'Сборка сохранена в общей библиотеке.';
+    } catch (err) { status.textContent = err.message; }
+    finally { button.disabled = false; }
+  };
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script></body></html>

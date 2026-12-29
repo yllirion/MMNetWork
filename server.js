@@ -10,7 +10,8 @@ import { Server } from 'socket.io';
 import { targetOf } from './core/state.js';
 import { RoomStore } from './room-store.js';
 import { Game } from './core/game.js';
-import { newGameState } from './client/scenario.js';
+import { battleIssue, serveBuildLibrary } from './build-library.js';
+import { checkTeamFits, newGameState, teamSelectionState } from './client/scenario.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
@@ -42,6 +43,7 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
   const http = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://x');
+      if (url.pathname === '/api/builds') return await serveBuildLibrary(req, res, store);
       if (url.pathname === '/') { res.writeHead(302, { location: '/client/' + url.search }).end(); return; }
       if (url.pathname === '/favicon.ico') { res.writeHead(204).end(); return; }      // the browser asks for it on every page
       // URL paths always use '/': posix.normalize keeps them that way on Windows too (plain normalize turns them into '\\')
@@ -100,7 +102,7 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
       if (typeof id !== 'string' || typeof token !== 'string' || !ROOM_RE.test(id) || !TOKEN_RE.test(token)) return cb({ ok: false, error: 'bad room or token' });
       try {
         const next = rooms.get(id) ?? {
-          ...(store.load(id) ?? { game: new Game(newGameState()), revision: 0, log: [], seats: {} }),
+          ...(store.load(id) ?? { game: new Game(msg.libraryTeams === true ? teamSelectionState('standard', 'legacy') : newGameState()), revision: 0, log: [], seats: {} }),
           online: {}, aim: null, aimSocket: null,
         };
         // A tab or explicit return link has priority. A fresh tab can reclaim a remembered offline seat.
@@ -158,6 +160,7 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
       if (!seat) return cb({ ok: false, error: 'spectators cannot act' });
       if (!a || typeof a !== 'object' || typeof a.type !== 'string') return cb({ ok: false, error: 'bad action' });
       if (!currentRevision(a.revision, cb)) return;
+      if (room.game.state.teamSelection) return cb({ ok: false, error: 'Идёт выбор команд' });
       const game = stagedGame(room.game);
       let r;
       try { r = game.dispatch({ ...a, player: seat }); }      // the seat comes from the connection, never from the message
@@ -189,17 +192,51 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
       if (typeof cb !== 'function') return;
       if (!room || !seat) return cb({ ok: false, error: 'not a player' });
       if (!currentRevision(revision, cb)) return;
+      const library = mapMode?.libraryTeams === true;
       const deployment = mapMode?.deployment === true;
       if (typeof mapMode === 'object') mapMode = mapMode?.mapMode;
       if (mapMode !== 'standard' && mapMode !== 'random') return cb({ ok: false, error: 'unknown map mode' });
       let game;
-      try { game = new Game(newGameState(undefined, mapMode, room.game.state.lineMode, deployment)); }
+      try { game = new Game(library ? teamSelectionState(mapMode, room.game.state.lineMode) : newGameState(undefined, mapMode, room.game.state.lineMode, deployment)); }
       catch (err) {
         console.error('New game creation failed', err);
         return cb({ ok: false, error: 'Не удалось создать карту' });
       }
       if (!commit(game, [], cb)) return;
       io.to(roomId).emit('reset', { by: seat, ...snapshot(room) });
+    });
+
+    socket.on('pickTeam', (ids, setupId, revision, cb) => {
+      if (typeof cb !== 'function') return;
+      const state = room?.game.state, setup = state?.teamSelection;
+      if (!seat || !setup) return cb({ ok: false, error: 'Выбор команды недоступен' });
+      if (setup.id !== setupId || !Number.isSafeInteger(revision)) return cb({ ok: false, error: 'Выбор команды устарел' });
+      if (setup.teams[seat] && !currentRevision(revision, cb)) return;
+      if (!Array.isArray(ids) || !ids.length || ids.length > 4 * state.map.height ||
+          !ids.every(id => Number.isSafeInteger(id) && id > 0)) return cb({ ok: false, error: 'Выбери команду, которая поместится в зоне расстановки' });
+      try {
+        const teams = { ...setup.teams, [seat]: ids };
+        const forces = {};
+        for (const [owner, picks] of Object.entries(teams)) {
+          forces[owner] = picks.map(id => {
+            const entry = store.getBuild(id);
+            if (!entry) throw new Error('Сборка отсутствует в библиотеке');
+            const issue = battleIssue(entry.build);
+            if (issue) throw new Error(issue);
+            return entry;
+          });
+        }
+        checkTeamFits(forces[seat], setup.mapMode);
+        let next;
+        if (forces[1] && forces[2]) {
+          next = newGameState(undefined, setup.mapMode, state.lineMode, true, forces);
+        } else {
+          next = structuredClone(state);
+          next.teamSelection.teams = teams;
+          next.turn.player = seat === 1 ? 2 : 1;
+        }
+        if (commit(new Game(next), [], cb)) io.to(roomId).emit('reset', { by: seat, ...snapshot(room) });
+      } catch (err) { cb({ ok: false, error: err.message }); }
     });
 
     socket.on('disconnect', () => {

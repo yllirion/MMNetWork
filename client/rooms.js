@@ -2,6 +2,7 @@ import { randomId } from './net.js';
 
 const roomLink = id => './?room=' + encodeURIComponent(id);
 document.getElementById('newRoom').href = roomLink(randomId(10));
+document.getElementById('libraryRoom').href = roomLink(randomId(10)) + '&teams=library';
 const list = document.getElementById('rooms');
 const status = document.getElementById('status');
 const dates = new Intl.DateTimeFormat('ru', { dateStyle: 'short', timeStyle: 'short' });
@@ -16,7 +17,7 @@ function display(rooms) {
     title.textContent = 'Комната ' + room.id;
     const details = document.createElement('span');
     const turn = room.winner === null ? 'ходит И' + room.player : room.winner ? 'победа И' + room.winner : 'ничья';
-    details.textContent = (room.round === 0 ? 'Расстановка' : 'Раунд ' + room.round) + ' · ' + turn;
+    details.textContent = (room.teamSelection ? 'Выбор команд' : room.round === 0 ? 'Расстановка' : 'Раунд ' + room.round) + ' · ' + turn;
     info.append(title, details);
     a.append(info);
     if (room.savedAt) {
