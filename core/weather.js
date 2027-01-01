@@ -23,7 +23,7 @@ export const weatherOf = (s) => WEATHER[s.weather?.current ?? 'normal'];
 // start of a round: draw, apply round-start effects (dust storm: 2 blind tokens to every active mech)
 export function weatherRoundStart(s, rng, events) {
   const W = s.weather; if (!W) return;
-  if (W.fixed) { applyRoundEffects(s, events); return; }                      // scenarios / tests with a fixed weather
+  if (W.fixed) { applyRoundEffects(s, events, s.round === 1 ? W.current : null); return; }                      // scenarios / tests with a fixed weather
   if (!W.deck.length) { W.deck = shuffle(rng, W.discard); W.discard = []; events.push({ type: 'weather_reshuffled' }); }
   let drawn = W.deck.pop();
   while (s.round === 1 && drawn === 'same') {
@@ -32,10 +32,16 @@ export function weatherRoundStart(s, rng, events) {
   }
   if (drawn === 'same') { W.discard.push(drawn); events.push({ type: 'weather', weather: W.current, same: true, round: s.round }); }
   else { if (W.card) W.discard.push(W.card); W.card = drawn; W.current = drawn; events.push({ type: 'weather', weather: drawn, same: false, round: s.round }); }
-  applyRoundEffects(s, events);
+  applyRoundEffects(s, events, drawn);
 }
-function applyRoundEffects(s, events) {
+function applyRoundEffects(s, events, drawn) {
   const w = weatherOf(s);
-  for (const m of Object.values(s.mechs)) m.weatherVirtual = w.virtual ?? 0;           // read by evadeOf
-  if (w.blind) for (const m of Object.values(s.mechs)) if (m.status === 'active') addBlind(m, w.blind, events, 'weather');
+  for (const m of Object.values(s.mechs)) {
+    m.weatherVirtual = w.virtual ?? 0;
+    if (w.blind && m.status === 'active') addBlind(m, w.blind, events, 'weather');
+    if (drawn === 'perfectVisibility' && m.blind > 0) {
+      events.push({ type: 'blind_lost', mechId: m.id, removed: m.blind, left: 0, why: drawn });
+      m.blind = 0;
+    }
+  }
 }

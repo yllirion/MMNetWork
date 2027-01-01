@@ -92,3 +92,23 @@ test('dust grants only the remaining blind tokens up to four', () => {
   assert.equal(s.mechs.b1.blind, 4);
   assert.deepEqual(events.filter(e => e.type === 'blind').map(e => [e.mechId, e.added]), [['a1', 1]]);
 });
+
+test('drawing perfect visibility clears all blind tokens on both teams, even on consecutive draws', () => {
+  const s = pair('normal'), a = s.mechs.a1, b = s.mechs.b1;
+  s.weather = { deck: ['perfectVisibility', 'same', 'perfectVisibility'], discard: [], current: 'dust', card: 'dust' };
+  a.blind = 4;
+  b.blind = 2;
+  b.status = 'disabled';
+  const events = [];
+  weatherRoundStart(s, null, events);
+  assert.deepEqual([a.blind, b.blind], [0, 0]);
+  assert.deepEqual(events.filter(e => e.type === 'blind_lost').map(e => e.removed), [4, 2]);
+
+  a.blind = 3; // New tokens can still be gained while visibility is perfect.
+  s.round++;
+  weatherRoundStart(s, null, []);
+  assert.equal(a.blind, 3); // Drawing 'same' keeps the weather without triggering the discard.
+  s.round++;
+  weatherRoundStart(s, null, []);
+  assert.equal(a.blind, 0);
+});
