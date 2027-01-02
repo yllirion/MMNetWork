@@ -44,8 +44,13 @@ test('an adjacent active enemy contests CP and zones, casualties do not', () => 
       const s = scenario(terrain, 4);
       s.mechs.b.status = status;
       const before = victoryPoints(s, 1);
-      const { state } = start(s);
+      const { state, events } = start(s);
       const award = status === 'active' ? 0 : 1;
+      const activation = events.find(e => e.type === 'activation_started');
+      assert.equal(!!activation.vp, !!award);
+      assert.deepEqual(activation.conquestBlocked, award ? undefined : {
+        conquest: terrain[0].conquestPoint ? 'point' : 'zone', reason: 'adjacent',
+      });
       assert.equal(victoryPoints(state, 1) - before, award);
       if (terrain[0].conquestPoint) assert.equal(!!getCell(state.map, at(5, 8)).conquestPoint, !award);
     }
@@ -54,7 +59,10 @@ test('an adjacent active enemy contests CP and zones, casualties do not', () => 
 
 test('a distant enemy contests only its connected zone', () => {
   const s = scenario(zone, 7);
-  assert.equal(victoryPoints(start(s).state, 1), 0);
+  const { state, events } = start(s);
+  assert.equal(victoryPoints(state, 1), 0);
+  assert.deepEqual(events.find(e => e.type === 'activation_started').conquestBlocked,
+    { conquest: 'zone', reason: 'contested' });
   getCell(s.map, at(6, 8)).inConquestArea = false;
   assert.equal(victoryPoints(start(s).state, 1), 1);
 });

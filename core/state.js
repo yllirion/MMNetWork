@@ -29,14 +29,18 @@ export function claimConquest(s, mech) {
   const cell = getCell(s.map, mech.pos);
   if (!cell.conquestPoint && !cell.inConquestArea) return;
   const enemies = Object.values(s.mechs).filter(other => other.owner !== mech.owner && systemsOn(other));
-  if (enemies.some(other => distance(mech.pos, other.pos) === 1)) return;
-  const point = !!cell.conquestPoint;
-  if (!point && zoneContested(s.map, cell, enemies)) return;
+  const conquest = cell.conquestPoint ? 'point' : 'zone';
+  if (enemies.some(other => distance(mech.pos, other.pos) === 1)) {
+    return { conquestBlocked: { conquest, reason: 'adjacent' } };
+  }
+  if (conquest === 'zone' && zoneContested(s.map, cell, enemies)) {
+    return { conquestBlocked: { conquest, reason: 'contested' } };
+  }
 
-  if (point) delete cell.conquestPoint;
+  if (conquest === 'point') delete cell.conquestPoint;
   s.conquestVp ??= {};
   s.conquestVp[mech.owner] = (s.conquestVp[mech.owner] ?? 0) + 1;
-  return { player: mech.owner, points: 1, conquest: point ? 'point' : 'zone' };
+  return { vp: { player: mech.owner, points: 1, conquest } };
 }
 export function addBlind(mech, amount, events, why) {
   const before = mech.blind ?? 0;

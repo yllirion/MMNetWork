@@ -25,8 +25,15 @@ export function logEvent(e) {
     activation_started: () => {
       const pilot = s.pilots?.[e.pilotId];
       const detail = pilot ? ` (Пилот ${esc(pilot.name)} ${'★'.repeat(pilot.skill)})` : '';
-      const conquest = e.vp?.conquest === 'point' ? ' за точку CP' : e.vp?.conquest === 'zone' ? ' за контроль зоны' : '';
-      return `▶ ${n(e.mechId)} активируется${detail}${vp}${conquest}`;
+      const activation = `▶ ${n(e.mechId)} активируется${detail}`;
+      const conquest = e.vp?.conquest ?? e.conquestBlocked?.conquest;
+      if (!conquest) return activation + vp;
+      const objective = conquest === 'point' ? 'за точку CP' : 'за контроль зоны';
+      if (e.conquestBlocked) {
+        const reason = e.conquestBlocked.reason === 'adjacent' ? 'в соседнем гексе вражеский мех' : 'в зоне есть вражеский мех';
+        return `${activation} · 0 VP ${objective} (${reason})`;
+      }
+      return `${activation}${vp} ${objective}`;
     },
     pilot_fate: () => `👤 пилот ${esc(e.name)}${e.random ? ' (случайный из руки — мех ещё не активировался)' : ''} ${e.fate === 'dead' ? '<b>погиб</b> вместе с мехом' : 'выбыл из боя — <b>в резерве</b>'} (${n(e.mechId)})`,
     pilot_roll: () => `🎲 ${e.dice.map((d) => mini(d.color + (d.evade ? '_e' : ''), d.color)).join('')}${e.mustDiscard ? ` (сбросить ${e.mustDiscard})` : ''}`,
