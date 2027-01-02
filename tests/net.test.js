@@ -113,6 +113,7 @@ test('static files: only client/ and core/ are served', async () => {
     const get = (p) => fetch(`http://localhost:${srv.port}${p}`, { redirect: 'manual' });
     assert.equal((await get('/')).status, 302);
     assert.equal((await get('/client/')).status, 200);
+    assert.equal((await get('/client/img/missing-test-disabled.gif')).status, 404);
     assert.equal((await get('/core/engine.js')).status, 200);
     assert.equal((await get('/server.js')).status, 404);
     assert.equal((await get('/package.json')).status, 404);

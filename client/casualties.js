@@ -12,13 +12,13 @@ function showNext() {
   banner.hidden = !event;
   if (!event) return;
 
-  const { mech, destroyed, vp } = event;
-  $('casualtyTitle').textContent = `Мех ${mech.name} ${destroyed ? 'уничтожен' : 'выведен из строя'}`;
+  const { mech, type, vp } = event;
+  $('casualtyTitle').textContent = `Мех ${mech.name} ${type === 'destroyed' ? 'уничтожен' : 'выведен из строя'}`;
   $('casualtyScore').textContent = vp ? `Игрок ${vp.player} получает ${vp.points} VP!` : '';
   timer = setTimeout(showNext, 3000);
-  if (!destroyed || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const file = `${mech.cls}-destroyed.gif`;
+  const file = `${mech.cls}-${type}.gif`;
   const src = globalThis.__IMG ? globalThis.__IMG[file] : 'img/' + file;
   if (!src) return;
   const img = new Image();
@@ -38,7 +38,7 @@ function showNext() {
 export function announceCasualties(events, mechs) {
   for (const e of events) {
     if (e.type === 'disabled' || e.type === 'destroyed') {
-      queue.push({ mech: mechs[e.mechId], destroyed: e.type === 'destroyed', vp: e.vp });
+      queue.push({ mech: mechs[e.mechId], type: e.type, vp: e.vp });
     }
   }
   if ($('casualty').hidden && queue.length) showNext();

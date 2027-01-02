@@ -49,12 +49,10 @@ export function startServer({ port = 3000, host, dbPath = process.env.ROOM_DB_PA
       // URL paths always use '/': posix.normalize keeps them that way on Windows too (plain normalize turns them into '\\')
       const p = posix.normalize(decodeURIComponent(url.pathname));
       if (p.includes('..') || p.includes('\\') || p.includes('\0') || !STATIC.some((d) => p.startsWith(d))) throw new Error('forbidden');
-      if ((p === '/client/' || p === '/client/index.html') && !url.searchParams.get('room') && !url.searchParams.has('local')) {
-        res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-cache' }).end(await readFile(join(ROOT, 'client/rooms.html')));
-        return;
-      }
-      const f = join(ROOT, ...(p.endsWith('/') ? p + 'index.html' : p).split('/'));
-      res.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(await readFile(f));
+      const lobby = (p === '/client/' || p === '/client/index.html') && !url.searchParams.get('room') && !url.searchParams.has('local');
+      const f = lobby ? join(ROOT, 'client/rooms.html') : join(ROOT, ...(p.endsWith('/') ? p + 'index.html' : p).split('/'));
+      const data = await readFile(f);
+      res.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(data);
     } catch { res.writeHead(404).end('not found'); }
   });
   const io = new Server(http);
